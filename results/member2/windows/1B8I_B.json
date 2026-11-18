@@ -1,0 +1,122 @@
+{
+  "pdb_id": "1B8I",
+  "chain": "B",
+  "chain_convention": "auth",
+  "cutoff_angstrom": 3.9,
+  "residue_range": null,
+  "ref_strand": "D",
+  "comp_strand": "C",
+  "window_start": 18,
+  "window_end": 25,
+  "window_seq": "GTGATTTA",
+  "ref_strand_seq": "ACGTGATTTATGGCG",
+  "n_contacted_bp_in_window": 5,
+  "n_contacted_bp_total": 5,
+  "n_contacted_nucleotides": 7,
+  "contacted_outside_window": [],
+  "contacts_unmapped": [],
+  "contacting_residues": [
+    "ARG205",
+    "ASN250",
+    "ASN254",
+    "ARG258"
+  ],
+  "positions": [
+    {
+      "position": 1,
+      "ref_chain": "D",
+      "ref_resnum": 18,
+      "ref_resname": "DG",
+      "ref_base": "G",
+      "comp_chain": "C",
+      "comp_resnum": 15,
+      "comp_resname": "DC",
+      "comp_base": "C",
+      "contacted": true
+    },
+    {
+      "position": 2,
+      "ref_chain": "D",
+      "ref_resnum": 19,
+      "ref_resname": "DT",
+      "ref_base": "T",
+      "comp_chain": "C",
+      "comp_resnum": 14,
+      "comp_resname": "DA",
+      "comp_base": "A",
+      "contacted": true
+    },
+    {
+      "position": 3,
+      "ref_chain": "D",
+      "ref_resnum": 20,
+      "ref_resname": "DG",
+      "ref_base": "G",
+      "comp_chain": "C",
+      "comp_resnum": 13,
+      "comp_resname": "DC",
+      "comp_base": "C",
+      "contacted": true
+    },
+    {
+      "position": 4,
+      "ref_chain": "D",
+      "ref_resnum": 21,
+      "ref_resname": "DA",
+      "ref_base": "A",
+      "comp_chain": "C",
+      "comp_resnum": 12,
+      "comp_resname": "DT",
+      "comp_base": "T",
+      "contacted": true
+    },
+    {
+      "position": 5,
+      "ref_chain": "D",
+      "ref_resnum": 22,
+      "ref_resname": "DT",
+      "ref_base": "T",
+      "comp_chain": "C",
+      "comp_resnum": 11,
+      "comp_resname": "DA",
+      "comp_base": "A",
+      "contacted": true
+    },
+    {
+      "position": 6,
+      "ref_chain": "D",
+      "ref_resnum": 23,
+      "ref_resname": "DT",
+      "ref_base": "T",
+      "comp_chain": "C",
+      "comp_resnum": 10,
+      "comp_resname": "DA",
+      "comp_base": "A",
+      "contacted": false
+    },
+    {
+      "position": 7,
+      "ref_chain": "D",
+      "ref_resnum": 24,
+      "ref_resname": "DT",
+      "ref_base": "T",
+      "comp_chain": "C",
+      "comp_resnum": 9,
+      "comp_resname": "DA",
+      "comp_base": "A",
+      "contacted": false
+    },
+    {
+      "position": 8,
+      "ref_chain": "D",
+      "ref_resnum": 25,
+      "ref_resname": "DA",
+      "ref_base": "A",
+      "comp_chain": "C",
+      "comp_resnum": 8,
+      "comp_resname": "DT",
+      "comp_base": "T",
+      "contacted": false
+    }
+  ]
+}

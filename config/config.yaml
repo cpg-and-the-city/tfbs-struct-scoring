@@ -1,0 +1,59 @@
+paths:
+  raw: data/raw
+  prepared: data/prepared
+  mutants: data/mutants
+  results: results/member2     # Member 2 outputs shared with the group
+  windows: results/member2/windows
+  manifest: results/member2/manifest.csv
+  logs: logs
+
+fetch:
+  url: https://files.rcsb.org/download/{pdb_id}.{fmt}
+  formats: [cif, pdb]
+  pdb_ids: [1B8I, 1IC8, 5EF6, 5EGO, 5LTY]   # 5LTY is only a 5mC geometry reference
+
+contacts:
+  cutoff_angstrom: 3.9        # Farrel et al. 2016 contact definition
+  window_size: 8
+  pair_cutoff_angstrom: 4.5   # purine N1 - pyrimidine N3; 5EF6 F6:C13 is a stretched 4.18 A WC pair at 3.0 A resolution
+
+minimization:   # Farrel 2016 (Chimera 1.8); here run in Amber sander, which has one step size (dx0) for both phases
+  steepest_descent_steps: 100
+  steepest_descent_stepsize: 0.02
+  conjugate_gradient_steps: 100
+  conjugate_gradient_stepsize: 0.02
+  update_interval: 10
+
+# residues: optional [first, last] author residue range to restrict contacts (null = whole chain)
+structures:
+  part1:
+    - {pdb_id: 1B8I, chain: B, residues: null}
+    - {pdb_id: 1IC8, chain: A, residues: [199, 279]}   # homeodomain only (UniProt P20823 "Homeobox; HNF1-type" 199-279); POU-specific domain also contacts bases
+  part2:
+    primary:   {pdb_id: 5EF6, chain: A, residues: null}
+    secondary: {pdb_id: 5EGO, chain: B, residues: null}   # optional robustness check; auth A is MEIS1, B is HOXB13
+
+mutation:
+  idealize_window_bases: true   # all 8 window bp rebuilt from 3DNA standard bases in native and mutants
+
+x3dna:
+  home: tools/x3dna-v2.4-2.4.10    # built by `make x3dna`; config/Atomic_*.pdb are the standard bases
+  url: https://github.com/x3dna-dssr/x3dna-v2.4/releases/download/v2.4.10/x3dna-v2.4.zip
+
+amber:
+  home: /opt/anaconda3/envs/amber   # AmberTools 26 (conda-forge); `make amber` creates it
+  leaprc: [leaprc.protein.ff14SB, leaprc.DNA.OL21]
+  methyl_lib: amber/5CM.lib          # 5-methylcytosine by analogy (amber/build_5cm.py)
+  methyl_frcmod: amber/5CM.frcmod
+
+gate:
+  # G:C pair -> A:T and T:A (covers purine<->pyrimidine swaps on both strands)
+  mutate: {pdb_id: 1IC8, chain: E, resnum: 304, partner_chain: F, partner_resnum: 418, bases: [A, T]}
+  methyl_reference: 5LTY                                         # experimental 5CM geometry to validate against
+
+chain_convention: auth
+random_seed: 0
+
+qc:
+  clash_heavy_angstrom: 2.5      # heavy-heavy, window base vs any other residue (WC N...O/N ~2.8-3.0)
+  clash_hydrogen_angstrom: 1.5   # any pair involving H (H-bond H...acceptor ~1.8-2.0)

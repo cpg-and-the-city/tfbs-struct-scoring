@@ -5,3 +5,71 @@ Does an explicit hydrogen-bond term improve structure-based prediction of homeod
 Authors: Kirti Hargunani, Anoushka Samuel, Vedika Sridhar, Neha Thakar, Sriya Veeramachaneni
 
 _CMU 02-712 Term Project (Fall 2026)_
+
+
+## Member 2: structures and windows
+
+All files are in `results/member2/`. 
+
+**Member 1**
+- Window sequences: `windows/windows.tsv`, column `window_seq`.
+
+**Member 3**
+- Score each `build_id` in `manifest.csv` once.
+- Score only the 8 bp window (`windows/{pdb}_{chain}.json`).
+- 5mC is residue `5CM`, methyl carbon `C5A`.
+
+**Member 4**
+- PFM: `position` × `base` in `manifest.csv`.
+
+**Member 5**
+- retry the Amber to see if we get same results
+
+### Structural files
+
+_Part 1: H-bonding check: mutant zip is uploaded with 50 pdb files ._
+
+### To run
+
+
+Each `make ...` line below is typed into a terminal. `make` runs the commands listed under that name in `Makefile`.
+
+**Step 1. Go to the repo folder**
+```
+cd tfbs-struct-scoring
+```
+
+**Step 2. Tell the code where conda is**
+```
+conda info --base
+```
+If this prints `/opt/anaconda3`, skip to Step 3. Otherwise open `config/config.yaml`, find `amber:` → `home:`,
+and change it to what was printed plus `/envs/amber` (e.g. `/Users/you/miniconda3/envs/amber`).
+
+**Step 3. Install the tools (only the first time)**
+```
+make setup x3dna amber
+```
+- `setup` makes a Python environment (`.venv/`)
+- `x3dna` downloads 3DNA (standard base shapes)
+- `amber` installs AmberTools (minimization) and builds the 5mC parameters
+
+**Step 4. Run the pipeline**
+```
+make fetch contacts prepare mutate
+```
+- `fetch` downloads the PDB files → `data/raw/`
+- `contacts` finds the 8 bp windows → `results/member2/windows/`
+- `prepare` adds hydrogens and minimizes → `data/prepared/`, `results/member2/prepare_qc.tsv`
+- `mutate` builds the mutant structures → `data/mutants/`, `results/member2/manifest.csv`
+
+**Step 5. Check it worked**
+```
+make test
+```
+The last line should say `5 passed`.
+
+**To redo the minimization** (`prepare` skips structures that are already done):
+```
+.venv/bin/python scripts/prepare.py --force
+```
