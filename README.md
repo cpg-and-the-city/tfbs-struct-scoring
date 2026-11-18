@@ -25,6 +25,16 @@ All files are in `results/member2/`.
 **Member 5**
 - retry the Amber to see if we get same results
 
+## Member 3: hydrogen-bond scores
+
+`make score` scores every `build_id` in `results/member2/manifest.csv`. It reads `data/mutants/{build_id}.pdb`
+and writes `results/member3/scores.csv`, `contacts.csv` and `run_metadata.json`. The model, its parameters and
+open choices are in `docs/member3_hbond_model.md`; parameters are under `scoring:` in `config/config.yaml`.
+
+**Member 4**
+- Use `hb_total` (or `hb_base`) and `hb_total_minus_native` per `build_id`. Units are kcal/mol, and negative means favourable.
+- Use only rows with `status == ok`. Also check `build_status`, since rows marked `clash` come from unrelaxed substitutions.
+
 ### Structural files
 
 _Part 1: H-bonding check: mutant zip is uploaded with 50 pdb files ._

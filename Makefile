@@ -1,7 +1,7 @@
 PY := .venv/bin/python
 CONFIG ?= config/config.yaml
 
-.PHONY: setup x3dna amber gate fetch contacts prepare mutate methylate all test clean
+.PHONY: setup x3dna amber gate fetch contacts prepare mutate methylate score all test clean
 
 setup:
 	python3 -m venv .venv
@@ -41,7 +41,10 @@ prepare:
 methylate:
 	@echo "make $@: not implemented yet" && exit 1
 
-all: fetch contacts prepare mutate methylate
+score:
+	$(PY) scripts/score.py --config $(CONFIG)
+
+all: fetch contacts prepare mutate methylate score
 
 test:
 	$(PY) -m pytest -q

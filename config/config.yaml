@@ -57,3 +57,16 @@ random_seed: 0
 qc:
   clash_heavy_angstrom: 2.5      # heavy-heavy, window base vs any other residue (WC N...O/N ~2.8-3.0)
   clash_hydrogen_angstrom: 1.5   # any pair involving H (H-bond H...acceptor ~1.8-2.0)
+
+scoring:   # Member 3 (src/hdscore); see docs/member3_hbond_model.md
+  model_id: hb_farrel_first_v0   # direct implementation of the FIRST/Dahiyat HB energy, not ProFlex output
+  out: results/member3
+  hbond:
+    v0: 8.0                      # kcal/mol (Farrel 2016)
+    d0: 2.8                      # angstrom, equilibrium donor-acceptor distance (Farrel 2016)
+    max_donor_acceptor: 3.6      # angstrom; eligibility cutoffs are pilot choices, freeze before Nov 24
+    max_hydrogen_acceptor: 2.7   # angstrom
+    min_theta: 90                # degrees, donor-H...acceptor (F is only defined on the 90-180 branch)
+    min_phi: 90                  # degrees, H...acceptor-base
+    covalent_heavy: 1.95         # angstrom, heavy-heavy bond detection (connectivity from coordinates)
+    covalent_hydrogen: 1.3       # angstrom, X-H bond detection
