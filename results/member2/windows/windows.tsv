@@ -1,0 +1,5 @@
+pdb_id	chain	chain_convention	cutoff_angstrom	residue_range	ref_strand	comp_strand	window_start	window_end	window_seq	n_contacted_bp_in_window	n_contacted_bp_total	n_contacted_nucleotides	contacted_outside_window	contacts_unmapped	contacting_residues	part
+1B8I	B	auth	3.9		D	C	18	25	GTGATTTA	5	5	7	[]	[]	['ARG205', 'ASN250', 'ASN254', 'ARG258']	part1
+1IC8	A	auth	3.9	[199, 279]	E	F	301	308	CTTGGTTA	5	5	5	[]	[]	['TYR265', 'ASN270', 'LYS273']	part1
+5EF6	A	auth	3.9		F	C	5	12	CTCGTAAA	7	7	9	[]	[]	['ARG217', 'ARG220', 'ILE262', 'GLN265', 'ASN266', 'VAL269']	part2_primary
+5EGO	B	auth	3.9		D	E	28	35	TTTTACGA	7	7	8	[]	[]	['ARG217', 'ARG220', 'ILE262', 'GLN265', 'ASN266', 'VAL269']	part2_secondary

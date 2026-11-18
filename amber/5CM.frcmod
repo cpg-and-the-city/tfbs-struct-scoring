@@ -1,0 +1,14 @@
+5CM methyl by analogy to thymine
+MASS
+
+BOND
+
+ANGLE
+CA-C1-CT   70.0      119.70    from C -CM-CT (THY C4-C5-C7), parm10
+
+DIHE
+
+IMPROPER
+
+NONBON
+
