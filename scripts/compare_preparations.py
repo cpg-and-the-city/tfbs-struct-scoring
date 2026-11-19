@@ -27,6 +27,8 @@ PREPARATIONS = [
     ("Amber, full crystal complex", "1IC8_A", "data/amber_full/1IC8.pdb"),
     ("Chimera 1.8, full crystal complex", "1B8I_B", "data/chimera_full/1B8I_minimize.pdb"),
     ("Chimera 1.8, full crystal complex", "1IC8_A", "data/chimera_full/1IC8_minimize.pdb"),
+    # faster stand-in for the full 1IC8 complex: whole chain A (87-276) + both DNA strands, no second copy
+    ("Chimera 1.8, chain A + DNA (untrimmed)", "1IC8_A", "data/chimera_chainA/1IC8_AEF_minimize.pdb"),
 ]
 # the paper's highlighted contacts, plus Asn270 (the dominant 1IC8 base contact)
 KEY_CONTACTS = {"1B8I_B": [("Arg258->G20", 258, 20)],

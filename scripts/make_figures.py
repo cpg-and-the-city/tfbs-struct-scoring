@@ -246,20 +246,21 @@ def fig_preparations():
     d = pd.read_csv(path)
     d = d[d.scorer == "ProFlex"]
     order = ["Amber, trimmed (Member 2)", "Amber, full crystal complex", "Chimera 1.8, trimmed",
-             "Chimera 1.8, full crystal complex", "Crystal + Chimera H, no minimization"]
+             "Chimera 1.8, chain A + DNA (untrimmed)", "Chimera 1.8, full crystal complex",
+             "Crystal + Chimera H, no minimization"]
     contacts = [("1B8I_B", "Arg258->G20"), ("1IC8_A", "Lys273->G304"), ("1IC8_A", "Asn270->A416")]
-    colors = [BLUE, "#86b6ef", ORANGE, "#f4a582", "#b9b8b3"]  # Amber blues, Chimera oranges, gray = no minimization
+    colors = [BLUE, "#86b6ef", ORANGE, "#f4a582", "#c0451a", "#b9b8b3"]  # Amber blues, Chimera oranges, gray = none
     fig, ax = plt.subplots(figsize=(10, 3.8), constrained_layout=True)
-    w = 0.16
+    w = 0.135
     for k, prep in enumerate(order):
         vals = []
         for name, col in contacts:
             row = d[(d.preparation == prep) & (d.template == name)]
             vals.append(row[col].iloc[0] if len(row) else np.nan)
-        xs = np.arange(len(contacts)) + (k - 2) * w
+        xs = np.arange(len(contacts)) + (k - 2.5) * w
         ax.bar(xs, vals, width=w - 0.02, color=colors[k], label=prep)
         for xv, v in zip(xs, vals):
-            ax.text(xv, (v if np.isfinite(v) else 0) - 0.3, "n/a" if not np.isfinite(v) else f"{v:.1f}",
+            ax.text(xv, (v if np.isfinite(v) else 0) - 0.3, "–" if not np.isfinite(v) else f"{v:.1f}",
                     ha="center", va="top", fontsize=7, color=INK2)
     ax.axhline(0, color=INK2, lw=0.8)
     ax.set_xticks(range(len(contacts)), [f"{c.replace('->', ' → ')}\n({n.split('_')[0]})" for n, c in contacts])

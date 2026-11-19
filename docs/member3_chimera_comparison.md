@@ -1,15 +1,15 @@
 # Comparison: how the structure is prepared (Amber vs Chimera, trimmed vs full, minimization length)
 
-> **In progress:** the Chimera 1.8 minimization of the full 1IC8 complex is still running. Its row is
-> marked *pending* and will be filled in, with a figure, when it finishes.
+> The Chimera 1.8 minimization of the full 1IC8 complex (both protein copies) is still running and is
+> marked *pending*. The faster run on the untrimmed chain A + DNA already answers the main question.
 
 **Summary so far:**
 - **Amber gives the same answer whether or not the partner proteins are kept.** Member 2's
   trimmed setup is fine.
 - **Chimera 1.8 (the paper's tool) agrees with Amber on 1B8I's base contacts**, but adds many more
   bonds to the DNA backbone.
-- **On the trimmed 1IC8, Chimera loses the key base contacts.** The full-complex run will show whether
-  that is caused by trimming or by Chimera itself.
+- **On 1IC8, Chimera loses the key base contacts, and this is Chimera itself, not trimming.** Keeping
+  the whole of chain A (residues 87–276) gives the same loss as the trimmed structure.
 - **200 minimization steps is the right length.** Running longer makes the structure drift and the
   contacts fade.
 
@@ -28,6 +28,7 @@ it kept partner proteins. So we asked: do these choices change the hydrogen-bond
 | Amber, trimmed (Member 2) | −21.2 / −26.5 | −11.2 | −11.4 / −22.0 | −1.2 | −10.2 |
 | **Amber, full crystal complex** | −20.1 / −26.8 | −11.5 | −13.7 / −24.2 | −1.2 | −12.5 |
 | Chimera 1.8, trimmed | −21.7 / −39.4 | −8.3 | **−2.2** / −12.7 | −0.6 | **−1.6** |
+| Chimera 1.8, chain A + DNA (untrimmed) | – | – | **−2.4** / −12.6 | −0.7 | **−1.7** |
 | Chimera 1.8, full crystal complex | −23.5 / −42.0 | −9.1 | *pending* | *pending* | *pending* |
 | Crystal + hydrogens, no minimization | +51.6 / +38.4 | −3.7 | −7.6 / −14.4 | 0.0 | −7.6 |
 
@@ -39,11 +40,17 @@ What the rows show:
   partner proteins is not a problem.
 - **Amber vs Chimera on 1B8I:** similar base contacts (−20 to −23.5). Chimera's totals are much more
   negative because it produces far more bonds to phosphates (−18 vs −7).
-- **Chimera on the trimmed 1IC8:** both key base contacts collapse, while heavy atoms differ from
-  Amber's by only 0.44 Å on average. The cause is where Lys273's hydrogens point and how Asn270's
+- **Chimera on 1IC8, trimmed or not:** both key base contacts collapse (−2.2 and −2.4 base totals),
+  while heavy atoms differ from Amber's by only 0.44 Å on average. The cause is where Lys273's hydrogens point and how Asn270's
   side chain rotates. ProFlex and our own scorer agree on this, so it is not a scoring artifact.
 - **No minimization at all:** the crystal has a few very tight contacts (e.g. Arg258–G20 O6 at 2.49 Å)
   that the energy formula penalizes heavily, so some minimization is required.
+
+![Preparations](figures/preparations.png)
+
+*Blue = Amber, orange = Chimera 1.8, gray = no minimization. "–" = not run for that protein or still
+pending. Amber keeps all three contacts whether trimmed or not; Chimera loses the two 1IC8 contacts
+whether trimmed or not.*
 
 ## How long to minimize
 
