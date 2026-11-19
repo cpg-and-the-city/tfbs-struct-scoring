@@ -10,9 +10,15 @@ and `src/hdprep/prepare.py` / `variants.py`.
   and writes the files with no further minimization.
 - Measured: in all 48 substitution builds, every atom outside the substituted base pair is identical to
   the native build (max displacement **0.000 Å**). Protein side chains cannot adapt to the new base.
-- The plan (task 2.4, "add hydrogens to every structure and apply the short minimization") calls for
-  per-structure minimization. As we read Farrel et al., they also minimized each substituted structure
-  (Chimera). Please confirm this against their methods section.
+- **This matches the paper's order of steps.** Farrel et al. (Methods, "Prediction algorithm") add
+  hydrogens with Chimera 1.8, then minimize "using Chimera" with 100 steepest-descent steps (step size
+  0.02) and 100 conjugate-gradient steps (step size 0.02, update interval 10). They then mutate with
+  3DNA and compute the energies for each complex. The paper never says the mutants were minimized. The
+  wording implies one minimization before mutation, which is what `prepare.py` does. The paper also
+  does not state the force field, solvent, or restraints.
+- Our plan (task 2.4: "add hydrogens to every structure and apply the short minimization") does ask for
+  per-structure minimization. Doing it would be a documented **deviation** from the paper, chosen to
+  remove the clash artifacts below.
 
 ### 2. As a result, contacted positions have severe overlaps
 The worst contact for each build is below. Thresholds: heavy–heavy < 2.9 Å, H–H < 1.8 Å, H–heavy < 1.5 Å.
@@ -64,10 +70,11 @@ delivered and scored as usual, so Member 4 would build motifs from them unless w
   the POU-specific domain.
 
 ## Requests for Member 2
-1. Minimize **every** build, native and mutants alike, with the same protocol. Restrain the backbone
+1. Decide as a team whether to keep the paper's order (minimize once, then mutate) or to also minimize
+   every build after substitution (a deviation, but it removes the clashes). If we minimize, treat
+   native and mutants alike with the same protocol. Restrain the backbone
    and atoms far from the window (e.g. heavy atoms restrained except the substituted pair and protein
    residues within 6 Å of it), so differences come from the substitution and not from global drift.
-   Re-run the minimization on the native too, so native and mutants are treated the same.
 2. Keep the `clash` QC, but recompute it **after** minimization, and report RMS gradient / final energy
    per build in the manifest or QC table.
 3. Commit `min.out` (or the RMS gradient) for each template so convergence can be checked.

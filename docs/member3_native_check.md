@@ -1,40 +1,36 @@
 # Member 3: native check against the paper (task 3.3)
 
-Run: `make score` on the 50 builds from Member 2's `mutants.zip` (Nov 18). Model `hb_farrel_first_v0`;
-config and input hashes are in `results/member3/run_metadata.json`. All 50 builds scored with `status = ok`.
+`make score` (ProFlex 5.1) was run on Member 2's 50 builds (`mutants.zip`, Nov 18). All 50 scored.
 
-## Paper-highlighted contacts: both recovered
+## What the paper reports
+- **Discussion and Fig. 9C:** the IE function "captures the hydrogen bonds formed between arginine 258 and
+  lysine 273, respectively, and the guanine of the conserved G:C base pair" (1B8I:B and 1IC8:A).
+- **Fig. 9A:** adding the HB term improves prediction accuracy for 1B8I:B and 1IC8:A. The values
+  appear only in the figure image.
+- The text gives **no** HB energies, distances or counts for these contacts, and no per-chain
+  accuracies or JASPAR IDs. Those are only in Figs. 7 and 9.
+- **Paper-wide numbers in the text:** 93% of 44 core columns are correct with IE, against 86% with MB
+  and 63% with DDNA3. A column is correct when its IC-weighted PCC is ≥ 0.25. Wilcoxon P values for IE
+  vs MB are 0.003 (χ²), 0.003 (AKL) and 0.048 (Euclidean).
 
-| Template | Paper | Found (native build) | d (Å) | θ (°) | E (kcal/mol) | Rank in native |
-|---|---|---|---|---|---|---|
-| 1B8I:B | Arg258 → guanine | ARG258 NH1 → DG D:20 N7 (window pos 3, ref strand) | 2.89 | 163 | −5.91 | 1st of 14 |
-| | | ARG258 NH2 → DG D:20 O6 | 2.72 | 150 | −0.95 | |
-| 1IC8:A | Lys273 → guanine | LYS273 NZ → DG E:304 N7 (window pos 4, ref strand) | 2.75 | 147 | −4.06 | 2nd of 8 |
-| | | LYS273 NZ → DG E:304 O6 | 2.84 | 134 | −0.60 | |
+## Our natives (ProFlex)
 
-The residue numbers match the author numbering in the prepared files. Both arginine and lysine
-contact the guanine Hoogsteen edge (N7 and O6) in the major groove.
+| Template | Total (base / backbone), kcal/mol | Paper contact | ProFlex energy | Rank |
+|---|---|---|---|---|
+| 1B8I:B | −25.35 (−19.96 / −5.39), 13 bonds | ARG258 NH1 → DG D:20 N7 (pos 3) | −6.49 | 1st |
+| | | ARG258 NH2 → DG D:20 O6 | −4.54 | 3rd |
+| 1IC8:A | −21.94 (−11.31 / −10.63), 8 bonds | LYS273 NZ → DG E:304 O6 (pos 4) | −0.60 | 6th |
+| | | LYS273 NZ → DG E:304 N7 | −0.52 | 8th |
 
-Native totals: 1B8I:B −16.36 kcal/mol (14 bonds; base −13.74). 1IC8:A −15.77 kcal/mol (8 bonds).
+- **1B8I:** the Arg258–guanine bidentate bond (N7 + O6) is the dominant base contact. ✔
+- **1IC8:** the Lys273–guanine bond is detected, but it is weak (−1.1 kcal/mol total). Asn270 → A416
+  (−10.2) dominates the base term. The crystal N···N7 distance is 2.37 Å, and ProFlex's ring-N angle
+  rule penalizes the geometry. The paper shows this contact as a rendering (Fig. 9C) with no energy, so
+  "detected" is the strongest claim we can check. ✔ detected, but not dominant.
 
-Substitutions that remove these guanines raise the energy, as expected:
-- 1IC8 position 4 G→C or G→T: −11.10 kcal/mol (+4.66 vs native).
-- 1B8I position 3 G→A: −15.48. G→C: −9.43.
-
-## Issues found
-
-1. **Unrelaxed clashes dominate some scores.** `1B8I_B_pos03_T` totals +33.95 kcal/mol because the new
-   thymine O4 sits 2.20 Å from ARG258 NH2 (+43.4 for that one contact). The repulsive wall of the
-   12-10 radial term is steep. Mutants are not re-minimized after substitution, so these values describe
-   an unrelaxed structure, not the binding preference. Options to decide with Members 2 and 4:
-   re-minimize the mutants (task 2.4), cap each contact's positive energy, or exclude `clash` builds.
-2. **Donor–donor clashes are invisible to the HB term.** For example, `1B8I_B_pos02_C` has guanine N2
-   2.08 Å from ARG205 NH2. Both are donors, so no H-bond is evaluated and the build scores almost
-   the same as native (−16.33). The baseline or a clash term has to catch these.
-3. **Phosphate oxygens score near zero.** Typed as sp2 acceptors, they get the cos²φ factor, which is
-   ideal at φ = 180°. Phosphate geometry gives φ ≈ 105–130°, so short, plausible salt-bridge
-   contacts (e.g. ARG256 NH1 → OP2 at 2.71 Å, −0.008) contribute almost nothing. This affects
-   `hb_backbone` only, not `hb_base`. It should be resolved together with the angular-form check in
-   `member3_hbond_model.md`.
-4. Many substitutions score exactly the native value. Those positions have no base-specific H-bond in
-   this model (e.g. 1B8I positions 1, 5, 7, 8). This is expected for an HB-only term.
+## Effect of substitutions (ProFlex, `hb_total_minus_native`)
+- Largest penalties are at the contacted positions: 1B8I pos 2–4 (+2 to +11) and 1IC8 pos 4 and 6
+  (+0.5 to +10).
+- Two clash builds have very large penalties: `1B8I_B_pos03_T` +102.8 and `1IC8_A_pos06_G` +86.2. These
+  are unrelaxed overlaps (see `member3_prep_audit.md`), not binding preferences.
+- Positions with no base-specific contact score exactly native.

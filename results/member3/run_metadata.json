@@ -1,81 +1,18 @@
 {
- "date": "2026-11-18T18:17:55",
- "model_id": "hb_farrel_first_v0",
- "config_hash": "8c1643349ced",
- "git_commit": "706a760a963fd2c373b206b2027b56787efef5d6",
- "energy": "E = V0[5(d0/d)^12 - 6(d0/d)^10] F(theta, phi, gamma); kcal/mol; negative is favourable",
- "parameters": {
-  "v0": 8.0,
-  "d0": 2.8,
-  "max_donor_acceptor": 3.6,
-  "max_hydrogen_acceptor": 2.7,
-  "min_theta": 90,
-  "min_phi": 90,
-  "covalent_heavy": 1.95,
-  "covalent_hydrogen": 1.3
- },
- "units": {
-  "distance": "angstrom",
-  "angle": "degree",
-  "energy": "kcal/mol"
- },
- "scope": "target protein chain (config structures residue range) vs 8 bp window, both strands; protein-protein and DNA-DNA bonds excluded",
+ "model_id": "proflex_5.1",
+ "tool": "MSU ProFlex 5.1 (FIRST), github.com/psa-lab/ProFlex @ 5808636",
+ "energy": "FIRST: E = 8[5(2.8/d)^12 - 6(2.8/d)^10] F(theta, phi, gamma) kcal/mol, d = donor-acceptor",
+ "scope": "target protein chain (config residue range) vs 8 bp window, both strands",
  "terms": {
   "hb_base": "bonds to DNA base atoms",
   "hb_backbone": "bonds to sugar-phosphate atoms",
-  "hb_total": "hb_base + hb_backbone",
   "*_minus_native": "build value minus the native build of the same template"
  },
- "preparation": "Member 2 pipeline (Amber tleap hydrogens + sander minimization of the template; substituted bases from 3DNA/Amber templates, not re-minimized)",
- "selections": {
-  "1B8I_B": {
-   "protein_chain": "B",
-   "protein_residues": null,
-   "dna_window": [
-    "D:18",
-    "C:15",
-    "D:19",
-    "C:14",
-    "D:20",
-    "C:13",
-    "D:21",
-    "C:12",
-    "D:22",
-    "C:11",
-    "D:23",
-    "C:10",
-    "D:24",
-    "C:9",
-    "D:25",
-    "C:8"
-   ]
-  },
-  "1IC8_A": {
-   "protein_chain": "A",
-   "protein_residues": [
-    199,
-    279
-   ],
-   "dna_window": [
-    "E:301",
-    "F:421",
-    "E:302",
-    "F:420",
-    "E:303",
-    "F:419",
-    "E:304",
-    "F:418",
-    "E:305",
-    "F:417",
-    "E:306",
-    "F:416",
-    "E:307",
-    "F:415",
-    "E:308",
-    "F:414"
-   ]
-  }
- },
+ "proflex_exe": "/Users/kirtihargunani/tfbs-struct-scoring/tools/ProFlex/proflex/prog/first/bin/proflex",
+ "command": "proflex -nonf -h <build>.pdb",
+ "filters": "ProFlex defaults: D-A<=3.5, H-A<=2.5 A; D-H-A>=110, H-A-preacceptor>=90 deg; no energy cutoff on sums",
+ "coordinate_set": "Member 2 builds (paper protocol)",
+ "config_hash": "b1154d1c806a",
  "input_sha256": {
   "data/mutants/1B8I_B_native.pdb": "df94d21ef6e42531fc45a78a8b0a6be3886c49c615c22b698830f6d63e1e807f",
   "data/mutants/1B8I_B_pos01_A.pdb": "269b9c08717c94a5cf31750c88b05916e321dcec28f4eb15d172f48793db9e2c",
@@ -127,12 +64,5 @@
   "data/mutants/1IC8_A_pos08_C.pdb": "13b9542e37fa3604522ca27493e0ab8392041e513eb9f3bdc0d626426305f32f",
   "data/mutants/1IC8_A_pos08_G.pdb": "02c7c7c9282b6983ea337c33e922e1753cdc1736b43244c33240d54ce134a6ed",
   "data/mutants/1IC8_A_pos08_T.pdb": "9aaf686e860ecb41e529ac58801b62aab52e0266f70ed5491b4a2f4638ad5a3f"
- },
- "versions": {
-  "python": "3.11.13",
-  "platform": "macOS-10.16-x86_64-i386-64bit",
-  "biopython": "1.84",
-  "numpy": "2.1.3",
-  "pandas": "2.2.3"
  }
 }

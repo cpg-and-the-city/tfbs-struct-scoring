@@ -1,6 +1,7 @@
-"""Score hydrogen bonds between the target protein chain and the 8 bp DNA window (both strands).
+"""Secondary scorer: our re-implementation of the FIRST H-bond energy with a per-bond angle audit.
 
-make score  ->  results/member3/{scores.csv, contacts.csv, run_metadata.json}
+The main Member 3 scores come from ProFlex itself (hdscore.proflex, `make score`).
+make score-geometry  ->  results/member3/geometry/{scores.csv, contacts.csv, run_metadata.json}
 """
 import datetime
 import hashlib
@@ -186,12 +187,15 @@ def builds_from_manifest(df):
     return out
 
 
-def main(config_path, only=None):
+def main(config_path, only=None, relaxed=False):
+    """Score every manifest build. relaxed=True scores the per-build minimized comparison set."""
     cfg = load_config(config_path)
     sc = cfg["scoring"]
     params = sc["hbond"]
     root = Path(cfg["_root"])
-    out_dir = root / sc["out"]
+    coord_dir = root / sc["relax"]["coords"] if relaxed else project_path(cfg, "mutants")
+    gc = sc["geometry"]
+    out_dir = root / gc["out"] / ("relaxed" if relaxed else "")
     out_dir.mkdir(parents=True, exist_ok=True)
     ranges = {(s["pdb_id"], s["chain"]): s.get("residues") for s in structures(cfg)}
     builds = builds_from_manifest(manifest_io.read(project_path(cfg, "manifest")))
@@ -201,8 +205,8 @@ def main(config_path, only=None):
     scores, contacts, inputs, selections = [], [], {}, {}
     for b in builds:
         name = f"{b['pdb_id']}_{b['chain']}"
-        path = project_path(cfg, "mutants") / f"{b['build_id']}.pdb"
-        row = {**b, "coordinate_path": str(path.relative_to(root)), "model_id": sc["model_id"],
+        path = coord_dir / f"{b['build_id']}.pdb"
+        row = {**b, "coordinate_path": str(path.relative_to(root)), "model_id": gc["model_id"],
                "config_hash": cfg["_hash"]}
         window = json.loads((project_path(cfg, "windows") / f"{name}.json").read_text())
         dna_map = dna_map_from_window(window)
@@ -238,7 +242,7 @@ def main(config_path, only=None):
                                                            float_format="%.4f")
 
     meta = {"date": datetime.datetime.now().isoformat(timespec="seconds"),
-            "model_id": sc["model_id"], "config_hash": cfg["_hash"], "git_commit": git_commit(root),
+            "model_id": gc["model_id"], "config_hash": cfg["_hash"], "git_commit": git_commit(root),
             "energy": "E = V0[5(d0/d)^12 - 6(d0/d)^10] F(theta, phi, gamma); kcal/mol; negative is favourable",
             "parameters": params, "units": {"distance": "angstrom", "angle": "degree", "energy": "kcal/mol"},
             "scope": "target protein chain (config structures residue range) vs 8 bp window, both strands; "
@@ -246,6 +250,8 @@ def main(config_path, only=None):
             "terms": {"hb_base": "bonds to DNA base atoms", "hb_backbone": "bonds to sugar-phosphate atoms",
                       "hb_total": "hb_base + hb_backbone",
                       "*_minus_native": "build value minus the native build of the same template"},
+            "coordinate_set": "per-build restrained minimization (comparison; see src/hdscore/relax.py)" if relaxed
+                              else "Member 2 builds, paper protocol (template minimized once, then mutated)",
             "preparation": "Member 2 pipeline (Amber tleap hydrogens + sander minimization of the template; "
                            "substituted bases from 3DNA/Amber templates, not re-minimized)",
             "selections": selections, "input_sha256": inputs,

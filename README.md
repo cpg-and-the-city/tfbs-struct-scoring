@@ -27,13 +27,23 @@ All files are in `results/member2/`.
 
 ## Member 3: hydrogen-bond scores
 
-`make score` scores every `build_id` in `results/member2/manifest.csv`. It reads `data/mutants/{build_id}.pdb`
-and writes `results/member3/scores.csv`, `contacts.csv` and `run_metadata.json`. The model, its parameters and
-open choices are in `docs/member3_hbond_model.md`; parameters are under `scoring:` in `config/config.yaml`.
+Scores come from **MSU ProFlex 5.1 (FIRST)**, the hydrogen-bond tool used by Farrel et al. 2016.
+```
+make proflex   # once: clones ProFlex into tools/ (pinned) and builds it; needs gfortran
+make score     # every build_id in results/member2/manifest.csv -> results/member3/
+```
+This reads `data/mutants/{build_id}.pdb` and writes `results/member3/scores.csv`, `contacts.csv` and
+`run_metadata.json`. See `docs/member3_hbond_model.md` (model), `docs/member3_native_check.md` (paper
+check) and `docs/member3_prep_audit.md` (structure issues).
 
 **Member 4**
 - Use `hb_total` (or `hb_base`) and `hb_total_minus_native` per `build_id`. Units are kcal/mol, and negative means favourable.
 - Use only rows with `status == ok`. Also check `build_status`, since rows marked `clash` come from unrelaxed substitutions.
+
+**Comparisons (not the main result)**
+- `results/member3/geometry/`: our re-implementation of the same energy, with per-bond angles (`make score-geometry`).
+- `results/member3/relaxed/`: builds re-minimized after substitution (`make relax score-relaxed`, which needs AmberTools; `docs/member3_relaxed_comparison.md`).
+- `docs/member3_chimera_comparison.md`: Chimera 1.8 vs Amber preparation, plus a minimization-length test.
 
 ### Structural files
 

@@ -1,7 +1,7 @@
 PY := .venv/bin/python
 CONFIG ?= config/config.yaml
 
-.PHONY: setup x3dna amber gate fetch contacts prepare mutate methylate score all test clean
+.PHONY: setup x3dna amber gate fetch contacts prepare mutate methylate proflex score score-geometry relax score-relaxed all test clean
 
 setup:
 	python3 -m venv .venv
@@ -41,8 +41,28 @@ prepare:
 methylate:
 	@echo "make $@: not implemented yet" && exit 1
 
+# Member 3: ProFlex 5.1 (FIRST), the paper's H-bond tool, pinned; needs a C/C++ compiler and gfortran
+PROFLEX_COMMIT := 5808636
+proflex:
+	test -d tools/ProFlex || git clone https://github.com/psa-lab/ProFlex.git tools/ProFlex
+	git -C tools/ProFlex checkout -q $(PROFLEX_COMMIT)
+	-cd tools/ProFlex/proflex && PROFLEX_HOME=$$PWD/prog F77=gfortran $(MAKE) > ../build.log 2>&1
+	test -x tools/ProFlex/proflex/prog/first/bin/proflex  # only the optional PostScript utility fails on new compilers
+
 score:
+	$(PY) scripts/score_proflex.py --config $(CONFIG)
+
+# secondary: our re-implementation with per-bond angles (results/member3/geometry)
+score-geometry:
 	$(PY) scripts/score.py --config $(CONFIG)
+
+# comparison only (not the paper protocol): minimize every build, then score; set AMBERHOME if not in config
+relax:
+	$(PY) scripts/relax.py --config $(CONFIG)
+
+score-relaxed:
+	$(PY) scripts/score_proflex.py --config $(CONFIG) --relaxed
+	$(PY) scripts/score.py --config $(CONFIG) --relaxed
 
 all: fetch contacts prepare mutate methylate score
 

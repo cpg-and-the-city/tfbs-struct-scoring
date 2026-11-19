@@ -1,71 +1,37 @@
-# Member 3: hydrogen-bond model (task 3.1 decision note)
+# Member 3: hydrogen-bond scoring (task 3.1 decision note)
 
-**Decision (Nov 18):** implement the paper's hydrogen-bond energy directly in Python (`src/hdscore`)
-rather than running ProFlex/FIRST. Model identifier: `hb_farrel_first_v0`.
+**Decision (revised Nov 18): score with MSU ProFlex 5.1, the current release of FIRST and the tool
+Farrel et al. 2016 used.** Model identifier: `proflex_5.1`. The main scores are in
+`results/member3/scores.csv` (`make score`).
 
-**Why:** Member 2's pipeline already adds hydrogens (Amber tleap) and minimizes, so scoring those
-coordinates directly avoids a second hydrogen-placement step, a different file format, and an extra
-install. Every contact's distances, angles, and energy are exported, so each result can be traced to
-its bonds. Because this is our own implementation and not FIRST output, the identifier above names it.
+ProFlex is open source (GPLv2 for academic use; github.com/psa-lab/ProFlex). `make proflex` clones it
+into `tools/ProFlex`, pins commit `5808636` (release 5.1), and builds it. It needs a C/C++ compiler and
+gfortran. On current compilers only the optional PostScript utility fails to build, and the build step
+tolerates that.
 
-## Energy
+## What ProFlex computes
+- **Energy:** E = 8 [5 (2.8/d)¹² − 6 (2.8/d)¹⁰] · F(θ, φ, γ) kcal/mol, where d = donor–acceptor distance.
+- **Filters** (ProFlex defaults; the paper states none of its own): D···A ≤ 3.5 Å, H···A ≤ 2.5 Å,
+  D–H···A ≥ 110°, H···A–preacceptor ≥ 90°.
+- **Hybridization** is assigned from bond counts. DNA atoms have no residue table and are typed by
+  attached hydrogens: N with H is a donor, N/O without H is an acceptor. Phosphate oxygens are plain
+  acceptors, not salt-bridge partners.
+- **Sum:** we keep bonds between the target chain (1IC8: residues 199–279) and the 8 bp window on
+  both strands. `hb_base` (DNA base atoms) and `hb_backbone` (sugar-phosphate) are summed with no
+  energy cutoff. ProFlex's −1.0 kcal/mol default only applies to its rigidity analysis.
 
-    E_HB = V0 [5 (d0/d)^12 - 6 (d0/d)^10] F(theta, phi, gamma)      V0 = 8 kcal/mol, d0 = 2.8 A
+## Secondary scorer: our re-implementation (`make score-geometry` → `results/member3/geometry/`)
+`src/hdscore/hbond.py` codes the same equation and exports every bond's θ, φ, γ and angular factor,
+which ProFlex does not report. It is kept as an audit and debugging tool. Reading ProFlex's source
+(`find_hbonds.cpp`) shows where it differs:
 
-| Symbol | Definition |
-|---|---|
-| d | donor–acceptor heavy-atom distance |
-| theta | donor–H···acceptor angle |
-| phi | H···acceptor–base angle; base = acceptor's bonded heavy atom, or the midpoint of its two heavy neighbours (ring N, ether O) |
-| gamma | angle between the donor and acceptor sp2 planes, 0–90° |
-
-With f(theta) = cos²θ · exp(−(π−θ)⁶):
-
-| Donor | Acceptor | F |
+| | ProFlex (FIRST) | Our re-implementation |
 |---|---|---|
-| sp3 | sp3 | f(θ) cos²(φ − 109.5°) |
-| sp3 | sp2 | f(θ) cos²φ |
-| sp2 | sp3 | f(θ)² |
-| sp2 | sp2 | f(θ) cos²(max[φ, γ]) |
+| Ring-N acceptor (N7, N3) φ | worst of the angles to each ring neighbour (caps F near 0.35) | midpoint of the neighbours (F up to 1) |
+| sp2–sp2 term | max(cos²φ, cos²γ), i.e. the more favourable one | min(cos²φ, cos²γ) |
+| Cutoffs | 3.5 / 2.5 Å, θ ≥ 110° | 3.6 / 2.7 Å, θ ≥ 90° |
+| Tyr OH donor | sp2 | sp3 |
 
-## Choices to confirm before freezing (Nov 24)
-
-1. **Angular forms** are the commonly cited FIRST/Dahiyat forms. They have not yet been checked against
-   the primary sources (Dahiyat, Gordon & Mayo 1997; Jacobs et al. 2001).
-2. **The sp2–sp2 `max`** is read as the larger deviation from ideal geometry (φ → 180°, γ → 0°), so
-   F uses min(cos²φ, cos²γ). Taking the literal maximum of the two angles always selects φ.
-3. **Eligibility cutoffs** (pilot values, in `config.yaml` → `scoring.hbond`): D···A ≤ 3.6 Å,
-   H···A ≤ 2.7 Å, θ ≥ 90°, φ ≥ 90°.
-4. **Typing:** hydroxyls (Ser, Thr, Tyr) are sp3 donors and acceptors. Phosphate oxygens are sp2
-   acceptors. O3′, O4′ and O5′ are sp3 acceptors. A His ring N is a donor if it carries H in the file,
-   and an acceptor otherwise. See `src/hdscore/chem.py` for the full tables.
-5. **Counting:** each (donor, acceptor) pair is counted once, using the hydrogen with the lowest energy.
-   Bifurcated bonds count separately. Protein–protein and DNA–DNA bonds are excluded. Salt bridges get
-   no special treatment.
-6. **Repulsion:** contacts shorter than about 2.6 Å give positive energy, and those values are kept. A
-   clashing substitution is therefore penalized, not ignored.
-
-## Scope and preparation
-
-- Protein: the target chain, restricted to the `structures` residue range in `config.yaml` (1IC8:A uses
-  residues 199–279, the homeodomain only).
-- DNA: the 8 bp window from `results/member2/windows/{pdb}_{chain}.json`, both strands.
-- Hydrogens: used as Member 2 placed them. Attached H atoms and bonded neighbours are found from
-  coordinates, so hydrogen naming does not matter. Heavy atoms are never moved.
-- Substituted bases are **not re-minimized** after substitution. About half of the builds carry
-  `build_status = clash`, and their scores are kept with that flag (see `scores.csv`).
-
-## Outputs (`make score` → `results/member3/`)
-
-- `scores.csv`: one row per `build_id`. Columns include `hb_base`, `hb_backbone`, `hb_total`,
-  `*_minus_native`, `status` (`ok` / `incomplete` / `failed`) and `failure_reason`.
-- `contacts.csv`: one row per bond, with atoms, d, θ, φ, γ, F, radial energy and energy.
-- `run_metadata.json`: parameters, units, selections, input SHA-256 hashes, versions and git commit.
-
-Statuses: `failed` means no score (missing file, no hydrogens, or a bad selection). `incomplete` means a
-score was computed but an interface donor lacks H, a residue is untyped, or bond geometry is undefined.
-
-## Still to do
-
-- 3.3: native check on the real structures (Arg258→G in 1B8I:B, Lys273→G in 1IC8:A).
-- 3.5: methyl contact and clash term. The columns already exist in `scores.csv` and are empty for now.
+On Member 2's 48 substitutions the two rank the native differences almost identically (Spearman
+0.94 for 1B8I, 1.00 for 1IC8), but the magnitudes differ. The ring-N rule makes ProFlex score
+Lys273 → G304 N7 at −0.5 kcal/mol, against −4.1 in ours.
