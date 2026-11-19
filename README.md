@@ -39,6 +39,7 @@ figures, the status of each task and links to the detail pages.
 **Member 4**
 - Use `hb_total` (or `hb_base`) and `hb_total_minus_native` per `build_id`. Units are kcal/mol, and negative means favourable.
 - Use only rows with `status == ok`. Also check `build_status`, since rows marked `clash` come from unrelaxed substitutions.
+- Methylation (Part 2): `methyl_contact`, `methyl_clash`, `methyl_score` per build (0 when there is no 5mC); see `docs/member3_methyl_term.md`.
 
 **Comparisons (not the main result)**
 - `results/member3/geometry/`: our re-implementation of the same energy, with per-bond angles (`make score-geometry`).

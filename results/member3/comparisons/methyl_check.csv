@@ -1,0 +1,13 @@
+template,variant,methyl_contact,methyl_clash,methyl_score,ref_score,comp_score,ref_partners,comp_partners
+5EF6_A,both methylated (crystal),4.883,0.0,-4.883,-1.0,-3.883,VAL269.CG2 3.60,ILE262.CG1 3.60; ILE262.CG2 3.62; ILE262.CD1 3.73; ILE262.CB 4.22
+5EF6_A,ref strand methyl only,1.0,0.0,-1.0,-1.0,,VAL269.CG2 3.60,
+5EF6_A,comp strand methyl only,3.883,0.0,-3.883,,-3.883,,ILE262.CG1 3.60; ILE262.CG2 3.62; ILE262.CD1 3.73; ILE262.CB 4.22
+5EF6_A,unmethylated,0.0,0.0,0.0,,,,
+5EF6_A,control: methyls moved 10 A from protein,0.0,0.0,0.0,0.0,0.0,,
+5EF6_A,control: methyls pushed 0.8 A into protein,5.932,0.373,-2.206,-0.302,-1.904,VAL269.CG2 2.80; VAL269.CG2 2.80 CLASH; VAL269.CB 4.29; VAL269.CG1 4.77,ILE262.CG1 2.80; ILE262.CG1 2.80 CLASH; ILE262.CD1 3.02; ILE262.CD1 3.02 CLASH; ILE262.CG2 3.06; ILE262.CG2 3.06 CLASH; ILE262.CB 3.49
+5EGO_B,both methylated (crystal),4.862,0.0,-4.862,-3.78,-1.082,ILE262.CD1 3.55; ILE262.CG1 3.61; ILE262.CG2 3.74; ILE262.CB 4.31,VAL269.CG2 3.33; VAL269.CB 4.81
+5EGO_B,ref strand methyl only,3.78,0.0,-3.78,-3.78,,ILE262.CD1 3.55; ILE262.CG1 3.61; ILE262.CG2 3.74; ILE262.CB 4.31,
+5EGO_B,comp strand methyl only,1.082,0.0,-1.082,,-1.082,,VAL269.CG2 3.33; VAL269.CB 4.81
+5EGO_B,unmethylated,0.0,0.0,0.0,,,,
+5EGO_B,control: methyls moved 10 A from protein,0.0,0.0,0.0,0.0,0.0,,
+5EGO_B,control: methyls pushed 0.8 A into protein,6.412,0.744,1.025,-1.045,2.069,ILE262.CD1 2.75; ILE262.CD1 2.75 CLASH; ILE262.CG1 2.90; ILE262.CG1 2.90 CLASH; ILE262.CG2 3.29; ILE262.CB 3.70,VAL269.CG2 2.53; VAL269.CG2 2.53 CLASH; VAL269.CB 4.02; VAL269.CG1 4.56

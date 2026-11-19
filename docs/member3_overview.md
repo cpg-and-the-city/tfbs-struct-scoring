@@ -41,7 +41,7 @@ that position; only positions 2–4 (1B8I) and 4 and 6 (1IC8) matter.*
 | 3.2 Scoring step | ✅ `make score` | [member3_hbond_model.md](member3_hbond_model.md) |
 | 3.3 Check against the paper | ✅ both contacts found | [member3_native_check.md](member3_native_check.md) |
 | 3.4 Score all substitutions | ✅ 50/50 scored, provisional on clash builds | below |
-| 3.5 Methyl-contact term | ⏳ waiting for the HOXB13 methylation states | — |
+| 3.5 Methyl-contact term | ✅ built and checked on HOXB13; ⏳ waiting for the four state structures | [member3_methyl_term.md](member3_methyl_term.md) |
 | Structure issues for Member 2 | 📋 written up | [member3_prep_audit.md](member3_prep_audit.md) |
 | Robustness checks | 📋 done | [relaxed](member3_relaxed_comparison.md), [Chimera / minimization length](member3_chimera_comparison.md) |
 
@@ -49,7 +49,8 @@ that position; only positions 2–4 (1B8I) and 4 and 6 (1IC8) matter.*
 
 | File | What it holds |
 |---|---|
-| `results/member3/scores.csv` | **Main.** One row per `build_id`: `hb_base`, `hb_backbone`, `hb_total`, `hb_total_minus_native`, `status` |
+| `results/member3/scores.csv` | **Main.** One row per `build_id`: `hb_base`, `hb_backbone`, `hb_total`, `hb_total_minus_native`, `methyl_contact`, `methyl_clash`, `methyl_score`, `status` |
+| `results/member3/methyl_contacts.csv` | One row per 5mC methyl: contact, clash, score and the protein atoms involved |
 | `results/member3/contacts.csv` | Every hydrogen bond behind each score (atoms, energy) |
 | `results/member3/run_metadata.json` | Tool version, filters, input file hashes |
 | `results/member3/geometry/` | Same scores from our own re-implementation, with bond angles (audit only) |
