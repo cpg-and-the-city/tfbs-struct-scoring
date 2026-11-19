@@ -33,8 +33,8 @@ make proflex   # once: clones ProFlex into tools/ (pinned) and builds it; needs 
 make score     # every build_id in results/member2/manifest.csv -> results/member3/
 ```
 This reads `data/mutants/{build_id}.pdb` and writes `results/member3/scores.csv`, `contacts.csv` and
-`run_metadata.json`. See `docs/member3_hbond_model.md` (model), `docs/member3_native_check.md` (paper
-check) and `docs/member3_prep_audit.md` (structure issues).
+`run_metadata.json`. **Read [docs/member3_overview.md](docs/member3_overview.md) first**: it has the
+figures, the status of each task and links to the detail pages.
 
 **Member 4**
 - Use `hb_total` (or `hb_base`) and `hb_total_minus_native` per `build_id`. Units are kcal/mol, and negative means favourable.

@@ -1,0 +1,19 @@
+preparation,template,scorer,path,hb_base,hb_backbone,hb_total,n_hbonds,Arg258->G20,Lys273->G304,Asn270->A416
+"Amber, trimmed (Member 2)",1B8I_B,ProFlex,data/prepared/1B8I_B.pdb,-21.151,-5.383,-26.533,13,-11.203,,
+"Amber, trimmed (Member 2)",1B8I_B,geometry,data/prepared/1B8I_B.pdb,-14.484,-2.618,-17.103,14,-6.842,,
+"Amber, trimmed (Member 2)",1IC8_A,ProFlex,data/prepared/1IC8_A.pdb,-11.377,-10.63,-22.007,8,,-1.226,-10.15
+"Amber, trimmed (Member 2)",1IC8_A,geometry,data/prepared/1IC8_A.pdb,-11.452,-4.655,-16.107,8,,-4.817,-6.635
+"Chimera 1.8, trimmed",1B8I_B,ProFlex,data/chimera/1B8I_B.pdb,-21.664,-17.75,-39.414,15,-8.293,,
+"Chimera 1.8, trimmed",1B8I_B,geometry,data/chimera/1B8I_B.pdb,-15.986,-12.596,-28.582,19,-5.855,,
+"Chimera 1.8, trimmed",1IC8_A,ProFlex,data/chimera/1IC8_A.pdb,-2.236,-10.509,-12.744,5,,-0.604,-1.631
+"Chimera 1.8, trimmed",1IC8_A,geometry,data/chimera/1IC8_A.pdb,-1.065,-3.938,-5.003,8,,-0.607,-0.408
+"Crystal + Chimera H, no minimization",1B8I_B,ProFlex,data/chimera_full/1B8I_hydrogens-only.pdb,51.57,-13.196,38.375,8,-3.655,,
+"Crystal + Chimera H, no minimization",1B8I_B,geometry,data/chimera_full/1B8I_hydrogens-only.pdb,45.632,-9.0,36.632,9,-4.875,,
+"Crystal + Chimera H, no minimization",1IC8_A,ProFlex,data/chimera_full/1IC8_hydrogens-only.pdb,-7.583,-6.808,-14.39,5,,-0.0,-7.583
+"Crystal + Chimera H, no minimization",1IC8_A,geometry,data/chimera_full/1IC8_hydrogens-only.pdb,-5.82,-6.814,-12.633,8,,0.0,-5.82
+"Amber, full crystal complex",1B8I_B,ProFlex,data/amber_full/1B8I.pdb,-20.101,-6.691,-26.793,11,-11.489,,
+"Amber, full crystal complex",1B8I_B,geometry,data/amber_full/1B8I.pdb,-14.229,-2.476,-16.705,12,-7.333,,
+"Amber, full crystal complex",1IC8_A,ProFlex,data/amber_full/1IC8.pdb,-13.696,-10.5,-24.196,8,,-1.152,-12.544
+"Amber, full crystal complex",1IC8_A,geometry,data/amber_full/1IC8.pdb,-15.445,-4.836,-20.281,8,,-5.908,-9.537
+"Chimera 1.8, full crystal complex",1B8I_B,ProFlex,data/chimera_full/1B8I_minimize.pdb,-23.465,-18.494,-41.959,16,-9.136,,
+"Chimera 1.8, full crystal complex",1B8I_B,geometry,data/chimera_full/1B8I_minimize.pdb,-14.201,-9.48,-23.681,18,-6.765,,

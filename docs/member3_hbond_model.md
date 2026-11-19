@@ -1,37 +1,49 @@
-# Member 3: hydrogen-bond scoring (task 3.1 decision note)
+# How hydrogen bonds are scored (tasks 3.1–3.2)
 
-**Decision (revised Nov 18): score with MSU ProFlex 5.1, the current release of FIRST and the tool
-Farrel et al. 2016 used.** Model identifier: `proflex_5.1`. The main scores are in
-`results/member3/scores.csv` (`make score`).
+**Summary:** we score with **ProFlex 5.1**, the open-source current release of FIRST, the tool the
+paper used. Each bond gets an energy from its distance and angles; we add up the bonds between the
+protein and the 8 bp DNA window.
 
-ProFlex is open source (GPLv2 for academic use; github.com/psa-lab/ProFlex). `make proflex` clones it
-into `tools/ProFlex`, pins commit `5808636` (release 5.1), and builds it. It needs a C/C++ compiler and
-gfortran. On current compilers only the optional PostScript utility fails to build, and the build step
-tolerates that.
+← [Overview](member3_overview.md)
 
-## What ProFlex computes
-- **Energy:** E = 8 [5 (2.8/d)¹² − 6 (2.8/d)¹⁰] · F(θ, φ, γ) kcal/mol, where d = donor–acceptor distance.
-- **Filters** (ProFlex defaults; the paper states none of its own): D···A ≤ 3.5 Å, H···A ≤ 2.5 Å,
-  D–H···A ≥ 110°, H···A–preacceptor ≥ 90°.
-- **Hybridization** is assigned from bond counts. DNA atoms have no residue table and are typed by
-  attached hydrogens: N with H is a donor, N/O without H is an acceptor. Phosphate oxygens are plain
-  acceptors, not salt-bridge partners.
-- **Sum:** we keep bonds between the target chain (1IC8: residues 199–279) and the 8 bp window on
-  both strands. `hb_base` (DNA base atoms) and `hb_backbone` (sugar-phosphate) are summed with no
-  energy cutoff. ProFlex's −1.0 kcal/mol default only applies to its rigidity analysis.
+## The energy of one hydrogen bond
 
-## Secondary scorer: our re-implementation (`make score-geometry` → `results/member3/geometry/`)
-`src/hdscore/hbond.py` codes the same equation and exports every bond's θ, φ, γ and angular factor,
-which ProFlex does not report. It is kept as an audit and debugging tool. Reading ProFlex's source
-(`find_hbonds.cpp`) shows where it differs:
+**E = 8 × [5 (2.8/d)¹² − 6 (2.8/d)¹⁰] × F(angles)** kcal/mol
 
-| | ProFlex (FIRST) | Our re-implementation |
+- **d** is the donor–acceptor distance. The bracket is most negative (−8) at d = 2.8 Å and turns
+  positive (a penalty) when atoms are pushed closer than about 2.6 Å.
+- **F** is between 0 and 1. It is 1 for ideal geometry and shrinks as the bond bends. Its exact form
+  depends on whether donor and acceptor are planar (sp2) or tetrahedral (sp3).
+
+A bond only counts if donor–acceptor ≤ 3.5 Å, hydrogen–acceptor ≤ 2.5 Å, and the
+donor–H···acceptor angle ≥ 110° (ProFlex defaults; the paper states no other values).
+
+## What we add up
+- **Protein:** the target chain (1B8I chain B; 1IC8 chain A residues 199–279, the homeodomain).
+- **DNA:** the 8 base pairs of the window, both strands.
+- **Columns:** `hb_base` (bonds to bases), `hb_backbone` (bonds to sugar–phosphate) and `hb_total`.
+  `hb_total_minus_native` is the substitution minus the native structure.
+- No energy cutoff is applied to the sums.
+
+## Running it
+```
+make proflex   # once: clones github.com/psa-lab/ProFlex into tools/, pins commit 5808636, builds it (needs gfortran)
+make score     # writes results/member3/scores.csv, contacts.csv, run_metadata.json
+```
+
+## Our own re-implementation (audit only)
+Before ProFlex was running we coded the same equation ourselves (`make score-geometry` →
+`results/member3/geometry/`). It is kept because it reports every bond's angles, which ProFlex does
+not. Reading ProFlex's source showed where the two differ:
+
+| | ProFlex (used) | Our re-implementation |
 |---|---|---|
-| Ring-N acceptor (N7, N3) φ | worst of the angles to each ring neighbour (caps F near 0.35) | midpoint of the neighbours (F up to 1) |
-| sp2–sp2 term | max(cos²φ, cos²γ), i.e. the more favourable one | min(cos²φ, cos²γ) |
-| Cutoffs | 3.5 / 2.5 Å, θ ≥ 110° | 3.6 / 2.7 Å, θ ≥ 90° |
-| Tyr OH donor | sp2 | sp3 |
+| Ring-nitrogen acceptors (N7, N3) | uses the worse angle to the two ring neighbours | uses their midpoint (more generous) |
+| Planar–planar bonds | keeps the more favourable of two angle terms | kept the less favourable |
+| Cutoffs | 3.5 Å / 2.5 Å / 110° | 3.6 Å / 2.7 Å / 90° |
 
-On Member 2's 48 substitutions the two rank the native differences almost identically (Spearman
-0.94 for 1B8I, 1.00 for 1IC8), but the magnitudes differ. The ring-N rule makes ProFlex score
-Lys273 → G304 N7 at −0.5 kcal/mol, against −4.1 in ours.
+![Score comparisons](figures/score_comparisons.png)
+
+*Panel B: the two rank the substitutions almost identically (rank correlation 0.94 for 1B8I,
+1.00 for 1IC8), but the sizes differ. Panel A is explained in the
+[relaxed comparison](member3_relaxed_comparison.md).*

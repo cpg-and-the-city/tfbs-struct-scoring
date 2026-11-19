@@ -1,58 +1,59 @@
-# Comparison: Chimera 1.8 vs Amber minimization of the two natives (Member 3), Nov 18
+# Comparison: how the structure is prepared (Amber vs Chimera, trimmed vs full, minimization length)
 
-> **In progress.** The numbers below come from our geometry re-implementation, before ProFlex became
-> the main scorer. ProFlex agrees on the main finding: the trimmed Chimera 1IC8 structure loses the
-> Lys273 and Asn270 base contacts (ProFlex −0.6 and −1.6 kcal/mol). Results on the full crystal
-> complexes and the minimization-length test will be added once the 1IC8 full-complex run finishes.
+> **In progress:** the Chimera 1.8 minimization of the full 1IC8 complex is still running. Its row is
+> marked *pending* and will be filled in, with a figure, when it finishes.
 
-**Question:** does running the minimization in Chimera, as the paper did, instead of Amber change the
-HB scores?
+**Summary so far:**
+- **Amber gives the same answer whether or not the partner proteins are kept.** Member 2's
+  trimmed setup is fine.
+- **Chimera 1.8 (the paper's tool) agrees with Amber on 1B8I's base contacts**, but adds many more
+  bonds to the DNA backbone.
+- **On the trimmed 1IC8, Chimera loses the key base contacts.** The full-complex run will show whether
+  that is caused by trimming or by Chimera itself.
+- **200 minimization steps is the right length.** Running longer makes the structure drift and the
+  contacts fade.
 
-## Setup
-- **Same input to both:** Member 2's pipeline output just before minimization
-  (`data/prepared/amber/{name}/{name}_in.pdb`): protein chain, both DNA strands, window idealized,
-  no hydrogens. Regenerated locally with `prepare.py`; it matches Member 2's files to ≤ 0.001 Å, and
-  the Amber energies are identical.
-- **Amber (Member 2):** tleap hydrogens, ff14SB/OL21, sander 100 SD + 100 CG, vacuum, no restraints.
-- **Chimera 1.8 (build 38824, the paper's version):** `addh hbond true`, then `minimize` with 100 SD
-  (0.02) + 100 CG (0.02), update interval 10 (`scripts/chimera_minimize.py`). Dock Prep defaults:
-  AMBER ff12SB charges and parm10. In 1B8I it rebuilt incomplete side chains (Glu236, Arg239, Lys240,
-  Asn262) with Dunbrack rotamers; tleap had built those atoms from templates.
-- Both outputs were scored with the same model (`hb_farrel_first_v0`). These are the minimized
-  structures before the window bases are re-idealized, so totals differ slightly from `results/member3/`.
+← [Overview](member3_overview.md) · Data: `results/member3/comparisons/` · Scripts:
+`scripts/amber_full_complex.py`, `scripts/chimera_minimize.py`, `scripts/compare_preparations.py`
 
-## Results
+## Why compare preparations?
+The paper adds hydrogens and minimizes in **Chimera 1.8**. Member 2 uses **Amber**, keeps only the
+target protein chain, and replaces the window bases with idealized ones. The paper doesn't say whether
+it kept partner proteins. So we asked: do these choices change the hydrogen-bond scores?
 
-| | Amber | Chimera 1.8 |
-|---|---|---|
-| 1B8I:B base / backbone / total (kcal/mol) | −14.48 / −2.62 / −17.10 | −15.99 / −12.60 / −28.58 |
-| 1B8I:B Arg258 NH1 → G20 N7 | −5.87 | −3.20 |
-| 1IC8:A base / backbone / total | −11.45 / −4.66 / −16.11 | **−1.06** / −3.94 / −5.00 |
-| 1IC8:A Lys273 NZ → G304 N7 | −4.15 (θ 148°) | **0.00 (θ 105°)** |
-| 1IC8:A Asn270 ND2 → A416 N7 | −4.87 (γ 30°) | −0.41 (γ 76°) |
-| Heavy-atom RMSD between the two (max) | | 1B8I 0.58 Å (8.3 Å, rebuilt surface side chains); 1IC8 0.44 Å (2.0 Å) |
+## Results (ProFlex, kcal/mol; more negative = stronger)
 
-- **1B8I:** the base term agrees within 1.5 kcal/mol and the Arg258–guanine bond is found by both.
-  The backbone term differs a lot (Arg205 N-terminus → O3′, Tyr228 → phosphate).
-- **1IC8:** heavy atoms barely differ, but the base term collapses in Chimera. The Lys273 NH3+
-  hydrogens end up staggered away from N7 (same N···N7 distance, 2.84 Å), and the Asn270 amide
-  rotates out of the base plane. So the paper's highlighted Lys273 contact is **not** recovered from
-  the Chimera 1.8 structure with our scorer.
+| Preparation | 1B8I base / total | Arg258 → G20 | 1IC8 base / total | Lys273 → G304 | Asn270 → A416 |
+|---|---|---|---|---|---|
+| Amber, trimmed (Member 2) | −21.2 / −26.5 | −11.2 | −11.4 / −22.0 | −1.2 | −10.2 |
+| **Amber, full crystal complex** | −20.1 / −26.8 | −11.5 | −13.7 / −24.2 | −1.2 | −12.5 |
+| Chimera 1.8, trimmed | −21.7 / −39.4 | −8.3 | **−2.2** / −12.7 | −0.6 | **−1.6** |
+| Chimera 1.8, full crystal complex | −23.5 / −42.0 | −9.1 | *pending* | *pending* | *pending* |
+| Crystal + hydrogens, no minimization | +51.6 / +38.4 | −3.7 | −7.6 / −14.4 | 0.0 | −7.6 |
 
-## Interpretation
-1. The HB term is very sensitive to **hydrogen and rotor placement**, not to the heavy atoms. A Lys
-   NH3+ rotation or an Asn amide twist changes a ~4 kcal/mol bond to ~0. Two minimizers that agree to
-   0.4 Å on heavy atoms can give base-term totals ten times apart.
-2. Neither minimization converged: 1IC8 ends at positive energy in both (Amber +1886; Chimera +2842,
-   gradient norm 79). With only 200 vacuum steps, the final rotor states depend on the starting
-   hydrogens and the minimizer.
-3. The Amber structures reproduce both paper contacts; the Chimera 1.8 structure does not reproduce
-   Lys273. Since the paper reports Lys273, keep Amber as the main preparation and report this
-   comparison as a sensitivity limitation in Methods.
-4. Running Chimera 1.20 would mainly test ff12SB vs ff14SB. It is unlikely to change the conclusion
-   that rotor placement dominates. Low priority.
+*"Trimmed" rows are the minimized structures before Member 2 re-idealizes the window bases, so they
+differ slightly from `results/member3/scores.csv`.*
 
-## Possible follow-ups (not done)
-- Optimize hydrogen rotors before scoring: sample the Lys NH3+ rotation, Ser/Thr/Tyr OH rotation and
-  Asn/Gln amide flips for the best HB network, as tools like Reduce do. This would make scores less
-  dependent on the minimizer, but it is another deviation from the paper.
+What the rows show:
+- **Amber, trimmed vs full:** differences of 0–2 kcal/mol, and all key contacts are kept. Removing
+  partner proteins is not a problem.
+- **Amber vs Chimera on 1B8I:** similar base contacts (−20 to −23.5). Chimera's totals are much more
+  negative because it produces far more bonds to phosphates (−18 vs −7).
+- **Chimera on the trimmed 1IC8:** both key base contacts collapse, while heavy atoms differ from
+  Amber's by only 0.44 Å on average. The cause is where Lys273's hydrogens point and how Asn270's
+  side chain rotates. ProFlex and our own scorer agree on this, so it is not a scoring artifact.
+- **No minimization at all:** the crystal has a few very tight contacts (e.g. Arg258–G20 O6 at 2.49 Å)
+  that the energy formula penalizes heavily, so some minimization is required.
+
+## How long to minimize
+
+![Minimization length](figures/minimization_length.png)
+
+*Amber, vacuum, no restraints, run for up to 20,000 steps. Panel A: the structure drifts steadily
+away from the crystal. Panel B: the key base contacts fade, while bonds to the DNA backbone grow.*
+
+- The paper's 200 steps relieve clashes but are not converged (RMS gradient 1–3 kcal/mol/Å).
+- Even 20,000 steps do not converge (gradient 0.11–0.15) because, in vacuum with full charges, the
+  charged groups keep collapsing onto each other.
+- **So 200 steps is the right choice for this protocol.** Longer minimization destroys the very
+  contacts we want to score.

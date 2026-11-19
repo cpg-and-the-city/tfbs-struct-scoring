@@ -1,47 +1,38 @@
-# Comparison: paper protocol vs per-build minimization (Member 3), Nov 18
+# Comparison: minimizing every substituted structure
 
-**Main result:** `results/member3/` follows the paper's order. The native is minimized once, then
-mutated, then scored.
-**Comparison only:** `results/member3/relaxed/` re-minimizes every build after substitution
-(`make relax`, then `make score-relaxed`). This is a deviation from the paper, used to see how much the
-unrelaxed clashes drive the scores.
+**Summary:** if each substituted structure is briefly minimized (a deviation from the paper), every
+atom overlap disappears and the two huge outliers shrink from about +100 to about +10 kcal/mol. The
+ranking of the other substitutions changes only modestly. The main result stays the paper's protocol;
+this set is a robustness check Member 4 can use.
 
-## Protocol (`src/hdscore/relax.py`)
-- Same tleap setup (ff14SB, OL21, 5CM parameters) and the same sander minimization as `prepare.py`:
-  100 SD + 100 CG steps, step size 0.02, vacuum.
-- Free to move: the whole 8 bp window (both strands), protein residues within 6 Å of a window base,
-  and all hydrogens. The same free region is used for every build of a template, native included
-  (`results/member3/relaxed/free_regions.json`).
-- All other heavy atoms are restrained at 10 kcal/mol/Å².
-- AmberTools from conda-forge in `/opt/miniconda3/envs/amber`. Run with `AMBERHOME` set if the path
-  differs from `config.yaml`.
+← [Overview](member3_overview.md) · Data: `results/member3/relaxed/` · Run: `make relax score-relaxed`
+(needs AmberTools)
 
-## QC (`results/member3/relaxed/relax_qc.tsv`)
-- All 50 builds minimized. All 50 pass the manifest clash thresholds afterwards; before, 24 were `clash`.
-- Final RMS gradient ≤ 0.70 kcal/mol/Å. Restrained atoms moved ≤ 0.41 Å, free atoms ≤ 1.75 Å.
-- Worst case, `1B8I_B_pos03_T`: energy went from 189,770 to −1,260 kcal/mol, and its ProFlex HB difference from native
-  from +102.8 to +13.9.
+![Score comparisons](figures/score_comparisons.png)
 
-## Effect on scores (ProFlex, HB total minus native, kcal/mol)
+*Panel A: each dot is one substitution. Points on the dotted line score the same either way. The four
+labelled outliers are clash builds; minimization pulls them down toward the rest.*
 
-| | 1B8I:B | 1IC8:A |
+## What was done
+- Every build, native included, goes through the same Amber setup and 100 + 100 minimization steps as
+  Member 2's templates.
+- Only the 8 bp window, protein residues within 6 Å of it, and all hydrogens may move. Everything else
+  is held in place, so differences come from the substitution and not from overall drift.
+
+## Results
+
+| | 1B8I (Ubx) | 1IC8 (HNF1α) |
 |---|---|---|
-| Spearman, paper vs relaxed (24 substitutions), HB total | 0.87 | 0.75 |
-| Spearman, base-only term | 0.87 | 0.74 |
-| Native HB total, paper → relaxed | −25.35 → −25.21 | −21.94 → −18.82 |
-| Largest substitution penalty, paper → relaxed | +102.8 → +13.9 | +86.2 → +5.1 |
+| Rank agreement with the main scores (24 substitutions) | 0.87 | 0.75 |
+| Largest substitution penalty, main → minimized | +103 → +14 | +86 → +5 |
+| Native total, main → minimized | −25.4 → −25.2 | −21.9 → −18.8 |
+| Structures flagged `clash`, main → minimized | 13 → 0 | 11 → 0 |
 
-- The ranking mostly survives; relaxation mainly removes the two clash outliers.
-- Key native contacts after relaxation: Arg258 → G20 −11.2 → −10.5; Lys273 → G304 −1.1 → −1.1;
-  Asn270 → A416 −10.2 → −5.4.
-- With our geometry re-implementation the agreement was 0.83 (1B8I) and 0.57 (1IC8)
-  (`results/member3/geometry/`), so ProFlex is less sensitive to the relaxation than our scorer.
+Key contacts after minimization: Arg258 → G20 stays strong (−11.0 → −10.5). Lys273 → G304 is
+unchanged (−1.1). Asn270 → A416 weakens (−10.2 → −5.4).
 
-## Takeaways for the team
-1. Unrelaxed clashes mostly change the *magnitude* of penalties at contacted positions, above all the
-   two outliers. The ranking is similar (Spearman 0.87 for 1B8I, 0.75 for 1IC8).
-2. Member 4 can build motifs from both score sets as a robustness check. If the 1IC8 motif changes
-   materially, report it as a limitation.
-3. Keep the paper protocol as the main result. Longer or repeated vacuum minimization drifts away from
-   the crystal (see `member3_chimera_comparison.md`, minimization-length test), so per-build
-   minimization stays a robustness check.
+## Takeaways
+1. The overlaps mainly inflate a few penalties; the overall pattern of which positions matter holds.
+2. Member 4 can build motifs from both sets. If the 1IC8 motif changes a lot, report it as a limitation.
+3. Keep the paper's protocol as the main result. Longer minimization makes structures drift (see
+   [minimization length](member3_chimera_comparison.md)), so heavier relaxation is not automatically better.
