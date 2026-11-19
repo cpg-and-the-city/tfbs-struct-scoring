@@ -33,8 +33,8 @@
  "proflex_exe": "/Users/kirtihargunani/tfbs-struct-scoring/tools/ProFlex/proflex/prog/first/bin/proflex",
  "command": "proflex -nonf -h <build>.pdb",
  "filters": "ProFlex defaults: D-A<=3.5, H-A<=2.5 A; D-H-A>=110, H-A-preacceptor>=90 deg; no energy cutoff on sums",
- "coordinate_set": "Member 2 builds (paper protocol)",
- "config_hash": "a16b54460746",
+ "coordinate_set": "Member 2 builds (Amber, paper order)",
+ "config_hash": "23452a14aab2",
  "input_sha256": {
   "data/mutants/1B8I_B_native.pdb": "df94d21ef6e42531fc45a78a8b0a6be3886c49c615c22b698830f6d63e1e807f",
   "data/mutants/1B8I_B_pos01_A.pdb": "269b9c08717c94a5cf31750c88b05916e321dcec28f4eb15d172f48793db9e2c",

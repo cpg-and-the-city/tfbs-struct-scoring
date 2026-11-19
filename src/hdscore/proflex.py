@@ -24,7 +24,7 @@ import pandas as pd
 
 from hdprep import load_config, project_path, structures
 from hdprep import manifest as manifest_io
-from hdscore import chem
+from hdscore import chem, use_coordinate_set
 from hdscore import methyl
 from hdscore.score import builds_from_manifest, dna_map_from_window, read_pdb, sha256
 
@@ -106,8 +106,8 @@ def tool_paths(cfg):
     return exe, home
 
 
-def main(config_path, only=None, relaxed=False):
-    cfg = load_config(config_path)
+def main(config_path, only=None, relaxed=False, coordinate_set=None):
+    cfg = use_coordinate_set(load_config(config_path), coordinate_set)
     sc = cfg["scoring"]
     root = Path(cfg["_root"])
     exe, home = tool_paths(cfg)
@@ -171,7 +171,7 @@ def main(config_path, only=None, relaxed=False):
         "methyl_parameters": cfg["scoring"]["methyl"],
         "proflex_exe": str(exe), "command": "proflex -nonf -h <build>.pdb",
         "filters": "ProFlex defaults: D-A<=3.5, H-A<=2.5 A; D-H-A>=110, H-A-preacceptor>=90 deg; no energy cutoff on sums",
-        "coordinate_set": "relaxed comparison" if relaxed else "Member 2 builds (paper protocol)",
+        "coordinate_set": coordinate_set or ("relaxed comparison" if relaxed else "Member 2 builds (Amber, paper order)"),
         "config_hash": cfg["_hash"], "input_sha256": inputs}, indent=1) + "\n")
     log.info("wrote %d scores, %d contacts to %s", len(scores), len(contacts), out_dir)
     return scores

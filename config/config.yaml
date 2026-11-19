@@ -51,6 +51,16 @@ gate:
   mutate: {pdb_id: 1IC8, chain: E, resnum: 304, partner_chain: F, partner_resnum: 418, bases: [A, T]}
   methyl_reference: 5LTY                                         # experimental 5CM geometry to validate against
 
+# Alternative structure sets scored side by side with the main one (select with --set NAME).
+# chimera_full: the paper's exact preparation (Chimera 1.8 on the full crystal complex, 100 SD + 100 CG),
+# then Member 2's substitution step unchanged. Built by scripts/build_chimera_full_mutants.py.
+coordinate_sets:
+  chimera_full:
+    prepared: data/chimera_full/prepared
+    mutants: data/mutants_chimera_full
+    manifest: results/member3/chimera_full/manifest.csv
+    out: results/member3/chimera_full
+
 chain_convention: auth
 random_seed: 0
 

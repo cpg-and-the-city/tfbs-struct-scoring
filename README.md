@@ -36,6 +36,12 @@ This reads `data/mutants/{build_id}.pdb` and writes `results/member3/scores.csv`
 `run_metadata.json`. **Read [docs/member3_overview.md](docs/member3_overview.md) first**: it has the
 figures, the status of each task and links to the detail pages.
 
+**Two structure sets.** For a fair comparison with the paper both preparations are kept, with identical
+`build_id`s: Member 2's Amber set (`mutants.zip` → `data/mutants/`, scored by `make score` into
+`results/member3/`) and the paper's exact Chimera 1.8 full-crystal setup (`mutants_chimera_full.zip` →
+`data/mutants_chimera_full/`, scored by `scripts/score_proflex.py --set chimera_full` into
+`results/member3/chimera_full/`). They rank substitutions almost identically (0.96 / 1.00).
+
 **Member 4**
 - Use `hb_total` (or `hb_base`) and `hb_total_minus_native` per `build_id`. Units are kcal/mol, and negative means favourable.
 - Use only rows with `status == ok`. Also check `build_status`, since rows marked `clash` come from unrelaxed substitutions.

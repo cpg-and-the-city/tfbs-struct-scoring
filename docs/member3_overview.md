@@ -26,6 +26,20 @@ links to a detail page.
 
 ![Preparations](figures/preparations.png)
 
+## Two structure sets, scored side by side
+
+For a fair comparison with the paper we keep **both** preparations. Each has all 50 builds, with the same
+`build_id`s and Member 2's substitution step, and each is scored with ProFlex:
+
+| Set | Preparation | Structures | Scores |
+|---|---|---|---|
+| **Amber** (default) | Member 2: Amber, target chain + DNA, 200 steps | `mutants.zip` → `data/mutants/` | `results/member3/scores.csv` (`make score`) |
+| **Chimera full** | the paper's exact setup: Chimera 1.8, full crystal complex, 100 + 100 steps | `mutants_chimera_full.zip` → `data/mutants_chimera_full/` | `results/member3/chimera_full/scores.csv` (`scripts/score_proflex.py --set chimera_full`) |
+
+The two sets rank the substitutions almost identically (0.96 for 1B8I, 1.00 for 1IC8; the
+[comparison](member3_chimera_comparison.md#substituted-structures-from-both-preparations) has the figure).
+The structure zips are shared outside git, like Member 2's `mutants.zip`.
+
 ## How a score is made
 
 ```mermaid
@@ -69,6 +83,7 @@ that position; only positions 2–4 (1B8I) and 4 and 6 (1IC8) matter.*
 | `results/member3/contacts.csv` | Every hydrogen bond behind each score (atoms, energy) |
 | `results/member3/run_metadata.json` | Tool version, filters, input file hashes |
 | `results/member3/geometry/` | Same scores from our own re-implementation, with bond angles (audit only) |
+| `results/member3/chimera_full/` | The same tables for the Chimera 1.8 full-crystal set (paper's exact setup), plus its `manifest.csv` |
 | `results/member3/relaxed/` | Scores after minimizing every structure (comparison only) |
 | `results/member3/comparisons/` | Data behind the comparison figures |
 

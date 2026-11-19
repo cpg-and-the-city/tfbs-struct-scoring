@@ -323,6 +323,25 @@ def fig_methyl():
     save(fig, "methyl_check.png")
 
 
+# 8. the two structure sets --------------------------------------------------------------------------
+def fig_structure_sets():
+    path = RES / "chimera_full/scores.csv"
+    if not path.exists():
+        print("skip structure sets (run scripts/score_proflex.py --set chimera_full first)")
+        return
+    a = pd.read_csv(RES / "scores.csv").merge(pd.read_csv(path), on="build_id", suffixes=("", "_c"))
+    a = a[~a.is_native]
+    fig, ax = plt.subplots(figsize=(6.2, 5), constrained_layout=True)
+    scatter(ax, a.hb_total_minus_native, a.hb_total_minus_native_c, a.build_id,
+            "Substitution penalties: Amber set vs paper's Chimera set",
+            "ΔHB, Amber trimmed set (kcal/mol)", "ΔHB, Chimera 1.8 full-crystal set (kcal/mol)", label_min=15)
+    ax.legend(loc="upper left", fontsize=8.5)
+    fig.text(0.01, -0.06, "Each dot is one substituted structure, built with Member 2's code from each set's native.\n"
+             "Rank agreement: 0.96 (1B8I), 1.00 (1IC8). Axes linear within ±10, logarithmic beyond.",
+             color=INK2, fontsize=8.5)
+    save(fig, "structure_sets.png")
+
+
 if __name__ == "__main__":
     fig_substitution_heatmap()
     fig_native_contacts()
@@ -331,3 +350,4 @@ if __name__ == "__main__":
     fig_minimization_length()
     fig_preparations()
     fig_methyl()
+    fig_structure_sets()
