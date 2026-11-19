@@ -1,13 +1,15 @@
 """Comparison only: score native structures from different preparations with ProFlex and our geometry scorer.
 
 Writes results/member3/comparisons/preparations.csv (one row per structure x scorer) with the base and
-total HB energy and the paper's key contacts. Structures that are not present locally are skipped.
+total HB energy and the paper's key contacts, and preparation_rmsd.csv (heavy-atom RMSD of the protein
+chain and window bases between preparations). Structures that are not present locally are skipped.
 
   .venv/bin/python scripts/compare_preparations.py
 """
 import json
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 from Bio.PDB import PDBParser
 
@@ -61,3 +63,46 @@ for label, name, rel in PREPARATIONS:
 out = root / "results/member3/comparisons/preparations.csv"
 pd.DataFrame(rows).to_csv(out, index=False)
 print(pd.DataFrame(rows).drop(columns="path").to_string(index=False))
+
+
+# --- structural agreement: heavy-atom RMSD between preparations (same frame, no superposition) -------------
+def interface_coords(path, name):
+    """Heavy atoms of the target protein chain (scored residue range) and of the window base atoms."""
+    chain = name.split("_")[1]
+    window = json.loads((root / f"results/member2/windows/{name}.json").read_text())
+    win = {(p[f"{s}_chain"], p[f"{s}_resnum"]) for p in window["positions"] for s in ("ref", "comp")}
+    rng = ranges[name]
+    out = {"protein": {}, "window_bases": {}}
+    for a in PDBParser(QUIET=True).get_structure("x", str(path))[0].get_atoms():
+        if a.element == "H":
+            continue
+        r = a.get_parent()
+        c = r.get_parent().id
+        key = (c, r.id[1], a.get_id())
+        if (c, r.id[1]) in win and "'" not in a.get_id() and a.get_id() not in ("P", "OP1", "OP2"):
+            out["window_bases"][key] = a.coord
+        elif c == chain and r.id[0] == " " and (not rng or rng[0] <= r.id[1] <= rng[1]):
+            out["protein"][key] = a.coord
+    return out
+
+
+rmsd_rows = []
+crystal = {"1B8I_B": "data/raw/1B8I.pdb", "1IC8_A": "data/raw/1IC8.pdb"}
+for name in ("1B8I_B", "1IC8_A"):
+    preps = {label: root / rel for label, n, rel in PREPARATIONS if n == name and (root / rel).exists()}
+    preps["Crystal (no hydrogens)"] = root / crystal[name]
+    coords = {label: interface_coords(p, name) for label, p in preps.items()}
+    for ref in ("Chimera 1.8, full crystal complex", "Crystal (no hydrogens)"):
+        if ref not in coords:
+            continue
+        for label in coords:
+            if label == ref:
+                continue
+            row = {"template": name, "preparation": label, "compared_with": ref}
+            for part in ("protein", "window_bases"):
+                keys = set(coords[label][part]) & set(coords[ref][part])
+                d = np.array([np.linalg.norm(coords[label][part][k] - coords[ref][part][k]) for k in keys])
+                row[f"rmsd_{part}"] = round(float(np.sqrt((d ** 2).mean())), 3)
+            rmsd_rows.append(row)
+pd.DataFrame(rmsd_rows).to_csv(root / "results/member3/comparisons/preparation_rmsd.csv", index=False)
+print(pd.DataFrame(rmsd_rows).to_string(index=False))

@@ -1,0 +1,23 @@
+template,preparation,compared_with,rmsd_protein,rmsd_window_bases
+1B8I_B,"Amber, trimmed (Member 2)","Chimera 1.8, full crystal complex",0.76,0.189
+1B8I_B,"Chimera 1.8, trimmed","Chimera 1.8, full crystal complex",0.187,0.199
+1B8I_B,"Crystal + Chimera H, no minimization","Chimera 1.8, full crystal complex",0.543,0.285
+1B8I_B,"Amber, full crystal complex","Chimera 1.8, full crystal complex",0.763,0.189
+1B8I_B,Crystal (no hydrogens),"Chimera 1.8, full crystal complex",0.543,0.285
+1B8I_B,"Amber, trimmed (Member 2)",Crystal (no hydrogens),0.305,0.183
+1B8I_B,"Chimera 1.8, trimmed",Crystal (no hydrogens),0.595,0.36
+1B8I_B,"Crystal + Chimera H, no minimization",Crystal (no hydrogens),0.0,0.0
+1B8I_B,"Amber, full crystal complex",Crystal (no hydrogens),0.294,0.173
+1B8I_B,"Chimera 1.8, full crystal complex",Crystal (no hydrogens),0.543,0.285
+1IC8_A,"Amber, trimmed (Member 2)","Chimera 1.8, full crystal complex",0.399,0.266
+1IC8_A,"Chimera 1.8, trimmed","Chimera 1.8, full crystal complex",0.301,0.227
+1IC8_A,"Crystal + Chimera H, no minimization","Chimera 1.8, full crystal complex",0.619,0.418
+1IC8_A,"Amber, full crystal complex","Chimera 1.8, full crystal complex",0.415,0.276
+1IC8_A,"Chimera 1.8, chain A + DNA (untrimmed)","Chimera 1.8, full crystal complex",0.193,0.206
+1IC8_A,Crystal (no hydrogens),"Chimera 1.8, full crystal complex",0.619,0.418
+1IC8_A,"Amber, trimmed (Member 2)",Crystal (no hydrogens),0.337,0.227
+1IC8_A,"Chimera 1.8, trimmed",Crystal (no hydrogens),0.698,0.489
+1IC8_A,"Crystal + Chimera H, no minimization",Crystal (no hydrogens),0.0,0.0
+1IC8_A,"Amber, full crystal complex",Crystal (no hydrogens),0.303,0.197
+1IC8_A,"Chimera 1.8, full crystal complex",Crystal (no hydrogens),0.619,0.418
+1IC8_A,"Chimera 1.8, chain A + DNA (untrimmed)",Crystal (no hydrogens),0.681,0.476

@@ -70,5 +70,6 @@ like the rest.
 1. Keep the paper's order (minimize once, then mutate), or also minimize each substituted structure?
    Either way, Member 4 needs a rule for the `clash` builds.
 2. Should the native window keep its crystal bases (as in the paper) instead of re-idealized ones?
-3. Should minimization use the full crystal complex, partner proteins included? The Chimera run on the
-   full complexes ([comparison](member3_chimera_comparison.md)) is meant to inform this.
+3. ~~Should minimization use the full crystal complex, partner proteins included?~~ **Answered: no need.**
+   With Amber, trimmed and full complexes give the same scores, and both match the paper's exact
+   Chimera 1.8 setup ([comparison](member3_chimera_comparison.md)). Keep the current Amber setup.

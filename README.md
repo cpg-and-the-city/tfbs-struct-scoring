@@ -44,7 +44,7 @@ figures, the status of each task and links to the detail pages.
 **Comparisons (not the main result)**
 - `results/member3/geometry/`: our re-implementation of the same energy, with per-bond angles (`make score-geometry`).
 - `results/member3/relaxed/`: builds re-minimized after substitution (`make relax score-relaxed`, which needs AmberTools; `docs/member3_relaxed_comparison.md`).
-- `docs/member3_chimera_comparison.md`: Chimera 1.8 vs Amber preparation, plus a minimization-length test.
+- `docs/member3_chimera_comparison.md`: the paper's exact setup (Chimera 1.8) vs Amber across 8 conditions; Amber gives the same results ~60× faster.
 
 ### Structural files
 

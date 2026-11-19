@@ -9,9 +9,22 @@ links to a detail page.
   current release of FIRST, the tool the paper used.
 - **Paper check:** the paper's highlighted contacts are both found. Arg258 → guanine is the strongest
   bond in 1B8I. Lys273 → guanine in 1IC8 is found but weak.
+- **Structure preparation validated:** we reran the paper's exact Chimera 1.8 setup and seven other
+  conditions. Member 2's Amber setup gives the same results about 60× faster, so we keep it.
 - **Main caveat:** half of the substituted structures have unrelaxed atom overlaps. This follows the
   paper's protocol (minimize once, then mutate). Two of them produce huge penalties (+103 and
   +86 kcal/mol) that Member 4 should treat with care.
+
+## Why Amber, not the paper's Chimera 1.8
+
+> **We tested the paper's exact setup.** Chimera 1.8 on the full crystal complex with 100 + 100
+> minimization steps was compared against Member 2's Amber setup and six other conditions.
+> **Amber is sufficient:** it finds the same paper contacts (Lys273 → guanine −1.2 vs −1.3 kcal/mol),
+> keeps structures closer to the crystal (0.3 Å vs 0.6 Å), gives the same answer with or without
+> partner proteins, and runs about **60× faster** (2.5 min vs 2 h 27 min).
+> Details: [member3_chimera_comparison.md](member3_chimera_comparison.md).
+
+![Preparations](figures/preparations.png)
 
 ## How a score is made
 
@@ -24,6 +37,7 @@ flowchart LR
 ```
 
 The paper does the same steps with Chimera 1.8 for hydrogens and minimization, and FIRST for scoring.
+We use Amber for the first step (see above) and ProFlex, the current release of FIRST, for scoring.
 
 ## The result Member 4 uses
 
@@ -43,7 +57,8 @@ that position; only positions 2–4 (1B8I) and 4 and 6 (1IC8) matter.*
 | 3.4 Score all substitutions | ✅ 50/50 scored, provisional on clash builds | below |
 | 3.5 Methyl-contact term | ✅ built and checked on HOXB13; ⏳ waiting for the four state structures | [member3_methyl_term.md](member3_methyl_term.md) |
 | Structure issues for Member 2 | 📋 written up | [member3_prep_audit.md](member3_prep_audit.md) |
-| Robustness checks | 📋 done | [relaxed](member3_relaxed_comparison.md), [Chimera / minimization length](member3_chimera_comparison.md) |
+| Paper's exact setup vs Amber (8 conditions) | ✅ Amber is sufficient | [member3_chimera_comparison.md](member3_chimera_comparison.md) |
+| Minimizing every substituted structure | ✅ comparison set | [member3_relaxed_comparison.md](member3_relaxed_comparison.md) |
 
 ## Files
 
