@@ -1,7 +1,7 @@
 PY := .venv/bin/python
 CONFIG ?= config/config.yaml
 
-.PHONY: setup x3dna amber gate fetch contacts prepare mutate methylate proflex score score-geometry relax score-relaxed all test clean
+.PHONY: setup x3dna amber gate fetch contacts prepare mutate methylate proflex score score-geometry relax score-relaxed baseline motif all test clean
 
 setup:
 	python3 -m venv .venv
@@ -63,6 +63,13 @@ relax:
 score-relaxed:
 	$(PY) scripts/score_proflex.py --config $(CONFIG) --relaxed
 	$(PY) scripts/score.py --config $(CONFIG) --relaxed
+
+# Member 4: stand-in baseline (task 4.2) and motif construction (task 4.3)
+baseline:
+	$(PY) scripts/baseline.py --config $(CONFIG) $(SET)
+
+motif:
+	$(PY) scripts/motif.py --config $(CONFIG) $(SET)
 
 all: fetch contacts prepare mutate methylate score
 

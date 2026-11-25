@@ -98,3 +98,25 @@ scoring:   # Member 3 (src/hdscore); see docs/member3_hbond_model.md
     w_clash: 10.0                # per A^2 of overlap (0.3 A overlap ~ one lost contact)
   proflex:   # MSU ProFlex 5.1 (FIRST), github.com/psa-lab/ProFlex @ 5808636; built by `make proflex`
     home: tools/ProFlex/proflex/prog   # relative to the repo root, or set PROFLEX_HOME
+
+  baseline:   # Member 4 task 4.2 stand-in contact score (src/hdmotif/baseline.py)
+    out: results/member4/baseline
+    r_on: 3.9              # angstrom; full weight to here (Farrel 3.9 A contact definition)
+    r_off: 5.0             # angstrom; cosine taper to zero here
+    w_complementary: 1.0   # donor <-> acceptor
+    w_nonpolar: 0.4        # carbon <-> carbon
+    w_like_polar: -0.5     # donor <-> donor / acceptor <-> acceptor (unfavourable)
+    w_mixed: 0.0           # polar <-> nonpolar
+    w_clash: 10.0          # per A^2 of heavy-atom overlap; without it clash builds score better than native
+    allowed_overlap: 0.5   # angstrom tolerated before the penalty starts
+
+# Member 4 task 4.3: how per-position scores become a motif. Freeze before comparing with JASPAR.
+motif:
+  clash_policy: as_built   # as_built (paper order) | cap | exclude
+  cap: 10.0                # kcal/mol, used only when clash_policy is cap
+  normalize: none          # none | per_alpha -- the paper's exact form is UNCONFIRMED, see matrix.py
+  alpha_reading: nucleotides   # nucleotides (7 / 5) | base_pairs (5 / 5), from windows.tsv
+  top_fraction: 0.01       # share of the 65536 sequences kept to build the motif
+  weights:
+    baseline: 1.0
+    hbond: 1.0
