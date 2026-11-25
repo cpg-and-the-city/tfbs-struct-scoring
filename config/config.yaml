@@ -76,7 +76,7 @@ scoring:   # Member 3 (src/hdscore); see docs/member3_hbond_model.md
   hbond:
     v0: 8.0                      # kcal/mol (Farrel 2016)
     d0: 2.8                      # angstrom, equilibrium donor-acceptor distance (Farrel 2016)
-    max_donor_acceptor: 3.6      # angstrom; eligibility cutoffs are pilot choices, freeze before Nov 24
+    max_donor_acceptor: 3.6      # angstrom; eligibility cutoffs frozen 2026-11-18 (all reported Part 1 scores use these)
     max_hydrogen_acceptor: 2.7   # angstrom
     min_theta: 90                # degrees, donor-H...acceptor (F is only defined on the 90-180 branch)
     min_phi: 90                  # degrees, H...acceptor-base
