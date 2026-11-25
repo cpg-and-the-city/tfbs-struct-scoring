@@ -1,10 +1,12 @@
 PY := .venv/bin/python
+# biopython 1.84 has no Python 3.13+ wheels; use 3.12 or 3.11
+PYTHON ?= $(shell command -v python3.12 || command -v python3.11 || echo python3)
 CONFIG ?= config/config.yaml
 
 .PHONY: setup x3dna amber gate fetch contacts prepare mutate methylate proflex score score-geometry relax score-relaxed all test clean
 
 setup:
-	python3 -m venv .venv
+	$(PYTHON) -m venv .venv
 	$(PY) -m pip install --quiet -e ".[test]"
 	$(PY) scripts/setup_env.py --config $(CONFIG)
 
@@ -39,7 +41,7 @@ prepare:
 	$(PY) scripts/prepare.py --config $(CONFIG)
 
 methylate:
-	@echo "make $@: not implemented yet" && exit 1
+	$(PY) scripts/methylate.py --config $(CONFIG)
 
 # Member 3: ProFlex 5.1 (FIRST), the paper's H-bond tool, pinned; needs a C/C++ compiler and gfortran
 PROFLEX_COMMIT := 5808636

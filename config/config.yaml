@@ -33,6 +33,18 @@ structures:
     primary:   {pdb_id: 5EF6, chain: A, residues: null}
     secondary: {pdb_id: 5EGO, chain: B, residues: null}   # optional robustness check; auth A is MEIS1, B is HOXB13
 
+methylation:   # Part 2: prepared templates are fully methylated; states remove methyls only
+  # top = strand reading the HOXB13 motif 5'-CTCGTAAA-3' (pending Member 1 confirmation, task 1.6)
+  sites:
+    5EF6_A: {top: [F, 7], bot: [C, 11]}
+    5EGO_B: {top: [E, 4], bot: [D, 33]}
+  states:   # methyl sites kept in each state
+    unmeth: []
+    hemiTop: [top]
+    hemiBot: [bot]
+    full: [top, bot]
+  contact_angstrom: 4.5   # report protein heavy atoms this close to C5A (methyl-Ile/Val packing ~3.7-4.2 A)
+
 mutation:
   idealize_window_bases: true   # all 8 window bp rebuilt from 3DNA standard bases in native and mutants
 
