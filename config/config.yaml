@@ -51,9 +51,50 @@ gate:
   mutate: {pdb_id: 1IC8, chain: E, resnum: 304, partner_chain: F, partner_resnum: 418, bases: [A, T]}
   methyl_reference: 5LTY                                         # experimental 5CM geometry to validate against
 
+# Alternative structure sets scored side by side with the main one (select with --set NAME).
+# chimera_full: the paper's exact preparation (Chimera 1.8 on the full crystal complex, 100 SD + 100 CG),
+# then Member 2's substitution step unchanged. Built by scripts/build_chimera_full_mutants.py.
+coordinate_sets:
+  chimera_full:
+    prepared: data/chimera_full/prepared
+    mutants: data/mutants_chimera_full
+    manifest: results/member3/chimera_full/manifest.csv
+    out: results/member3/chimera_full
+
 chain_convention: auth
 random_seed: 0
 
 qc:
   clash_heavy_angstrom: 2.5      # heavy-heavy, window base vs any other residue (WC N...O/N ~2.8-3.0)
   clash_hydrogen_angstrom: 1.5   # any pair involving H (H-bond H...acceptor ~1.8-2.0)
+
+scoring:   # Member 3 (src/hdscore); see docs/member3_hbond_model.md
+  out: results/member3           # main scores: ProFlex 5.1 (FIRST), the paper's HB tool (make score)
+  geometry:   # secondary: our re-implementation with a per-bond angle audit (make score-geometry)
+    model_id: hb_farrel_first_v0
+    out: results/member3/geometry
+  hbond:
+    v0: 8.0                      # kcal/mol (Farrel 2016)
+    d0: 2.8                      # angstrom, equilibrium donor-acceptor distance (Farrel 2016)
+    max_donor_acceptor: 3.6      # angstrom; eligibility cutoffs frozen 2026-11-18 (all reported Part 1 scores use these)
+    max_hydrogen_acceptor: 2.7   # angstrom
+    min_theta: 90                # degrees, donor-H...acceptor (F is only defined on the 90-180 branch)
+    min_phi: 90                  # degrees, H...acceptor-base
+    covalent_heavy: 1.95         # angstrom, heavy-heavy bond detection (connectivity from coordinates)
+    covalent_hydrogen: 1.3       # angstrom, X-H bond detection
+  relax:   # comparison only: per-build minimization (deviation from the paper); make relax, make score-relaxed
+    coords: data/relaxed
+    out: results/member3/relaxed
+    free_radius: 6.0             # angstrom; protein residues this close to window bases move freely
+    restraint_weight: 10.0       # kcal/mol/A^2 on heavy atoms outside the free region
+  methyl:    # task 3.5 methyl-contact term (src/hdscore/methyl.py); pilot values, freeze before the Methyl-Spec-seq comparison
+    sites: {5CM: [C5A]}          # methyl carbons scored, by residue name
+    r_on: 4.0                    # angstrom; full contact weight up to here (methyl-carbon vdW contact ~3.7-4.0)
+    r_off: 5.0                   # angstrom; weight tapers to 0 here (cosine switch)
+    methyl_radius: 2.0           # angstrom, united-atom CH3
+    radii: {C: 1.70, N: 1.55, O: 1.52, S: 1.80}   # Bondi
+    allowed_overlap: 0.5         # angstrom; clash starts at radius sum - 0.5 (3.2 A for methyl-carbon)
+    w_contact: 1.0               # per contact
+    w_clash: 10.0                # per A^2 of overlap (0.3 A overlap ~ one lost contact)
+  proflex:   # MSU ProFlex 5.1 (FIRST), github.com/psa-lab/ProFlex @ 5808636; built by `make proflex`
+    home: tools/ProFlex/proflex/prog   # relative to the repo root, or set PROFLEX_HOME

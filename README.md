@@ -25,6 +25,33 @@ All files are in `results/member2/`.
 **Member 5**
 - retry the Amber to see if we get same results
 
+## Member 3: hydrogen-bond scores
+
+Scores come from **MSU ProFlex 5.1 (FIRST)**, the hydrogen-bond tool used by Farrel et al. 2016.
+```
+make proflex   # once: clones ProFlex into tools/ (pinned) and builds it; needs gfortran
+make score     # every build_id in results/member2/manifest.csv -> results/member3/
+```
+This reads `data/mutants/{build_id}.pdb` and writes `results/member3/scores.csv`, `contacts.csv` and
+`run_metadata.json`. **Read [docs/member3_overview.md](docs/member3_overview.md) first**: it has the
+figures, the status of each task and links to the detail pages.
+
+**Two structure sets.** For a fair comparison with the paper both preparations are kept, with identical
+`build_id`s: Member 2's Amber set (`mutants.zip` → `data/mutants/`, scored by `make score` into
+`results/member3/`) and the paper's exact Chimera 1.8 full-crystal setup (`mutants_chimera_full.zip` →
+`data/mutants_chimera_full/`, scored by `scripts/score_proflex.py --set chimera_full` into
+`results/member3/chimera_full/`). They rank substitutions almost identically (0.96 / 1.00).
+
+**Member 4**
+- Use `hb_total` (or `hb_base`) and `hb_total_minus_native` per `build_id`. Units are kcal/mol, and negative means favourable.
+- Use only rows with `status == ok`. Also check `build_status`, since rows marked `clash` come from unrelaxed substitutions.
+- Methylation (Part 2): `methyl_contact`, `methyl_clash`, `methyl_score` per build (0 when there is no 5mC); see `docs/member3_methyl_term.md`.
+
+**Comparisons (not the main result)**
+- `results/member3/geometry/`: our re-implementation of the same energy, with per-bond angles (`make score-geometry`).
+- `results/member3/relaxed/`: builds re-minimized after substitution (`make relax score-relaxed`, which needs AmberTools; `docs/member3_relaxed_comparison.md`).
+- `docs/member3_chimera_comparison.md`: the paper's exact setup (Chimera 1.8) vs Amber across 8 conditions; Amber gives the same results ~60× faster.
+
 ### Structural files
 
 _Part 1: H-bonding check: mutant zip is uploaded with 50 pdb files ._
