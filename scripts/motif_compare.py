@@ -9,12 +9,10 @@ import numpy as np
 BASES = "ACGT"
 
 
-# ---------- loading ----------
+# LOADING JASPAR
 
 def as_pwm(matrix):
-    # coerce to (width, 4) frequencies and catch the commonest mistake:
-    # a jaspar file read without transposing is (4, width), which would still
-    # align and still produce scores, just meaningless ones
+    # coerce to (width, 4) frequencies 
     arr = np.asarray(matrix, dtype=float)
     if arr.ndim != 2:
         raise ValueError(f"expected a 2d matrix, got shape {arr.shape}")
@@ -33,10 +31,9 @@ def as_pwm(matrix):
 
 def read_jaspar(path):
     # read a .jaspar or .pfm file and return {matrix_id: (name, pwm)}
-    # jaspar stores counts as 4 rows (A, C, G, T) by width columns, so each
-    # matrix is transposed to (width, 4) and normalised to frequencies
-    # handles both the bracketed form   A [ 4 1 0 ... ]
-    # and the plain pfm form            4 1 0 ...
+    # jaspar stores counts as 4 rows (A, C, G, T) by width columns
+    # each matrix is transposed to (width, 4) and normalised to frequencies
+    # function handles pfm and JASPAR files
     matrices = {}
     mid, name, rows = None, None, []
 
@@ -125,7 +122,8 @@ def consensus(pwm):
     return "".join(BASES[i] for i in arr.argmax(axis=1))
 
 
-# ---------- information content ----------
+# INFORMATION CONTENT
+# Source: https://pmc.ncbi.nlm.nih.gov/articles/PMC3874201/#sec2
 
 def ic(column):
     # ic(m) = 2 + sum_b m_b * log2(m_b)
@@ -137,7 +135,7 @@ def ic(column):
 
 
 def ic_profile(pwm):
-    # ic of every column, shape (width,)
+    # information content per column in matrix: shape (width,)
     return np.array([ic(col) for col in np.asarray(pwm, dtype=float)])
 
 
@@ -154,15 +152,12 @@ def trim_low_ic(pwm, threshold=0.5):
     return arr[start:stop], start
 
 
-# ---------- column score ----------
-
+# COLUMN SCORE
+# source: https://pmc.ncbi.nlm.nih.gov/articles/PMC3874201/#sec2 (equation 6)
 def pcc_ic(m, n):
-    # one column score from equation 6
-    # pearson correlation between the two columns' four frequencies,
-    # scaled by ic(m) / 2 so an uninformative experimental column counts for little
-    #
-    # m is the EXPERIMENTAL column and n the PREDICTED one
-    # the order matters: only m's information content enters the weight
+    # pearson correlation between the two columns' four frequencies, scaled by ic(m) / 2 
+    # s.t. uninformative experimental columns count less
+    # m is the EXPERIMENTAL column and n the PREDICTED one (preserve order in function calls because only m IC is used for weights)
     m = np.asarray(m, dtype=float)
     n = np.asarray(n, dtype=float)
 
@@ -171,24 +166,20 @@ def pcc_ic(m, n):
 
     denom = np.sqrt(np.sum(dm ** 2) * np.sum(dn ** 2))
     if denom == 0:
-        # a perfectly flat column has no variation to correlate
         return 0.0
 
     return float(np.sum(dm * dn) / denom * ic(m) / 2.0)
 
 
-# ---------- alignment ----------
+# ALIGNMENT 
 
 def reverse_complement(pwm):
-    # reversing the column order and the base order together gives the
-    # reverse complement, since A,C,G,T read backwards is T,G,C,A
+    # reversing the column order and the base order together gives the reverse complement
     return np.asarray(pwm, dtype=float)[::-1, ::-1]
 
 
 def best_local_run(scores):
-    # best-scoring contiguous stretch (kadane)
-    # the paper allows a local alignment but forbids gaps, so the answer is
-    # always one unbroken run of columns, never a scattered subset
+    # best-scoring contiguous stretch (kadane): paper allows a local alignment but not gaps
     best = cur = float(scores[0])
     best_start = best_end = cur_start = 0
     for i in range(1, len(scores)):
@@ -203,17 +194,17 @@ def best_local_run(scores):
 
 
 def align(experimental, predicted, min_overlap=4):
-    # slide the predicted pwm across the experimental one at every offset,
-    # score each overlapping column pair, keep the best contiguous run
-    # the experimental matrix is also tried as its reverse complement
+    # slide the predicted pwm across the experimental matrix
+    # score each overlapping column pair
+    # keep the best contiguous run
+    # try the experimental matrix's reverse compliment as well
     exp = np.asarray(experimental, dtype=float)
     pred = np.asarray(predicted, dtype=float)
 
     if len(exp) == 0 or len(pred) == 0:
         raise ValueError("cannot align an empty pwm -- check trim_low_ic output")
 
-    # never demand more overlap than the shorter matrix can supply,
-    # otherwise a short trimmed motif would silently produce no alignment
+    # the overlap cannot extend past the length of the shortest matrix (either pred or exp) 
     min_overlap = min(min_overlap, len(exp), len(pred))
 
     best = None
@@ -258,8 +249,6 @@ def columns_correct(column_scores, total_columns, threshold=0.25):
 def evaluate(experimental, predicted, ic_threshold=0.5,
              pcc_threshold=0.25, min_overlap=4):
     # trim, align and score in one call
-    # this is the entry point to use: it fixes the denominator to the trimmed
-    # experimental width, so the fraction cannot be inflated by a short alignment
     exp_trimmed, _ = trim_low_ic(experimental, ic_threshold)
     width = len(exp_trimmed)
     if width == 0:
@@ -267,11 +256,9 @@ def evaluate(experimental, predicted, ic_threshold=0.5,
 
     best = align(exp_trimmed, predicted, min_overlap)
     n_correct, total = columns_correct(best["column_scores"], width, pcc_threshold)
-
+    # mean scores ensures that motifs of different widths are comparable
     return {
         "score": best["score"],
-        # mean score per experimental column, so motifs of different widths
-        # stay comparable -- the raw sum grows with alignment length
         "mean_score": best["score"] / width,
         "correct": n_correct,
         "total": total,
@@ -283,7 +270,7 @@ def evaluate(experimental, predicted, ic_threshold=0.5,
     }
 
 
-# ---------- akl divergence ----------
+# AKL DIVERGENCE https://pmc.ncbi.nlm.nih.gov/articles/PMC2808352/
 
 def akl(p, q, pseudocount=1e-9):
     # symmetric kl divergence, averaged over columns
