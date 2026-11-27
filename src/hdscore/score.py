@@ -177,16 +177,16 @@ def git_commit(root):
 def builds_from_manifest(df):
     """One row per build_id; position/base filled for Part 1 substitutions, blank otherwise.
 
-    Blank means a native build or a Part 2 methylation state (non-native, no substitution), so test the
-    field itself rather than is_native.
+    Blank for natives (their manifest rows list the native base at every window position) and for Part 2
+    methylation states (non-native but no substitution, so position/base are empty).
     """
     out = []
     for build_id, rows in df.groupby("build_id", sort=True):
         first = rows.iloc[0]
         native = bool(first["is_native"])
         out.append({"build_id": build_id, "pdb_id": first["pdb_id"], "chain": first["chain"],
-                    "position": None if pd.isna(first["position"]) else int(first["position"]),
-                    "base": None if pd.isna(first["base"]) else first["base"],
+                    "position": None if native or pd.isna(first["position"]) else int(first["position"]),
+                    "base": None if native or pd.isna(first["base"]) else first["base"],
                     "meth_state": first["meth_state"], "is_native": native, "build_status": first["build_status"]})
     return out
 
