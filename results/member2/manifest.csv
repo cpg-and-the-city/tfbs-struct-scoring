@@ -63,3 +63,11 @@ build_id,pdb_id,chain,chain_convention,window_start,window_end,position,base,met
 1IC8_A_pos08_C,1IC8,A,auth,301,308,8,C,,data/prepared/1IC8_A.pdb,False,ok,0.0,0.0,0,"E308A>C, F414T>G; fit RMSD 0.02/0.022; closest heavy 2.72 A (E308.O2-F414.N2); closest H 1.78 A (E308.N3-F414.H1)"
 1IC8_A_pos08_G,1IC8,A,auth,301,308,8,G,,data/prepared/1IC8_A.pdb,False,ok,0.0,0.0,0,"E308A>G, F414T>C; fit RMSD 0.02/0.022; closest heavy 2.87 A (E308.N1-F414.N3); closest H 1.92 A (E308.H1-F414.N3)"
 1IC8_A_pos08_T,1IC8,A,auth,301,308,8,T,,data/prepared/1IC8_A.pdb,False,clash,0.0,0.0,0,"E308A>T, F414T>A; fit RMSD 0.02/0.022; closest heavy 2.70 A (E308.N3-F414.N1); closest H 1.24 A (E308.H73-E307.H2'')"
+5EF6_A_full,5EF6,A,auth,5,12,,,full,data/prepared/5EF6_A.pdb,True,ok,0.0,0.0,0,"5CM on: top F7, bot C11; sites: top F7 [VAL269 3.60]; bot C11 [ILE262 3.60]"
+5EF6_A_hemiBot,5EF6,A,auth,5,12,,,hemiBot,data/prepared/5EF6_A.pdb,False,ok,0.0,0.0,0,5CM on: bot C11; sites: top F7 [VAL269 3.60]; bot C11 [ILE262 3.60]
+5EF6_A_hemiTop,5EF6,A,auth,5,12,,,hemiTop,data/prepared/5EF6_A.pdb,False,ok,0.0,0.0,0,5CM on: top F7; sites: top F7 [VAL269 3.60]; bot C11 [ILE262 3.60]
+5EF6_A_unmeth,5EF6,A,auth,5,12,,,unmeth,data/prepared/5EF6_A.pdb,False,ok,0.0,0.0,0,5CM on: none; sites: top F7 [VAL269 3.60]; bot C11 [ILE262 3.60]
+5EGO_B_full,5EGO,B,auth,28,35,,,full,data/prepared/5EGO_B.pdb,True,ok,0.0,0.0,0,"5CM on: top E4, bot D33; sites: top E4 [VAL269 3.33]; bot D33 [ILE262 3.55, ARG258 4.34]"
+5EGO_B_hemiBot,5EGO,B,auth,28,35,,,hemiBot,data/prepared/5EGO_B.pdb,False,ok,0.0,0.0,0,"5CM on: bot D33; sites: top E4 [VAL269 3.33]; bot D33 [ILE262 3.55, ARG258 4.34]"
+5EGO_B_hemiTop,5EGO,B,auth,28,35,,,hemiTop,data/prepared/5EGO_B.pdb,False,ok,0.0,0.0,0,"5CM on: top E4; sites: top E4 [VAL269 3.33]; bot D33 [ILE262 3.55, ARG258 4.34]"
+5EGO_B_unmeth,5EGO,B,auth,28,35,,,unmeth,data/prepared/5EGO_B.pdb,False,ok,0.0,0.0,0,"5CM on: none; sites: top E4 [VAL269 3.33]; bot D33 [ILE262 3.55, ARG258 4.34]"
