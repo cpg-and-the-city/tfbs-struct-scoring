@@ -54,6 +54,8 @@ figures, the status of each task and links to the detail pages.
 
 ### Structural files
 
+Drive: https://drive.google.com/drive/folders/17UpSRnOG-Bn4rRKZFUwOrreqbPme8PdE?usp=sharing
+
 _Part 1: H-bonding check: mutant zip is uploaded with 50 pdb files ._
 
 ### To run
