@@ -1,4 +1,4 @@
-"""make setup: record Python, package, 3DNA and OS versions to logs/environment.txt."""
+"""make setup: record Python, package, 3DNA, AmberTools and OS versions to logs/environment.txt."""
 import datetime
 import platform
 import sys
@@ -21,6 +21,14 @@ def x3dna_version(cfg):
     return f"3DNA: {home}; release {cfg['x3dna']['url'].split('/')[-2]}; CITATION.cff version {version}"
 
 
+def ambertools_version(cfg):
+    """Return the AmberTools conda package version from the configured env, or that it is missing."""
+    meta = sorted((Path(cfg["amber"]["home"]) / "conda-meta").glob("ambertools-*.json"))
+    if not meta:
+        return f"AmberTools: not found in {cfg['amber']['home']} (run make amber)"
+    return f"AmberTools: {meta[-1].stem.split('-')[1]} ({cfg['amber']['home']})"
+
+
 def package_version(name):
     try:
         return metadata.version(name)
@@ -34,7 +42,8 @@ def main(config_path):
              f"python: {sys.version.split()[0]}",
              f"os: {platform.platform()}",
              *[f"{p}: {package_version(p)}" for p in PACKAGES],
-             x3dna_version(cfg)]
+             x3dna_version(cfg),
+             ambertools_version(cfg)]
     out = project_path(cfg, "logs") / "environment.txt"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text("\n".join(lines) + "\n")
