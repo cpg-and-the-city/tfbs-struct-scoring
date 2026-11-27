@@ -1,0 +1,38 @@
+{
+  "git_commit": "2595541a4017e16bd3ea80744aed7b3ef3c14006",
+  "config_hash": "41b4b6658c0a",
+  "reference": {
+    "full_vs_unmeth": {
+      "ddG": -0.81
+    },
+    "strands": {
+      "units": "kT",
+      "hemiTop": -0.8,
+      "hemiBot": 0.1
+    },
+    "compare": "sign_and_rank"
+  },
+  "methyl_term": {
+    "sites": {
+      "5CM": [
+        "C5A"
+      ]
+    },
+    "r_on": 4.0,
+    "r_off": 5.0,
+    "methyl_radius": 2.0,
+    "radii": {
+      "C": 1.7,
+      "N": 1.55,
+      "O": 1.52,
+      "S": 1.8
+    },
+    "allowed_overlap": 0.5,
+    "w_contact": 1.0,
+    "w_clash": 10.0
+  },
+  "decoys": {
+    "n_decoys": 0,
+    "note": "decoy CpGs not built yet (D12)"
+  }
+}

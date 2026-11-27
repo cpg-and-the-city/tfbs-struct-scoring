@@ -247,6 +247,15 @@ directly; the entries below supersede them.
 - **Proposal.** Fix a rule before any comparison: the four JASPAR columns inside the mapped window with
   the highest IC, plus any contacted column outside that set reported separately. This uses only the
   JASPAR matrix, not the predictions.
+- **What the proposal selects** (computed 2026-11-27 from JASPAR and the position map only; no
+  prediction involved): 1B8I:B → JASPAR columns 3-6 (window positions 1-4, all contacted).
+  1IC8:A → JASPAR columns 2-5 (window positions 5-8; positions 7 and 8 are not contacted), which
+  **leaves out column 1, the Lys273-contacted position** (IC 0.69 bits). That column is still scored
+  in the primary "comparable" scope, but the team should decide whether the core set must include
+  the contacted G:C position (roadmap R4).
+- **Config.** `compare.core_columns`: `null` (pending; no core scope reported), `top_ic` (this
+  proposal, size `compare.core_n`), or an explicit `{protein: [JASPAR columns]}` mapping.
+  `make compare` then reports a `core` scope beside `comparable`.
 
 ### P2. How Part 2 is reported
 

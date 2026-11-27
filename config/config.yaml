@@ -175,4 +175,6 @@ compare:
   log_base: e                # D4: natural log (nats)
   ic_trim: null              # C2: no end-trimming for primary metrics | sensitivity: 0.5 bits
   pcc_threshold: 0.25        # Persikov & Singh 2014, as used by Farrel p. i309
-  core_columns: null         # D6: PENDING team; proposal = 4 highest-IC JASPAR columns in the mapped window
+  core_columns: null         # D6: PENDING team. null = no core scope | top_ic (proposal: core_n highest-IC
+                             #   JASPAR columns in the mapped window) | {1B8I_B: [cols], 1IC8_A: [cols]}
+  core_n: 4                  # D6: used only when core_columns is top_ic (Farrel: 44 core columns / 11 chains)
