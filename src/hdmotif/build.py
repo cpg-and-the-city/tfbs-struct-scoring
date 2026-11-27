@@ -22,14 +22,18 @@ from hdmotif import baseline as baseline_mod
 from hdmotif import matrix as matrix_mod
 from hdmotif import motif as motif_mod
 
+# Defaults match docs/DECISIONS.md (D2, D3, D8); config.yaml's motif block overrides them.
 DEFAULTS = {
-    "clash_policy": "as_built",   # as_built | cap | exclude
+    "clash_policy": "as_built",   # D8: as_built | cap | exclude
     "cap": 10.0,                  # kcal/mol, used only when clash_policy == "cap"
-    "normalize": "none",          # none | per_alpha  (see matrix.py: the paper's form is unconfirmed)
+    "normalize": "eq5_minmax",    # D2: eq5_minmax | none | per_alpha
+    "selection": "alpha",         # D3: alpha (alpha_base / n_contacted) | fraction (top_fraction)
+    "alpha_base": 0.01,
     "alpha_reading": "nucleotides",
     "top_fraction": 0.01,
     "weights": {"baseline": 1.0, "hbond": 1.0},
 }
+SELECTIONS = ("alpha", "fraction")
 MODELS = {"baseline": ("baseline",), "baseline_hbond": ("baseline", "hbond")}
 
 
@@ -38,6 +42,19 @@ def settings(cfg):
     out.update((cfg.get("motif") or {}))
     out["weights"] = {**DEFAULTS["weights"], **(cfg.get("motif", {}).get("weights") or {})}
     return out
+
+
+def kept_fraction(opts, window):
+    """Share of the 65,536 sequences that builds the motif.
+
+    ``selection="alpha"`` is Farrel's rule (p. i309): alpha_base divided by the number of contacted
+    bases, read as configured by ``alpha_reading``. ``selection="fraction"`` uses top_fraction as is.
+    """
+    if opts["selection"] == "alpha":
+        return float(opts["alpha_base"]) / matrix_mod.alpha(window, opts["alpha_reading"])
+    if opts["selection"] == "fraction":
+        return float(opts["top_fraction"])
+    raise KeyError(f"selection must be one of {SELECTIONS}")
 
 
 def hbond_scores_path(cfg, relaxed=False):
@@ -103,7 +120,7 @@ def main(config_path, relaxed=False, coordinate_set=None):
             combined = matrix_mod.combine({t: matrices[t] for t in terms},
                                           {t: opts["weights"][t] for t in terms})
             combined.to_csv(destination / f"{name}_{model}_combined.csv")
-            pfm, ppm, info = motif_mod.build_motif(combined, excluded, opts["top_fraction"])
+            pfm, ppm, info = motif_mod.build_motif(combined, excluded, kept_fraction(opts, window))
             pfm.to_csv(destination / f"{name}_{model}_pfm.csv")
             motif_mod.write_jaspar(ppm, destination / f"{name}_{model}.jaspar", f"{name}_{model}")
             summary.append({"pdb_id": pdb_id, "chain": chain, "model": model,

@@ -285,3 +285,76 @@ def akl(p, q, pseudocount=1e-9):
     kl_qp = np.sum(q * np.log(q / p), axis=1)
 
     return float(np.mean((kl_pq + kl_qp) / 2.0))
+
+
+# FIXED-REGISTER COMPARISON (docs/DECISIONS.md D4, C1, C2)
+#
+# the primary comparison does not search for an alignment: the position map says which jaspar
+# column each window position corresponds to, and only those columns are scored. pseudocounts are
+# added to COUNTS (both matrices) before converting to frequencies, and the same pseudocounted
+# frequencies feed the ic weight, the pcc and the kl, so every metric sees one matrix.
+
+def counts_to_freqs(counts, pseudocount=0.25):
+    # (width, 4) counts -> (width, 4) frequencies after adding `pseudocount` to every cell
+    arr = np.asarray(counts, dtype=float) + float(pseudocount)
+    if arr.ndim != 2 or arr.shape[1] != 4:
+        raise ValueError(f"expected (width, 4) counts, got shape {arr.shape}")
+    totals = arr.sum(axis=1, keepdims=True)
+    if np.any(totals <= 0):
+        raise ValueError("a column has no counts and no pseudocount")
+    return arr / totals
+
+
+def kl_column(p, q):
+    # kl(p || q) in nats for one column; both must be strictly positive (pseudocounted)
+    p = np.asarray(p, dtype=float)
+    q = np.asarray(q, dtype=float)
+    if np.any(p <= 0) or np.any(q <= 0):
+        raise ValueError("kl needs strictly positive frequencies -- add a pseudocount first")
+    return float(np.sum(p * np.log(p / q)))
+
+
+def symmetric_kl_column(p, q):
+    # 0.5 * [kl(p||q) + kl(q||p)], the per-column form averaged by akl()
+    return 0.5 * (kl_column(p, q) + kl_column(q, p))
+
+
+def complement_column(column):
+    # the same column read on the other strand: a<->t, c<->g, i.e. reverse the acgt order
+    return np.asarray(column, dtype=float)[::-1]
+
+
+def compare_fixed(experimental_counts, predicted_counts, pairs, pseudocount=0.25, pcc_threshold=0.25):
+    # score predicted window columns against the jaspar columns the register assigns them
+    #   pairs: iterable of dicts with window_pos (1-based, predicted), jaspar_col (1-based,
+    #          experimental) and strand ("ref" or "comp": which strand the motif reads on)
+    # returns (rows, summary). rows hold one dict per pair with the jaspar column's ic, the
+    # ic-weighted pcc, whether it counts as correct, symmetric kl and kl(jaspar || predicted)
+    exp = counts_to_freqs(experimental_counts, pseudocount)
+    pred = counts_to_freqs(predicted_counts, pseudocount)
+    rows = []
+    for pair in pairs:
+        e = exp[int(pair["jaspar_col"]) - 1]
+        p = pred[int(pair["window_pos"]) - 1]
+        if pair.get("strand", "ref") == "comp":
+            p = complement_column(p)
+        elif pair.get("strand", "ref") != "ref":
+            raise ValueError(f"strand must be 'ref' or 'comp', got {pair['strand']!r}")
+        score = pcc_ic(e, p)
+        rows.append({**pair,
+                     "ic_jaspar": ic(e),
+                     "pcc_ic": score,
+                     "correct": bool(score >= pcc_threshold),
+                     "kl_symmetric": symmetric_kl_column(e, p),
+                     "kl_jaspar_vs_predicted": kl_column(e, p)})
+    if not rows:
+        raise ValueError("no columns to compare -- check the register")
+    summary = {
+        "n_columns": len(rows),
+        "n_correct": sum(r["correct"] for r in rows),
+        "fraction_correct": sum(r["correct"] for r in rows) / len(rows),
+        "mean_pcc_ic": float(np.mean([r["pcc_ic"] for r in rows])),
+        "akl_symmetric": float(np.mean([r["kl_symmetric"] for r in rows])),
+        "akl_jaspar_vs_predicted": float(np.mean([r["kl_jaspar_vs_predicted"] for r in rows])),
+    }
+    return rows, summary

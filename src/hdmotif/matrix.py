@@ -10,14 +10,18 @@ alternatives to the native base, so 1 + 8*3 = 25. The 4x8 matrix is still 4x8 --
 filled with 0.0 rather than read from a file. Code that expects 32 distinct builds per protein will
 misalign here.
 
-NORMALISATION -- UNRESOLVED
----------------------------
-Task 4.3 says to "normalise each term as the paper does". The exact form used by Farrel et al. is
-not reproduced here, because it could not be confirmed from the material on hand, and guessing it
-would quietly change the result. ``normalize="per_alpha"`` divides each term by alpha, the count of
-contacted bases that Member 2 recorded in ``windows.tsv``; ``normalize="none"`` leaves terms in
-kcal/mol. Confirm the paper's definition before any number from here goes in the write-up, and if it
-differs, add it as a new branch rather than editing these.
+NORMALISATION
+-------------
+``normalize="eq5_minmax"`` is the paper's form (Farrel 2016 Eq. 5, p. i308; docs/DECISIONS.md D2):
+each term is min-max normalized over the full set of 65,536 sequences,
+``E_N = (E - E_max) / (E_min - E_max)``, so the most favorable sequence scores 1 and the least
+favorable 0. Under the additive model the 65,536 extremes are the sums of the per-position column
+extremes, so no enumeration is needed. To keep this module's "lower is better" convention, cells
+store ``1 - E_N`` contributions: a sequence's summed cells equal ``(E - E_min) / (E_max - E_min)``,
+which ranks sequences exactly as Farrel's ``E_N`` does (reversed).
+
+``normalize="none"`` leaves terms in kcal/mol; ``normalize="per_alpha"`` divides each term by alpha.
+Both are kept for sensitivity runs only.
 """
 import json
 from pathlib import Path
@@ -93,11 +97,31 @@ def term_matrix(scores, window, value_column, native_column=None, clash_policy="
                 delta = float(np.clip(delta, -abs(cap), abs(cap)))
         matrix.loc[base, position] = delta
 
-    if normalize == "per_alpha":
+    if normalize == "eq5_minmax":
+        matrix = eq5_minmax(matrix)
+    elif normalize == "per_alpha":
         matrix = matrix / alpha(window, alpha_reading)
     elif normalize != "none":
-        raise KeyError("normalize must be 'none' or 'per_alpha'")
+        raise KeyError(f"normalize must be one of {NORMALIZATIONS}")
     return matrix, excluded
+
+
+NORMALIZATIONS = ("eq5_minmax", "none", "per_alpha")
+
+
+def eq5_minmax(matrix):
+    """Farrel Eq. 5 over all 65,536 sequences, as per-cell ``1 - E_N`` contributions (lower is better).
+
+    Each cell becomes ``(value - column_min) / (E_max - E_min)`` with ``E_min``/``E_max`` the sums of
+    the column minima/maxima, so any sequence's summed cells lie in [0, 1]: 0 for the most favorable
+    sequence, 1 for the least. Excluded (NaN) cells stay NaN and are ignored when finding extremes.
+    A term that cannot distinguish any sequence (E_max == E_min) contributes 0 everywhere.
+    """
+    col_min = matrix.min(axis=0, skipna=True)
+    span = float(matrix.max(axis=0, skipna=True).sum() - col_min.sum())
+    if span <= 0:
+        return matrix.where(matrix.isna(), 0.0)
+    return (matrix - col_min) / span
 
 
 def combine(matrices, weights):
