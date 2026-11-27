@@ -78,7 +78,8 @@ baseline:
 motif:
 	$(PY) scripts/motif.py --config $(CONFIG) $(SET)
 
-# Part 2 result table: frozen methyl term vs Yin 2017 (sign) and Zuo 2017 (strand order) -> results/part2/
+# Part 2 result: methylated vs unmethylated, frozen methyl term vs Yin 2017's measured direction,
+# with the contributing methyl contacts -> results/part2/
 part2:
 	$(PY) scripts/part2_table.py --config $(CONFIG)
 

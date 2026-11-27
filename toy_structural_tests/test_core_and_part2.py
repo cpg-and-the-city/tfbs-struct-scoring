@@ -62,11 +62,43 @@ def test_core_pool_includes_mapped_but_uncontacted_positions():
     assert [p["window_pos"] for p in compare_mod.register_pairs(pmap, "X", "A", comparable_only=False)] == [2, 3]
 
 
-# ---- Part 2 table (D11, D13) --------------------------------------------------------------------
+# ---- primary metric: per-protein change and which positions improved (assumption 2) --------------
 
-REFERENCE = {"full_vs_unmeth": {"ddG": -0.81},
-             "strands": {"units": "kT", "hemiTop": -0.8, "hemiBot": 0.1},
-             "compare": "sign_and_rank"}
+def toy_summary():
+    rows = []
+    for protein, base, hb in (("P1_A", 1.0, 0.6), ("P2_A", 0.5, 0.7)):
+        for model, akl in (("baseline", base), ("baseline_hbond", hb), ("flat", 2.0)):
+            rows.append({"protein": protein, "model": model, "scope": "aligned", "n_columns": 6,
+                         "akl_symmetric": akl, "akl_jaspar_vs_predicted": akl, "n_correct": 3,
+                         "mean_pcc_ic": 0.3})
+    return pd.DataFrame(rows)
+
+
+def test_model_deltas_reports_the_h_bond_change_per_protein():
+    d = compare_mod.model_deltas(toy_summary()).set_index("protein")
+    assert d.loc["P1_A", "delta_akl_symmetric"] == pytest.approx(-0.4)
+    assert bool(d.loc["P1_A", "closer_to_jaspar"]) is True
+    assert d.loc["P2_A", "delta_akl_symmetric"] == pytest.approx(0.2)
+    assert bool(d.loc["P2_A", "closer_to_jaspar"]) is False
+    assert "flat" not in "".join(d.columns)          # the scale bar is not a model being compared
+
+
+def test_position_deltas_marks_improved_positions():
+    rows = []
+    for pos, base, hb in ((1, 0.5, 0.2), (2, 0.3, 0.3), (3, 0.1, 0.4)):
+        for model, kl in (("baseline", base), ("baseline_hbond", hb)):
+            rows.append({"protein": "P1_A", "model": model, "scope": "aligned", "window_pos": pos,
+                         "jaspar_col": pos + 2, "contacted": pos < 3, "kl_symmetric": kl, "pcc_ic": 0.0})
+    d = compare_mod.position_deltas(pd.DataFrame(rows)).set_index("window_pos")
+    assert d["improved"].to_dict() == {1: True, 2: False, 3: False}
+    assert d.loc[3, "delta_kl_symmetric"] == pytest.approx(0.3)
+
+
+# ---- Part 2 (assumption 3; D11, D13) ------------------------------------------------------------
+
+REFERENCE = {"full_vs_unmeth": {"ddG": -0.81}, "compare": "sign",
+             "deferred_strands": {"units": "kT", "hemiTop": -0.8, "hemiBot": 0.1}}
+SITES = {"top": ["F", 7], "bot": ["C", 11]}
 
 
 def scores_for(template, methyl, hb=-30.0, status="ok"):
@@ -75,31 +107,32 @@ def scores_for(template, methyl, hb=-30.0, status="ok"):
                          for state, value in methyl.items()])
 
 
-def test_frozen_5ef6_numbers_give_sign_match_and_rank_mismatch():
-    """The committed 5EF6 scores: full -4.88 (helps, as Yin), but bottom -3.88 beats top -1.00 (unlike Zuo)."""
-    states = part2.state_scores(scores_for("5EF6_A", {"unmeth": 0.0, "hemiTop": -1.0, "hemiBot": -3.8831,
-                                                      "full": -4.8831}), "5EF6_A")
-    row = part2.compare_template(states, REFERENCE)
-    assert row["sign_match_full"] is True
-    assert row["predicted_more_favorable_strand"] == "bottom"
-    assert row["measured_more_favorable_strand"] == "top"
-    assert row["rank_match_strands"] is False
+FROZEN_5EF6 = {"unmeth": 0.0, "hemiTop": -1.0, "hemiBot": -3.8831, "full": -4.8831}
+
+
+def test_frozen_5ef6_direction_matches_yin_and_other_terms_see_nothing():
+    states = part2.state_scores(scores_for("5EF6_A", FROZEN_5EF6), "5EF6_A")
+    baseline = dict.fromkeys(part2.STATES, -20.8348)
+    row = part2.compare_template(states, REFERENCE, baseline)
+    assert row["sign_match"] is True
+    assert row["predicted_direction"] == row["measured_direction"] == "stronger"
+    assert row["dS_full_methyl_term"] == pytest.approx(-4.8831)
+    assert row["dS_full_baseline"] == 0.0 and row["dS_full_hbond"] == 0.0
     assert row["additivity_gap"] == pytest.approx(0.0)
-    assert row["dHB_max"] == 0.0
 
 
-def test_a_term_that_favors_the_top_strand_matches_both():
-    states = part2.state_scores(scores_for("T_A", {"unmeth": 0.0, "hemiTop": -2.0, "hemiBot": -0.5,
-                                                   "full": -2.5}), "T_A")
-    row = part2.compare_template(states, REFERENCE)
-    assert row["sign_match_full"] and row["rank_match_strands"]
+def test_part2_does_not_use_the_deferred_strand_panel():
+    row = part2.compare_template(part2.state_scores(scores_for("T_A", FROZEN_5EF6), "T_A"), REFERENCE)
+    assert not any("zuo" in k or "strand" in k or "rank" in k for k in row)
 
 
-def test_no_change_is_not_a_sign_match():
-    states = part2.state_scores(scores_for("T_A", dict.fromkeys(part2.STATES, 0.0)), "T_A")
-    row = part2.compare_template(states, REFERENCE)
-    assert not row["sign_match_full"] and not row["rank_match_strands"]
-    assert row["predicted_more_favorable_strand"] == "tie"
+def test_weaker_or_no_change_is_not_a_match():
+    weaker = part2.compare_template(part2.state_scores(scores_for("T_A", {**FROZEN_5EF6, "full": 1.0}), "T_A"),
+                                    REFERENCE)
+    assert weaker["predicted_direction"] == "weaker" and not weaker["sign_match"]
+    flat = part2.compare_template(part2.state_scores(scores_for("T_A", dict.fromkeys(part2.STATES, 0.0)), "T_A"),
+                                  REFERENCE)
+    assert flat["predicted_direction"] == "no change" and not flat["sign_match"]
 
 
 def test_missing_or_unscored_states_are_errors():
@@ -107,6 +140,20 @@ def test_missing_or_unscored_states_are_errors():
         part2.state_scores(scores_for("T_A", {"unmeth": 0.0, "full": -1.0}), "T_A")
     with pytest.raises(ValueError):
         part2.state_scores(scores_for("T_A", dict.fromkeys(part2.STATES, 0.0), status="failed"), "T_A")
+
+
+def test_contact_rows_label_each_5mc_by_strand():
+    contacts = pd.DataFrame([
+        {"build_id": "5EF6_A_full", "dna_chain": "F", "dna_resnum": 7, "window_position": 3,
+         "contact": 1.0, "clash": 0.0, "score": -1.0, "partners": "VAL269.CG2 3.60"},
+        {"build_id": "5EF6_A_full", "dna_chain": "C", "dna_resnum": 11, "window_position": 4,
+         "contact": 3.88, "clash": 0.0, "score": -3.88, "partners": "ILE262.CG1 3.60"},
+        {"build_id": "5EF6_A_hemiTop", "dna_chain": "F", "dna_resnum": 7, "window_position": 3,
+         "contact": 1.0, "clash": 0.0, "score": -1.0, "partners": "VAL269.CG2 3.60"},
+    ])
+    rows = part2.contact_rows(contacts, "5EF6_A", SITES)
+    assert [(r["site"], r["dna"]) for r in rows] == [("top", "F7"), ("bot", "C11")]
+    assert "ILE262" in rows[1]["partners"]
 
 
 def test_decoy_summary_reports_missing_decoys_then_their_scores():

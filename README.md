@@ -113,7 +113,7 @@ runs these stages in order (each can also be run on its own):
 - `score` hydrogen-bond and methyl-contact scores (ProFlex) → `results/member3/`
 - `baseline` stand-in contact score → `results/member4/baseline/`
 - `motif` per-position matrices and predicted motifs → `results/member4/motifs/`
-- `part2` Part 2 result table: methyl term vs Yin 2017 (sign) and Zuo 2017 (strand order) → `results/part2/`
+- `part2` Part 2 result: methylated vs unmethylated, methyl term vs Yin 2017's measured direction, with the contributing methyl contacts → `results/part2/`
 
 Settings for every stage are in `config/config.yaml`; the reasons for the design choices are in
 [docs/DECISIONS.md](docs/DECISIONS.md).
