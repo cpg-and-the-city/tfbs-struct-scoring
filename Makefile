@@ -3,7 +3,7 @@ PY := .venv/bin/python
 PYTHON ?= $(shell command -v python3.12 || command -v python3.11 || echo python3)
 CONFIG ?= config/config.yaml
 
-.PHONY: setup x3dna amber gate fetch contacts prepare mutate methylate qc proflex score score-geometry relax score-relaxed baseline motif all test clean
+.PHONY: setup x3dna amber gate fetch contacts prepare mutate methylate qc proflex score score-geometry relax score-relaxed baseline motif compare all test clean
 
 setup:
 	$(PYTHON) -m venv .venv
@@ -77,7 +77,14 @@ baseline:
 motif:
 	$(PY) scripts/motif.py --config $(CONFIG) $(SET)
 
-all: fetch contacts prepare mutate methylate score
+# Predicted motifs vs JASPAR (docs/DECISIONS.md D4, D5, C1, C2) -> results/compare/
+# Deliberately not part of `all`: it refuses to run until tag design-lock-v1 is in HEAD's history.
+compare:
+	$(PY) scripts/compare.py --config $(CONFIG)
+
+# Raw PDB files to predicted motifs, in order (run serially, not with -j).
+# Needs `make setup x3dna amber proflex` once first. Stops before `compare` (lock-before-look).
+all: fetch contacts prepare mutate methylate qc score baseline motif
 
 test:
 	$(PY) -m pytest -q
