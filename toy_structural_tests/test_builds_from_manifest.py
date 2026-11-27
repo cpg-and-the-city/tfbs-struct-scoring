@@ -11,7 +11,8 @@ def row(build_id, position, base, meth_state, is_native):
 def test_part1_native_and_part2_states_all_read():
     # Part 2 rows are non-native but have no substitution: position/base must come back blank, not crash
     df = pd.DataFrame([
-        row("1IC8_A_native", pd.NA, pd.NA, pd.NA, True),
+        row("1IC8_A_native", 1, "C", pd.NA, True),   # natives list the native base per position
+        row("1IC8_A_native", 2, "T", pd.NA, True),
         row("1IC8_A_pos03_T", 3, "T", pd.NA, False),
         row("5EF6_A_hemiTop", pd.NA, pd.NA, "hemiTop", False),
         row("5EF6_A_full", pd.NA, pd.NA, "full", True),

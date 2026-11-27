@@ -34,7 +34,7 @@
  "command": "proflex -nonf -h <build>.pdb",
  "filters": "ProFlex defaults: D-A<=3.5, H-A<=2.5 A; D-H-A>=110, H-A-preacceptor>=90 deg; no energy cutoff on sums",
  "coordinate_set": "chimera_full",
- "config_hash": "23452a14aab2",
+ "config_hash": "5bfa3db0cd98",
  "input_sha256": {
   "data/mutants_chimera_full/1B8I_B_native.pdb": "2554dc8ea97f2f69d1fa4ecb26c44b95a756b4c031614714742cd38b709b7419",
   "data/mutants_chimera_full/1B8I_B_pos01_A.pdb": "451a2a57c39be1f64054293f9d691f11309e969c61f72fcdbfc2e779eea6edff",

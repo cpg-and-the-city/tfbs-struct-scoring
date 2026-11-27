@@ -1,0 +1,102 @@
+{
+  "summary": [
+    {
+      "build": "5EF6_A_unmeth",
+      "crystal": "5EDN_A",
+      "chain": "A",
+      "backbone_rmsd": 0.892,
+      "n_backbone_atoms": 240,
+      "n_residues_compared": 60
+    },
+    {
+      "build": "5EGO_B_unmeth",
+      "crystal": "5EG0_B",
+      "chain": "B",
+      "backbone_rmsd": 0.825,
+      "n_backbone_atoms": 244,
+      "n_residues_compared": 61
+    }
+  ],
+  "per_residue": [
+    {
+      "build": "5EF6_A_unmeth",
+      "crystal": "5EDN_A",
+      "residue": "ARG258",
+      "n_atoms": 11,
+      "rmsd": 1.063,
+      "max_dev": 2.125
+    },
+    {
+      "build": "5EF6_A_unmeth",
+      "crystal": "5EDN_A",
+      "residue": "ILE262",
+      "n_atoms": 8,
+      "rmsd": 0.426,
+      "max_dev": 0.557
+    },
+    {
+      "build": "5EF6_A_unmeth",
+      "crystal": "5EDN_A",
+      "residue": "GLN265",
+      "n_atoms": 9,
+      "rmsd": 0.798,
+      "max_dev": 1.725
+    },
+    {
+      "build": "5EF6_A_unmeth",
+      "crystal": "5EDN_A",
+      "residue": "ASN266",
+      "n_atoms": 8,
+      "rmsd": 0.484,
+      "max_dev": 0.609
+    },
+    {
+      "build": "5EF6_A_unmeth",
+      "crystal": "5EDN_A",
+      "residue": "VAL269",
+      "n_atoms": 7,
+      "rmsd": 0.562,
+      "max_dev": 1.07
+    },
+    {
+      "build": "5EGO_B_unmeth",
+      "crystal": "5EG0_B",
+      "residue": "ARG258",
+      "n_atoms": 11,
+      "rmsd": 1.87,
+      "max_dev": 4.668
+    },
+    {
+      "build": "5EGO_B_unmeth",
+      "crystal": "5EG0_B",
+      "residue": "ILE262",
+      "n_atoms": 8,
+      "rmsd": 0.47,
+      "max_dev": 0.827
+    },
+    {
+      "build": "5EGO_B_unmeth",
+      "crystal": "5EG0_B",
+      "residue": "GLN265",
+      "n_atoms": 9,
+      "rmsd": 0.351,
+      "max_dev": 0.711
+    },
+    {
+      "build": "5EGO_B_unmeth",
+      "crystal": "5EG0_B",
+      "residue": "ASN266",
+      "n_atoms": 8,
+      "rmsd": 0.316,
+      "max_dev": 0.565
+    },
+    {
+      "build": "5EGO_B_unmeth",
+      "crystal": "5EG0_B",
+      "residue": "VAL269",
+      "n_atoms": 7,
+      "rmsd": 0.646,
+      "max_dev": 1.15
+    }
+  ]
+}

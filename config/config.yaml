@@ -52,7 +52,10 @@ hydrogens:   # locked protonation protocol for make prepare
   histidine: HIE           # neutral, H on NE2 (tleap's HIS default, now explicit); only 1B8I_B has His
   # Asn/Gln amide O/N swapped before adding H, per template; empty = crystal orientation everywhere.
   # make qc lists like-like (flip candidate) contacts: 1B8I_B ASN254 and 5EGO_B ASN266 (group decision)
-  flip_amides: {}           # e.g. {1B8I_B: [ASN254], 5EGO_B: [ASN266]}
+  # Flipped 2026-11-27: both show like-like contacts to the same adenine N6/N7 pair, impossible as
+  # modelled; flipping makes both complementary. 5EF6_A ASN266 (same residue, same adenine) is already
+  # complementary in its crystal, so the flipped 5EGO orientation is the one 5EF6 independently supports.
+  flip_amides: {1B8I_B: [ASN254], 5EGO_B: [ASN266]}
 
 x3dna:
   home: tools/x3dna-v2.4-2.4.10    # built by `make x3dna`; config/Atomic_*.pdb are the standard bases
@@ -109,7 +112,7 @@ scoring:   # Member 3 (src/hdscore); see docs/member3_hbond_model.md
     out: results/member3/relaxed
     free_radius: 6.0             # angstrom; protein residues this close to window bases move freely
     restraint_weight: 10.0       # kcal/mol/A^2 on heavy atoms outside the free region
-  methyl:    # task 3.5 methyl-contact term (src/hdscore/methyl.py); pilot values, freeze before the Methyl-Spec-seq comparison
+  methyl:    # task 3.5 methyl-contact term (src/hdscore/methyl.py); FROZEN 2026-11-27, before the Methyl-Spec-seq comparison; do not tune
     sites: {5CM: [C5A]}          # methyl carbons scored, by residue name
     r_on: 4.0                    # angstrom; full contact weight up to here (methyl-carbon vdW contact ~3.7-4.0)
     r_off: 5.0                   # angstrom; weight tapers to 0 here (cosine switch)
