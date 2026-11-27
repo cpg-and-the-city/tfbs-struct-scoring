@@ -1,0 +1,133 @@
+# Unmethylated crystal controls for Part 2 (Member 3 validation, not a shared deliverable).
+# 5EDN is the unmethylated counterpart of 5EF6; 5EG0 (digit zero) of 5EGO (letter O).
+# Same Amber pipeline as the methylated templates, so our reconstructed `unmeth` states can be
+# compared against real unmethylated crystals. Outputs go to data/controls and
+# results/member3/controls so Member 2's manifest and prepare_qc.tsv are untouched.
+# Run: make fetch contacts prepare CONFIG=config/config.controls.yaml
+paths:
+  raw: data/raw
+  prepared: data/controls/prepared
+  mutants: data/controls/mutants
+  results: results/member3/controls
+  windows: results/member3/controls/windows
+  manifest: results/member3/controls/manifest.csv
+  logs: logs
+fetch:
+  url: https://files.rcsb.org/download/{pdb_id}.{fmt}
+  formats:
+  - cif
+  - pdb
+  pdb_ids:
+  - 5EDN
+  - 5EG0
+contacts:
+  cutoff_angstrom: 3.9
+  window_size: 8
+  pair_cutoff_angstrom: 4.5
+minimization:
+  steepest_descent_steps: 100
+  steepest_descent_stepsize: 0.02
+  conjugate_gradient_steps: 100
+  conjugate_gradient_stepsize: 0.02
+  update_interval: 10
+structures:
+  part1: []
+  part2:
+    control_primary:
+      pdb_id: 5EDN
+      chain: A
+      residues: null
+    control_secondary:
+      pdb_id: 5EG0
+      chain: B
+      residues: null
+methylation:
+  sites:
+    5EF6_A:
+      top:
+      - F
+      - 7
+      bot:
+      - C
+      - 11
+    5EGO_B:
+      top:
+      - E
+      - 4
+      bot:
+      - D
+      - 33
+  states:
+    unmeth: []
+    hemiTop:
+    - top
+    hemiBot:
+    - bot
+    full:
+    - top
+    - bot
+  contact_angstrom: 4.5
+mutation:
+  idealize_window_bases: true
+x3dna:
+  home: tools/x3dna-v2.4-2.4.10
+  url: https://github.com/x3dna-dssr/x3dna-v2.4/releases/download/v2.4.10/x3dna-v2.4.zip
+amber:
+  home: /opt/anaconda3/envs/amber
+  leaprc:
+  - leaprc.protein.ff14SB
+  - leaprc.DNA.OL21
+  methyl_lib: amber/5CM.lib
+  methyl_frcmod: amber/5CM.frcmod
+gate:
+  mutate:
+    pdb_id: 1IC8
+    chain: E
+    resnum: 304
+    partner_chain: F
+    partner_resnum: 418
+    bases:
+    - A
+    - T
+  methyl_reference: 5LTY
+chain_convention: auth
+random_seed: 0
+qc:
+  clash_heavy_angstrom: 2.5
+  clash_hydrogen_angstrom: 1.5
+scoring:
+  out: results/member3
+  geometry:
+    model_id: hb_farrel_first_v0
+    out: results/member3/geometry
+  hbond:
+    v0: 8.0
+    d0: 2.8
+    max_donor_acceptor: 3.6
+    max_hydrogen_acceptor: 2.7
+    min_theta: 90
+    min_phi: 90
+    covalent_heavy: 1.95
+    covalent_hydrogen: 1.3
+  relax:
+    coords: data/relaxed
+    out: results/member3/relaxed
+    free_radius: 6.0
+    restraint_weight: 10.0
+  methyl:
+    sites:
+      5CM:
+      - C5A
+    r_on: 4.0
+    r_off: 5.0
+    methyl_radius: 2.0
+    radii:
+      C: 1.7
+      N: 1.55
+      O: 1.52
+      S: 1.8
+    allowed_overlap: 0.5
+    w_contact: 1.0
+    w_clash: 10.0
+  proflex:
+    home: tools/ProFlex/proflex/prog

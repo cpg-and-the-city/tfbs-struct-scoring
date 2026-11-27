@@ -1,0 +1,3 @@
+pdb_id	chain	chain_convention	cutoff_angstrom	residue_range	ref_strand	comp_strand	window_start	window_end	window_seq	n_contacted_bp_in_window	n_contacted_bp_total	n_contacted_nucleotides	contacted_outside_window	contacts_unmapped	contacting_residues	part
+5EDN	A	auth	3.9		F	C	5	12	CTCGTAAA	6	6	7	[]	[]	['LYS218', 'ARG220', 'ILE262', 'GLN265', 'ASN266']	part2_control_primary
+5EG0	B	auth	3.9		D	E	27	34	GTTTTACG	5	5	7	[]	[]	['ARG217', 'ARG220', 'ILE262', 'ASN266', 'LYS270']	part2_control_secondary
