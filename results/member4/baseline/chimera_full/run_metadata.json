@@ -1,0 +1,87 @@
+{
+  "config_hash": "c1d3c1956c15",
+  "coordinate_set": "chimera_full",
+  "git_commit": "995f270e8be2fcea2720af866361c1a95325d4d7",
+  "inputs": {
+    "data/mutants_chimera_full/1B8I_B_native.pdb": "2554dc8ea97f2f69d1fa4ecb26c44b95a756b4c031614714742cd38b709b7419",
+    "data/mutants_chimera_full/1B8I_B_pos01_A.pdb": "451a2a57c39be1f64054293f9d691f11309e969c61f72fcdbfc2e779eea6edff",
+    "data/mutants_chimera_full/1B8I_B_pos01_C.pdb": "3d9f1ceccb60b94020e11377b4f41464a84a5f8e704f525c94516b85c36ca698",
+    "data/mutants_chimera_full/1B8I_B_pos01_T.pdb": "0cfc771a1bf82aa01520436a6ba1ed68eafa6f376ae26499d5aeb68ac52c5df4",
+    "data/mutants_chimera_full/1B8I_B_pos02_A.pdb": "17182a4262960c3c1b8cf4ea14362d64ad1a2bf5a28ca8351179170283be49dc",
+    "data/mutants_chimera_full/1B8I_B_pos02_C.pdb": "5dcb1a6561039e7b86044a66e6fe0d05968354a31d509c8e447be0d557e154c5",
+    "data/mutants_chimera_full/1B8I_B_pos02_G.pdb": "d435e0267db11b027a513db5490c508c4736f20ac2388b625e6dae8b403cb38c",
+    "data/mutants_chimera_full/1B8I_B_pos03_A.pdb": "f129ef57754d4d6dbfa93c8d77e649c0940ff3bc5900fe16c382a9b443671ac5",
+    "data/mutants_chimera_full/1B8I_B_pos03_C.pdb": "b942e3fe2f6759cfb762abc5e780ca4629e02e73c27c68bcf5d9da7bb282ca26",
+    "data/mutants_chimera_full/1B8I_B_pos03_T.pdb": "a43c58382ef1efe7148849f327c49ed7432e54775bc3506fbbfc0ba51285d97c",
+    "data/mutants_chimera_full/1B8I_B_pos04_C.pdb": "e6e7b9d096b801b3078400252c5582c2a95f212ece8a80c7fb46673c95423af2",
+    "data/mutants_chimera_full/1B8I_B_pos04_G.pdb": "b8e4a1c3aef09e4cb62b6ffa1e98d09d034da233543cad98512f42fa4d5afab1",
+    "data/mutants_chimera_full/1B8I_B_pos04_T.pdb": "c0d49c371c5291ae81d031d38d56535bdd87d163f94b27a220cc8172be372b2b",
+    "data/mutants_chimera_full/1B8I_B_pos05_A.pdb": "455035df95b52c5baf8fb12e064acf3d86149f20228aa89198e4b9af50b1fef1",
+    "data/mutants_chimera_full/1B8I_B_pos05_C.pdb": "0537aed5bbddaa913c18e2f4d0b3daf02ac59079472d90c0eb12122006e3f327",
+    "data/mutants_chimera_full/1B8I_B_pos05_G.pdb": "eef70fbb3d7659b6e0ec10fcffff423bd43fe4777d373e6c2c43db66686f477a",
+    "data/mutants_chimera_full/1B8I_B_pos06_A.pdb": "48992dfa9b8fe81e3c135609050edac197706b4489d1897a6626f137c601fb12",
+    "data/mutants_chimera_full/1B8I_B_pos06_C.pdb": "6d43118376226e7c6353ed646c960b31832a589d966a5057930e426b7de8916b",
+    "data/mutants_chimera_full/1B8I_B_pos06_G.pdb": "c856785faf92384ff92edc4a24df82085fddf62a6401032c967752c1282e2b0b",
+    "data/mutants_chimera_full/1B8I_B_pos07_A.pdb": "de9459bf26225d575609641e95bffbdcc56b11c28253c3701064d72da1062dcf",
+    "data/mutants_chimera_full/1B8I_B_pos07_C.pdb": "1e7442bb4b7084a28eeb27d4f963c6f24734c5b3886aff851d3c8c6c151a1f17",
+    "data/mutants_chimera_full/1B8I_B_pos07_G.pdb": "d88c449808ac02793f574b2e73b5e70c01e2f39f47e2fb2d59dde07194569353",
+    "data/mutants_chimera_full/1B8I_B_pos08_C.pdb": "e17bcc0cc481c0b5c5b6e7c81b201da329dd2272bda8af3e52808b94ff907ab3",
+    "data/mutants_chimera_full/1B8I_B_pos08_G.pdb": "0855384a1f3da2029060458c84e3a1131b57fc3ba375872b84b9750b9b1a53b5",
+    "data/mutants_chimera_full/1B8I_B_pos08_T.pdb": "e29e960d67f6d1978df61479f505adeceacd4d9c2ac3e085e6354455e1f8261b",
+    "data/mutants_chimera_full/1IC8_A_native.pdb": "58083153ed884beb1e512c185cb995ced22182a9fdda777eba063f2389864471",
+    "data/mutants_chimera_full/1IC8_A_pos01_A.pdb": "b28594f780bbf857b0a0cb7b344fd2602c8d4212e70c676e691ec22e2bf785c2",
+    "data/mutants_chimera_full/1IC8_A_pos01_G.pdb": "b0419d8d4cd0993ebc921e436d0ea192e434c6d7337fc7ef1ca2688f3d338bbc",
+    "data/mutants_chimera_full/1IC8_A_pos01_T.pdb": "d78156aa62a4a5abbe83fd3f8558cf0e7a61dda1761f8d572e272cc32dac6c9a",
+    "data/mutants_chimera_full/1IC8_A_pos02_A.pdb": "5bf6f8cbadd9b00cbf7c1cac9080a34d725d5ece637cb5da2c303e00c377fd16",
+    "data/mutants_chimera_full/1IC8_A_pos02_C.pdb": "35a2b244df6c962d438a6bb71d05aa0163fd038742c689d424aa2f3095044343",
+    "data/mutants_chimera_full/1IC8_A_pos02_G.pdb": "51a57f0ce12973be94b444389350ecb7d30960aa40097d30c37e2aeb1ae9936c",
+    "data/mutants_chimera_full/1IC8_A_pos03_A.pdb": "7c49b6fc4320d4dff3967f18a5f6becc5edd9575e8849d9d9d82d15e59f6d9c6",
+    "data/mutants_chimera_full/1IC8_A_pos03_C.pdb": "929dc3af9c2a85ac5e598fcca4bafc1bd0c5d415eb19b46c91400d2b2fb6acb3",
+    "data/mutants_chimera_full/1IC8_A_pos03_G.pdb": "18985bd9a8478071f78b450c905a98c79a6b01bd4d14a9ea11e4255fdd32a128",
+    "data/mutants_chimera_full/1IC8_A_pos04_A.pdb": "497f836718ccf39479431334985bbc3f02b624d41502d9dead3e04cc70bd86e1",
+    "data/mutants_chimera_full/1IC8_A_pos04_C.pdb": "3916ab9a5347a32769f76e01837bc1c24ed6af439ac6720fa881e299ac054232",
+    "data/mutants_chimera_full/1IC8_A_pos04_T.pdb": "956a7b6300376674fedc5de631b562ab296dbc4391795f29da59f6542a3b28f8",
+    "data/mutants_chimera_full/1IC8_A_pos05_A.pdb": "74078073a7f244dfbf4b31ef3c2f190aab436eefa51536d1207d628c606aa7db",
+    "data/mutants_chimera_full/1IC8_A_pos05_C.pdb": "34c1a37c51a79d454b2f8681f55126840bb2dcbd9ca76682fcda3811cf15882c",
+    "data/mutants_chimera_full/1IC8_A_pos05_T.pdb": "07d37effe080017d8025b672af670a879da82f85dfe7a810858e140912e2604c",
+    "data/mutants_chimera_full/1IC8_A_pos06_A.pdb": "eaeb8856f1566fc8d6c2026e625222480ace372519571701db1a3eee077e0ae4",
+    "data/mutants_chimera_full/1IC8_A_pos06_C.pdb": "b21d1f5313b26f0a2e871fcf0d3f21874f5cf59fa018927e50955a65ba89ffb9",
+    "data/mutants_chimera_full/1IC8_A_pos06_G.pdb": "74c963e882f803dd1006f452811c1bda2e7f4605b6f3a328ce888e466ee37ed9",
+    "data/mutants_chimera_full/1IC8_A_pos07_A.pdb": "f557fe3da5a2ec1bfe58a526bb68deef7fb5411a2d112f7befa55c91ba5511af",
+    "data/mutants_chimera_full/1IC8_A_pos07_C.pdb": "6997533052655c886908f3b61f98ae08968775819952ed30b3d30c96dc95e039",
+    "data/mutants_chimera_full/1IC8_A_pos07_G.pdb": "3b954e73d6323ae7da0535bae82a1bf27496a3862f291c589d2f24f21170d5f3",
+    "data/mutants_chimera_full/1IC8_A_pos08_C.pdb": "8838e7eb6bd14ccec83d1023563f12bc6f1c144908d7e7a0335c1995dd7c0d71",
+    "data/mutants_chimera_full/1IC8_A_pos08_G.pdb": "01942faebb76e536de187fa4013b8bdaf810bba2bd5343733a5d9e27b3a32a0c",
+    "data/mutants_chimera_full/1IC8_A_pos08_T.pdb": "d0517785f8590f49cd7aef81ce4b72dad235c4835733cac8a65802acde6971dc"
+  },
+  "model_id": "contact_standin_v0",
+  "parameters": {
+    "allowed_overlap": 0.5,
+    "r_off": 5.0,
+    "r_on": 3.9,
+    "radii": [
+      [
+        "C",
+        1.7
+      ],
+      [
+        "N",
+        1.55
+      ],
+      [
+        "O",
+        1.52
+      ],
+      [
+        "S",
+        1.8
+      ]
+    ],
+    "w_clash": 10.0,
+    "w_complementary": 1.0,
+    "w_like_polar": -0.5,
+    "w_mixed": 0.0,
+    "w_nonpolar": 0.4
+  },
+  "relaxed": false
+}
