@@ -24,6 +24,9 @@ Main sources:
 - **Zuo 2017**: Zuo Z, Roy B, Chang YK, Granas D, Stormo GD. Measuring quantitative effects of
   methylation on transcription factor-DNA binding affinity. *Sci Adv* 3:eaao1799 (2017).
   [doi:10.1126/sciadv.aao1799](https://doi.org/10.1126/sciadv.aao1799)
+- **Yin 2017**: Yin Y, Morgunova E, Jolma A, et al. Impact of cytosine methylation on DNA binding
+  specificities of human transcription factors. *Science* 356:eaaj2239 (2017).
+  [doi:10.1126/science.aaj2239](https://doi.org/10.1126/science.aaj2239)
 - **Xu & Su 2010**: Xu M, Su Z. A novel alignment-free method for comparing transcription factor
   binding site motifs. *PLoS One* 5:e8797 (2010).
   [doi:10.1371/journal.pone.0008797](https://doi.org/10.1371/journal.pone.0008797)
@@ -42,7 +45,7 @@ Main sources:
 | C1 | Fixed register vs free alignment | Position map's fixed register is primary; `align()` reported as a check only | DECIDED (M5) |
 | C2 | Two IC implementations | One IC function (`motif_compare.ic`) on pseudocounted frequencies; no end-trimming for the primary metrics | DECIDED (M5) |
 | D7 | Amide flips | Ratify 1B8I_B Asn254 and 5EGO_B Asn266 flips | DECIDED (M5) |
-| D13 | Part 2 experimental target | Zuo 2017 strand-resolved effects (kT), not "Yin -0.81 kcal/mol" | DECIDED (M5) |
+| D13 | Part 2 experimental target | Yin 2017 ITC ΔΔG −0.81 kcal/mol for full vs unmethylated (sign); Zuo 2017 strand-resolved effects (kT) for hemiTop vs hemiBot | DECIDED (M5) |
 | D11 | Part 2 scale | Methyl term in its own units; compare sign and strand ranking only; decoys as null | DECIDED (M5) |
 | D9 | H-bond implementation | ProFlex 5.1 (FIRST), Farrel Eq. 2 parameters | INHERITED |
 | D10 | Methyl-contact term | Frozen 2026-11-27 before the Methyl-Spec-seq comparison | INHERITED |
@@ -183,17 +186,26 @@ directly; the entries below supersede them.
 ### D13. Part 2 experimental target
 
 - **Issue.** Planning documents cite "Yin et al., −0.81 kcal/mol". No repository evidence verified it.
-- **Decision.** The Part 2 target is Zuo 2017's Methyl-Spec-seq on mouse HOXB13 for the TCG motif:
-  methylating the CpG cytosine on the CTCGTAAA strand ("top") changes binding energy by about
-  −0.8 kT; methylating the opposite strand ("bottom") by about +0.1 kT (within measurement noise);
-  methylating both is only slightly more favorable than top alone. Units are kT
-  (−0.8 kT ≈ −0.47 kcal/mol at 25 °C).
-- **Rationale.** Zuo 2017 randomize C[TCG]TAAAA and report the strand-specific contributions directly
-  (Results, "mCpG contributions to alternative motifs for HOXB13"). Their "top" is the middle C of
-  TCG, which is the repository's `top` site (5EF6 F7, 5EGO E4, contacting Val269); the strand mapping
-  therefore matches. The "−0.81" figure is very likely this −0.8 kT value; Member 1 should confirm the
-  exact number in Zuo's fig. S2. Yin et al. 2017 supply the structures and the methyl-SELEX
-  preference but not this number.
+- **Decision.** Two experimental targets, one per comparison:
+  1. **Full methylation vs unmethylated (sign): Yin 2017.** ITC on the human HOXB13 DNA-binding
+     domain at 20 °C gives ΔG = −10,015 cal/mol unmethylated and −10,824 cal/mol methylated, so
+     **ΔΔG = −0.81 kcal/mol**: methylation strengthens binding. This is the planning documents'
+     number, now verified.
+  2. **Strand ranking (hemiTop vs hemiBot): Zuo 2017.** Methyl-Spec-seq on mouse HOXB13, TCG motif:
+     methylating the CpG cytosine on the CTCGTAAA strand ("top") changes binding energy by about
+     −0.8 kT (≈ −0.47 kcal/mol at 25 °C); the opposite strand ("bottom") by about +0.1 kT (within
+     noise); both strands together only slightly more than top alone.
+- **Rationale.** Yin et al. 2017 (*Science* 356:eaaj2239,
+  [doi:10.1126/science.aaj2239](https://doi.org/10.1126/science.aaj2239)) report the ITC values in
+  the HOXB13 structure section (fig. S17); Yin compares only fully methylated with unmethylated
+  DNA, so it cannot rank the strands. Zuo 2017 randomize C[TCG]TAAAA and report each strand's
+  contribution (Results, "mCpG contributions to alternative motifs for HOXB13"); their "top" is the
+  middle C of TCG, which is the repository's `top` site (5EF6 F7, 5EGO E4, contacting Val269).
+  The near-equal magnitudes (−0.81 kcal/mol vs −0.8 kT) are a coincidence of units, not the same
+  measurement. Zuo note that their strand result contradicts Yin's structural model, in which both
+  methyls contribute.
+- **Correction.** An earlier version of this entry attributed "−0.81" to Zuo; reading Yin's full
+  text (2026-11-27) showed it is Yin's ITC ΔΔG.
 - **Config.** `methylation.reference`.
 
 ### D11. Part 2 scale
@@ -238,8 +250,9 @@ directly; the entries below supersede them.
 
 ### P2. How Part 2 is reported
 
-- **Issue.** The frozen methyl term ranks bottom-strand methylation above top (5EF6: −3.88 vs −1.00),
-  the reverse of Zuo 2017. Strand labels and methyl placement are validated.
+- **Issue.** The frozen methyl term gets the sign of full methylation right (5EF6 full −4.88 vs
+  unmethylated 0, matching Yin's ΔΔG −0.81 kcal/mol), but ranks bottom-strand methylation above top
+  (−3.88 vs −1.00), the reverse of Zuo 2017. Strand labels and methyl placement are validated.
 - **Proposal.** Report the frozen result as the primary Part 2 finding. Contact counting from a fixed
   crystal pose reproduces the same expectation as Yin's structural model, which Zuo 2017 found
   inconsistent with their measurements. Any revised term is labeled exploratory.

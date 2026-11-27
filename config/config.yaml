@@ -46,12 +46,13 @@ methylation:   # Part 2: prepared templates are fully methylated; states remove 
     full: [top, bot]
   contact_angstrom: 4.5   # report protein heavy atoms this close to C5A (methyl-Ile/Val packing ~3.7-4.2 A)
   reference:   # experimental target for Part 2 (docs/DECISIONS.md D13, D11)
-    source: "Zuo et al. 2017 Sci Adv 3:eaao1799, Methyl-Spec-seq, mouse HOXB13, TCG motif"
-    units: kT              # -0.8 kT ~ -0.47 kcal/mol at 25 C; not kcal/mol
-    hemiTop: -0.8          # methyl on the CTCGTAAA-strand CpG C (contacts Val269 in 5EF6/5EGO)
-    hemiBot: 0.1           # opposite strand; within measurement noise
-    full: "slightly more favorable than hemiTop"
-    compare: sign_and_rank # methyl term is unitless: compare sign and top-vs-bottom order only
+    full_vs_unmeth:        # sign target: Yin et al. 2017 Science 356:eaaj2239, ITC, human HOXB13 DBD, 20 C
+      ddG: -0.81           # kcal/mol (dG -10.824 methylated vs -10.015 unmethylated)
+    strands:               # ranking target: Zuo et al. 2017 Sci Adv 3:eaao1799, Methyl-Spec-seq, mouse HOXB13, TCG motif
+      units: kT            # -0.8 kT ~ -0.47 kcal/mol at 25 C
+      hemiTop: -0.8        # methyl on the CTCGTAAA-strand CpG C (contacts Val269 in 5EF6/5EGO)
+      hemiBot: 0.1         # opposite strand; within measurement noise
+    compare: sign_and_rank # methyl term is unitless: full-vs-unmeth sign (Yin) and top-vs-bottom order (Zuo)
 
 mutation:
   idealize_window_bases: true   # all 8 window bp rebuilt from 3DNA standard bases in native and mutants
