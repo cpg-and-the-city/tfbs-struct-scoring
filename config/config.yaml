@@ -34,7 +34,8 @@ structures:
     secondary: {pdb_id: 5EGO, chain: B, residues: null}   # optional robustness check; auth A is MEIS1, B is HOXB13
 
 methylation:   # Part 2: prepared templates are fully methylated; states remove methyls only
-  # top = strand reading the HOXB13 motif 5'-CTCGTAAA-3' (pending Member 1 confirmation, task 1.6)
+  # top = strand reading the HOXB13 motif 5'-CTCGTAAA-3'; its CpG C is the middle C of Zuo 2017's
+  # randomized TCG, so `top` here = Zuo's top-hemimethylation (docs/DECISIONS.md D13)
   sites:
     5EF6_A: {top: [F, 7], bot: [C, 11]}
     5EGO_B: {top: [E, 4], bot: [D, 33]}
@@ -44,6 +45,14 @@ methylation:   # Part 2: prepared templates are fully methylated; states remove 
     hemiBot: [bot]
     full: [top, bot]
   contact_angstrom: 4.5   # report protein heavy atoms this close to C5A (methyl-Ile/Val packing ~3.7-4.2 A)
+  reference:   # experimental target for Part 2 (docs/DECISIONS.md D13, D11)
+    full_vs_unmeth:        # sign target: Yin et al. 2017 Science 356:eaaj2239, ITC, human HOXB13 DBD, 20 C
+      ddG: -0.81           # kcal/mol (dG -10.824 methylated vs -10.015 unmethylated)
+    strands:               # ranking target: Zuo et al. 2017 Sci Adv 3:eaao1799, Methyl-Spec-seq, mouse HOXB13, TCG motif
+      units: kT            # -0.8 kT ~ -0.47 kcal/mol at 25 C
+      hemiTop: -0.8        # methyl on the CTCGTAAA-strand CpG C (contacts Val269 in 5EF6/5EGO)
+      hemiBot: 0.1         # opposite strand; within measurement noise
+    compare: sign_and_rank # methyl term is unitless: full-vs-unmeth sign (Yin) and top-vs-bottom order (Zuo)
 
 mutation:
   idealize_window_bases: true   # all 8 window bp rebuilt from 3DNA standard bases in native and mutants
@@ -136,12 +145,34 @@ scoring:   # Member 3 (src/hdscore); see docs/member3_hbond_model.md
     allowed_overlap: 0.5   # angstrom tolerated before the penalty starts
 
 # Member 4 task 4.3: how per-position scores become a motif. Freeze before comparing with JASPAR.
+# Values set 2026-11-27 from Farrel 2016; reasons in docs/DECISIONS.md (D2, D3, D8).
 motif:
-  clash_policy: as_built   # as_built (paper order) | cap | exclude
+  clash_policy: as_built   # D8: as_built (Farrel p. i308, no clash handling) | sensitivity: cap, exclude
   cap: 10.0                # kcal/mol, used only when clash_policy is cap
-  normalize: none          # none | per_alpha -- the paper's exact form is UNCONFIRMED, see matrix.py
-  alpha_reading: nucleotides   # nucleotides (7 / 5) | base_pairs (5 / 5), from windows.tsv
-  top_fraction: 0.01       # share of the 65536 sequences kept to build the motif
-  weights:
+  normalize: eq5_minmax    # D2: Farrel Eq. 5 per term over all 65536 sequences (best = 1, worst = 0) | none | per_alpha
+  selection: alpha         # D3: alpha (Farrel p. i309) | fraction (uses top_fraction; sensitivity only)
+  alpha_base: 0.01         # D3: keep the best alpha_base / n_contacted of the 65536 normalized totals
+  alpha_reading: nucleotides   # D3: nucleotides (1B8I 7, 1IC8 5) | sensitivity: base_pairs (5, 5)
+  top_fraction: 0.01       # used only when selection is fraction
+  weights:                 # D2: Farrel p. i307, MB and H-bond weighted 1:1
     baseline: 1.0
     hbond: 1.0
+
+# Predicted-vs-JASPAR comparison (make compare). Runs once, after tag design-lock-v1.
+# Reasons in docs/DECISIONS.md (D4, D5, C1, C2); core columns (D6) pending the team.
+compare:
+  lock_tag: design-lock-v1   # make compare refuses to run unless HEAD contains this tag
+  matrices:                  # D5: JASPAR 2014 as in Farrel (Mathelier 2014); HOXB13 first appears in 2016
+    1B8I_B: {matrix_id: MA0222.1, release: JASPAR2014}
+    1IC8_A: {matrix_id: MA0046.1, release: JASPAR2014}
+    5EF6_A: {matrix_id: MA0901.1, release: JASPAR2016}
+  register: position_map     # C1: fixed register from the position map (primary)
+  position_map: results/member1/position_map.csv
+  alignment_check: true      # C1: also report motif_compare.align()'s free alignment, as a check only
+  pseudocount: 0.25          # D4: added to every count, both matrices, before converting to frequencies
+  kl: symmetric              # D4: 0.5 * [KL(p||q) + KL(q||p)] per column, averaged (Xu & Su 2010)
+  kl_secondary: jaspar_vs_predicted   # D4: directional KL(JASPAR || predicted)
+  log_base: e                # D4: natural log (nats)
+  ic_trim: null              # C2: no end-trimming for primary metrics | sensitivity: 0.5 bits
+  pcc_threshold: 0.25        # Persikov & Singh 2014, as used by Farrel p. i309
+  core_columns: null         # D6: PENDING team; proposal = 4 highest-IC JASPAR columns in the mapped window

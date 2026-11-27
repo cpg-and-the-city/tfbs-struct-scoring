@@ -10,7 +10,7 @@ COLUMNS = {
     "window_start": "Int64", "window_end": "Int64", "position": "Int64", "base": "string",
     "meth_state": "string", "template": "string", "is_native": "boolean", "build_status": "string",
     "rmsd_protein": "Float64", "rmsd_dna": "Float64", "n_unresolved_contacts": "Int64", "notes": "string",
-    "unique_build": "boolean",  # true on the first row of each build_id: 50 Part 1 builds behind 64 rows
+    "unique_build": "boolean",  # true on the first row of each build_id: 58 builds (50 Part 1 + 8 Part 2) behind 72 rows
 }
 STATUSES = {"ok", "failed", "clash"}
 METH_STATES = {"unmeth", "hemiTop", "hemiBot", "full"}
