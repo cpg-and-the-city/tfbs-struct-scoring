@@ -48,6 +48,12 @@ methylation:   # Part 2: prepared templates are fully methylated; states remove 
 mutation:
   idealize_window_bases: true   # all 8 window bp rebuilt from 3DNA standard bases in native and mutants
 
+hydrogens:   # locked protonation protocol for make prepare
+  histidine: HIE           # neutral, H on NE2 (tleap's HIS default, now explicit); only 1B8I_B has His
+  # Asn/Gln amide O/N swapped before adding H, per template; empty = crystal orientation everywhere.
+  # make qc lists like-like (flip candidate) contacts: 1B8I_B ASN254 and 5EGO_B ASN266 (group decision)
+  flip_amides: {}           # e.g. {1B8I_B: [ASN254], 5EGO_B: [ASN266]}
+
 x3dna:
   home: tools/x3dna-v2.4-2.4.10    # built by `make x3dna`; config/Atomic_*.pdb are the standard bases
   url: https://github.com/x3dna-dssr/x3dna-v2.4/releases/download/v2.4.10/x3dna-v2.4.zip
@@ -79,6 +85,10 @@ random_seed: 0
 qc:
   clash_heavy_angstrom: 2.5      # heavy-heavy, window base vs any other residue (WC N...O/N ~2.8-3.0)
   clash_hydrogen_angstrom: 1.5   # any pair involving H (H-bond H...acceptor ~1.8-2.0)
+  polar_contact_angstrom: 3.6    # side-chain N/O to base N/O (Member 3's max donor-acceptor)
+  key_contacts:                  # guanine contacts the paper highlights; checked by make qc
+    1B8I_B: [ARG258]
+    1IC8_A: [LYS273]
 
 scoring:   # Member 3 (src/hdscore); see docs/member3_hbond_model.md
   out: results/member3           # main scores: ProFlex 5.1 (FIRST), the paper's HB tool (make score)

@@ -1,0 +1,12 @@
+template	residue	tautomer	atom	role	base	base_atom	base_role	distance	pairing
+1B8I_B	HIS223	HIE							
+1B8I_B	ASN254		OD1	acceptor	D21A	N7	acceptor	3.03	like-like (flip candidate)
+1B8I_B	ASN254		OD1	acceptor	D20G	N7	acceptor	3.43	like-like (flip candidate)
+1B8I_B	ASN254		ND2	donor	D21A	N6	donor	3.06	like-like (flip candidate)
+1IC8_A	ASN270		OD1	acceptor	F416A	N6	donor	2.97	complementary
+1IC8_A	ASN270		OD1	acceptor	F416A	N7	acceptor	3.52	like-like (flip candidate)
+1IC8_A	ASN270		ND2	donor	F416A	N7	acceptor	3.01	complementary
+5EF6_A	ASN266		OD1	acceptor	C10A	N6	donor	3.11	complementary
+5EF6_A	ASN266		ND2	donor	C10A	N7	acceptor	2.88	complementary
+5EGO_B	ASN266		OD1	acceptor	D32A	N7	acceptor	3.29	like-like (flip candidate)
+5EGO_B	ASN266		ND2	donor	D32A	N6	donor	3.26	like-like (flip candidate)

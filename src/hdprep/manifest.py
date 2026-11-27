@@ -10,6 +10,7 @@ COLUMNS = {
     "window_start": "Int64", "window_end": "Int64", "position": "Int64", "base": "string",
     "meth_state": "string", "template": "string", "is_native": "boolean", "build_status": "string",
     "rmsd_protein": "Float64", "rmsd_dna": "Float64", "n_unresolved_contacts": "Int64", "notes": "string",
+    "unique_build": "boolean",  # true on the first row of each build_id: 50 Part 1 builds behind 64 rows
 }
 STATUSES = {"ok", "failed", "clash"}
 METH_STATES = {"unmeth", "hemiTop", "hemiBot", "full"}
@@ -62,8 +63,16 @@ def row_errors(row):
     return errs
 
 
+def with_unique_build(df):
+    """Return df with unique_build recomputed (first row per build_id); older manifests without it still read."""
+    df = df.copy()
+    df["unique_build"] = pd.array(~df["build_id"].duplicated(), dtype="boolean")
+    return df[[c for c in df.columns if c != "unique_build"] + ["unique_build"]]
+
+
 def validate(df):
-    """Raise ValueError listing every schema violation; return df unchanged if valid."""
+    """Raise ValueError listing every schema violation; return df (unique_build filled in) if valid."""
+    df = with_unique_build(df)
     if list(df.columns) != list(COLUMNS):
         raise ValueError(f"manifest columns must be exactly {list(COLUMNS)}")
     errors = [f"row {i} ({r['build_id']}): {e}" for i, r in df.iterrows() for e in row_errors(r)]
@@ -85,7 +94,7 @@ def read(path):
     """Read and validate a manifest CSV; return an empty manifest if the file does not exist."""
     if not Path(path).exists():
         return empty()
-    return validate(pd.read_csv(path, dtype=COLUMNS))
+    return validate(pd.read_csv(path, dtype={c: t for c, t in COLUMNS.items() if c != "unique_build"}))
 
 
 def upsert(path, rows):
