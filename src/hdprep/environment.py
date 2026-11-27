@@ -7,7 +7,7 @@ from importlib import metadata
 
 from hdprep import load_config, project_path
 
-PACKAGES = ["biopython", "certifi", "numpy", "pandas", "PyYAML", "pytest"]
+PACKAGES = ["biopython", "certifi", "numpy", "pandas", "pyjaspar", "PyYAML", "pytest"]
 
 
 def x3dna_version(cfg):
