@@ -163,8 +163,18 @@ directly; the entries below supersede them.
 - **Decision.** Part 1: JASPAR2014 MA0222.1 (Exd, for 1B8I:B) and MA0046.1 (HNF1A, for 1IC8:A).
   Part 2: JASPAR2016 MA0901.1 (HOXB13), the earliest release that contains HOXB13.
 - **Rationale.** Farrel compared against JASPAR as published in Mathelier et al. 2014 (p. i309), i.e.
-  JASPAR 2014. Using the same release keeps the reference fixed. MA0222.1 is the Drosophila Pbx
-  homolog (Exd) for a human Pbx1 chain; that cross-species match goes in Limitations.
+  JASPAR 2014. Using the same release keeps the reference fixed. MA0222.1 matches its chain exactly:
+  1B8I is the Ubx/Exd/DNA ternary complex, and the scored chain B is *Drosophila* Extradenticle
+  (UniProt P40427, auth residues 205-262, carrying Arg258), so Exd matrix to Exd chain, same species.
+  MA0046.1 (HNF1A) matches 1IC8 chain A (human HNF-1alpha, UniProt P20823) the same way.
+- **Correction (2026-11-27).** An earlier version of this entry called MA0222.1 a cross-species match
+  "for a human Pbx1 chain" and sent it to Limitations. That was wrong, checked against the deposited
+  1B8I entities; there is no cross-species issue in Part 1. (Part 2's deferred Zuo panel is a real
+  cross-species case, D13.) This also answers the roadmap's open question R7 on protein identity.
+- **Note for Methods.** Both Part 1 models score one protein chain plus the duplex, so 1B8I's
+  Ultrabithorax chain A is dropped from the scored structure although it is in the crystal and
+  contacts the DNA; Farrel's pipeline is likewise one TF chain with a duplex (p. i308). 5EGO drops
+  MEIS1 the same way (P1).
 - **Config.** `compare.matrices`.
 
 ### C1. Fixed register vs free alignment (conflict between Member 1 modules)
