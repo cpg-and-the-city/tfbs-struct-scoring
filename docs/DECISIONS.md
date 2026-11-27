@@ -47,6 +47,7 @@ Main sources:
 | D7 | Amide flips | Ratify 1B8I_B Asn254 and 5EGO_B Asn266 flips | DECIDED (M5) |
 | D13 | Part 2 experimental target | Yin 2017 ITC ΔΔG −0.81 kcal/mol for full vs unmethylated (sign); Zuo 2017 strand-resolved effects (kT) for hemiTop vs hemiBot | DECIDED (M5) |
 | D11 | Part 2 scale | Methyl term in its own units; compare sign and strand ranking only; decoys as null | DECIDED (M5) |
+| P1 | Part 2 template | 5EF6 (HOXB13 alone) primary; 5EGO (HOXB13-MEIS1) secondary | DECIDED (M5) |
 | D9 | H-bond implementation | ProFlex 5.1 (FIRST), Farrel Eq. 2 parameters | INHERITED |
 | D10 | Methyl-contact term | Frozen 2026-11-27 before the Methyl-Spec-seq comparison | INHERITED |
 | - | Structure preparation | Amber minimize once (100 SD + 100 CG), 3.9 Å contacts, 8-bp window, single-substitution builds | INHERITED |
@@ -218,6 +219,20 @@ directly; the entries below supersede them.
   comparison to kT would need a calibration we do not have. Sign and ranking are the comparisons the
   data can support.
 - **Config.** `methylation.reference.compare: sign_and_rank`.
+
+### P1. Part 2 template (5EF6 primary, 5EGO secondary)
+
+- **Issue.** Asked on 2026-11-27 whether 5EF6, named in the planning documents (project spec, Nov 15;
+  scoping document, Nov 18), should give way to 5EGO.
+- **Decision.** Keep 5EF6_A as the primary Part 2 template and 5EGO_B as the secondary robustness check.
+- **Rationale.** Both experimental targets were measured on HOXB13 alone: Yin 2017's ITC on the HOXB13
+  DNA-binding domain and Zuo 2017's Methyl-Spec-seq on HOXB13. 5EF6 is HOXB13 alone on methylated DNA
+  (3.0 Å); 5EGO is the HOXB13-MEIS1 heterodimer (2.54 Å), so MEIS1 is present in the crystal but in
+  neither experiment. 5EF6 also has a clean unmethylated counterpart (5EDN, same window), whereas
+  5EG0's window is offset by one (`docs/member3_controls.md`). Both templates give the same Part 2
+  result (sign matches Yin; strand order reversed against Zuo), so the choice does not change the
+  conclusion. 5EGO's better resolution is the one point in its favor.
+- **Config.** `structures.part2.primary` / `secondary` (unchanged).
 
 ## INHERITED
 
