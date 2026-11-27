@@ -1,4 +1,5 @@
 import numpy as np
+from Bio.PDB.Atom import Atom
 from Bio.PDB.StructureBuilder import StructureBuilder
 
 from hdprep.methylate import add_methyl, remove_methyl
@@ -60,6 +61,12 @@ def test_methyl_goes_on_requested_strand_only():
     assert np.allclose(target["C5A"].coord, place((4.3, 2.7, 0)), atol=1e-3)
     assert all(np.array_equal(target[n].coord, c) for n, c in before.items())  # ring untouched
     assert model["D"][("H_5CM", 5, " ")] is target  # re-keyed like Biopython reads 5CM from file
+    for h in ("H5A1", "H5A2", "H5A3"):  # protonated methyl, as in the Amber-prepared templates
+        target.add(Atom(h, target["C5A"].coord + 1.0, 0.0, 1.0, " ", f"{h:<4}", None, element="H"))
     remove_methyl(target)
-    assert model["D"][5] is target and target.get_resname() == "DC" and "C5A" not in target
+    assert model["D"][5] is target and target.get_resname() == "DC"
+    assert not {"C5A", "H5A1", "H5A2", "H5A3"} & {a.get_id() for a in target}
+    axis = place((4.3, 2.7, 0)) - place((3.5, 1.4, 0))
+    assert np.allclose(target["H5"].coord, place((3.5, 1.4, 0)) + 1.08 * axis / np.linalg.norm(axis), atol=1e-3)
+    assert "C5A" not in other and other.get_resname() == "DC"
 

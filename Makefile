@@ -1,15 +1,17 @@
 PY := .venv/bin/python
+# biopython 1.84 has no Python 3.13+ wheels; use 3.12 or 3.11
+PYTHON ?= $(shell command -v python3.12 || command -v python3.11 || echo python3)
 CONFIG ?= config/config.yaml
 
-.PHONY: setup x3dna amber gate fetch contacts prepare mutate methylate proflex score score-geometry relax score-relaxed baseline motif all test clean
+.PHONY: setup x3dna amber gate fetch contacts prepare mutate methylate qc proflex score score-geometry relax score-relaxed baseline motif all test clean
 
 setup:
-	python3 -m venv .venv
+	$(PYTHON) -m venv .venv
 	$(PY) -m pip install --quiet -e ".[test]"
 	$(PY) scripts/setup_env.py --config $(CONFIG)
 
-X3DNA_HOME := $(shell $(PY) -c "import yaml; print(yaml.safe_load(open('$(CONFIG)'))['x3dna']['home'])" 2>/dev/null)
-X3DNA_URL := $(shell $(PY) -c "import yaml; print(yaml.safe_load(open('$(CONFIG)'))['x3dna']['url'])" 2>/dev/null)
+X3DNA_HOME = $(shell $(PY) -c "import yaml; print(yaml.safe_load(open('$(CONFIG)'))['x3dna']['home'])" 2>/dev/null)
+X3DNA_URL = $(shell $(PY) -c "import yaml; print(yaml.safe_load(open('$(CONFIG)'))['x3dna']['url'])" 2>/dev/null)
 
 x3dna:
 	mkdir -p tools
@@ -26,7 +28,7 @@ fetch:
 contacts:
 	$(PY) scripts/contacts.py --config $(CONFIG)
 
-AMBER_HOME := $(shell $(PY) -c "import yaml; print(yaml.safe_load(open('$(CONFIG)'))['amber']['home'])" 2>/dev/null)
+AMBER_HOME = $(shell $(PY) -c "import yaml; print(yaml.safe_load(open('$(CONFIG)'))['amber']['home'])" 2>/dev/null)
 
 amber:
 	test -d $(AMBER_HOME) || conda create -y -p $(AMBER_HOME) -c conda-forge --override-channels ambertools python=3.11
@@ -39,7 +41,11 @@ prepare:
 	$(PY) scripts/prepare.py --config $(CONFIG)
 
 methylate:
-	@echo "make $@: not implemented yet" && exit 1
+	$(PY) scripts/methylate.py --config $(CONFIG)
+
+# Member 2 geometry QC -> results/member2/qc/
+qc:
+	$(PY) scripts/qc.py --config $(CONFIG)
 
 # Member 3: ProFlex 5.1 (FIRST), the paper's H-bond tool, pinned; needs a C/C++ compiler and gfortran
 PROFLEX_COMMIT := 5808636

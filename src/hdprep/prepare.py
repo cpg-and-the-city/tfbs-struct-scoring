@@ -32,6 +32,15 @@ def pdb_name(amber_name):
     return AMBER_TO_PDB.get(name, name)
 
 
+AMIDE_PAIRS = {"ASN": ("OD1", "ND2"), "GLN": ("OE1", "NE2")}
+
+
+def flip_amide(residue):
+    """Swap the amide O and N positions (crystal density cannot tell them apart); H atoms are added afterwards."""
+    o, n = (residue[a] for a in AMIDE_PAIRS[residue.get_resname()])
+    o.coord, n.coord = n.coord.copy(), o.coord.copy()
+
+
 def build_input(cfg, entry, templates):
     """Return (model with protein chain + 2 strands, window dict, idealization fit rows)."""
     pdb_id, chain_id, rng = entry["pdb_id"], entry["chain"], entry["residues"]
@@ -43,7 +52,12 @@ def build_input(cfg, entry, templates):
     protein = Chain(chain_id)
     for r in model[chain_id]:
         if is_aa(r, standard=True) and (rng is None or rng[0] <= r.id[1] <= rng[1]):
-            protein.add(r.copy())
+            r = r.copy()
+            if r.get_resname() == "HIS":
+                r.resname = cfg["hydrogens"]["histidine"]  # locked tautomer, not left to tleap's default
+            if f"{r.get_resname()}{r.id[1]}" in (cfg["hydrogens"]["flip_amides"] or {}).get(f"{pdb_id}_{chain_id}", []):
+                flip_amide(r)
+            protein.add(r)
     out.add(protein)
     for strand in (window["ref_strand"], window["comp_strand"]):
         c = Chain(strand)
@@ -113,14 +127,14 @@ def restore_ids(amber_pdb, reference, out_path):
         raise ValueError(f"Amber has {len(amb)} residues, input had {len(ref)}")
     model = Model(0)
     for (chain_id, r_ref), r_amb in zip(ref, amb):
-        if pdb_name(r_amb.get_resname()) != r_ref.get_resname():
+        if pdb_name(r_amb.get_resname()) != pdb_name(r_ref.get_resname()):
             raise ValueError(f"residue order mismatch: {r_amb.get_resname()} vs {chain_id}:{r_ref.id}")
         if chain_id not in model:
             model.add(Chain(chain_id))
         r = r_amb.copy()
         r.detach_parent()
         r.id = r_ref.id
-        r.resname = r_ref.get_resname()
+        r.resname = pdb_name(r_ref.get_resname())
         model[chain_id].add(r)
     write_pdb(model, out_path)
     return model

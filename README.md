@@ -54,6 +54,8 @@ figures, the status of each task and links to the detail pages.
 
 ### Structural files
 
+Drive: https://drive.google.com/drive/folders/17UpSRnOG-Bn4rRKZFUwOrreqbPme8PdE?usp=sharing
+
 _Part 1: H-bonding check: mutant zip is uploaded with 50 pdb files ._
 
 ### To run
@@ -73,15 +75,29 @@ conda info --base
 If this prints `/opt/anaconda3`, skip to Step 3. Otherwise open `config/config.yaml`, find `amber:` → `home:`,
 and change it to what was printed plus `/envs/amber` (e.g. `/Users/you/miniconda3/envs/amber`).
 
-**Step 3. Install the tools (only the first time)**
+**Step 3. Get Python 3.11 or 3.12 (only the first time)**
+
+BioPython 1.84 has no wheels for Python 3.13+, so `make setup` needs 3.11 or 3.12. Check with `python3 --version`.
+If yours is newer, make a small conda env just for the interpreter:
+```
+conda create -y -n tfbs python=3.12
+```
+and pass it to `make setup` in Step 4 as `PYTHON=$(conda info --base)/envs/tfbs/bin/python`.
+If `python3.12` or `python3.11` is already on your PATH, `make setup` finds it and you can skip this.
+
+**Step 4. Install the tools (only the first time)**
 ```
 make setup x3dna amber
 ```
-- `setup` makes a Python environment (`.venv/`)
+or, with the conda interpreter from Step 3:
+```
+make setup x3dna amber PYTHON=$(conda info --base)/envs/tfbs/bin/python
+```
+- `setup` makes a Python environment (`.venv/`) with the pinned packages, including pyjaspar for the JASPAR matrices
 - `x3dna` downloads 3DNA (standard base shapes)
 - `amber` installs AmberTools (minimization) and builds the 5mC parameters
 
-**Step 4. Run the pipeline**
+**Step 5. Run the pipeline**
 ```
 make fetch contacts prepare mutate
 ```
@@ -90,11 +106,11 @@ make fetch contacts prepare mutate
 - `prepare` adds hydrogens and minimizes → `data/prepared/`, `results/member2/prepare_qc.tsv`
 - `mutate` builds the mutant structures → `data/mutants/`, `results/member2/manifest.csv`
 
-**Step 5. Check it worked**
+**Step 6. Check it worked**
 ```
 make test
 ```
-The last line should say `5 passed`.
+The last line should say `40 passed`.
 
 **To redo the minimization** (`prepare` skips structures that are already done):
 ```

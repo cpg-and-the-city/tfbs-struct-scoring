@@ -29,6 +29,7 @@ def frame(rows):
 def test_good_rows_validate_and_count_25_builds_32_rows():
     df = manifest.validate(frame(part1_rows()))
     manifest.check_part1_counts(df, "1XYZ", "A")
+    assert df["unique_build"].sum() == 25
 
 
 def test_bad_row_rejected():
