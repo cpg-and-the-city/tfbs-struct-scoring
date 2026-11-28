@@ -1,5 +1,5 @@
 template	n_atoms	n_hydrogens	energy_initial	energy_final	energy_decreased	window_heavy_rmsd	window_max_shift	idealize_fit_rmsd_max	c5_c5a	heavy_rmsd	heavy_max_shift	n_heavy_added_by_leap	n_heavy_missing_after
-1B8I_B	1919	821	33502.0	-1352.9	True	0.263	0.853	0.052	[]	0.279	1.235	18	0
+1B8I_B	1919	821	33485.0	-1360.5	True	0.257	0.835	0.052	[]	0.274	1.208	18	0
 1IC8_A	2574	1091	11226.0	1885.6	True	0.271	0.879	0.049	[]	0.313	1.396	1	0
 5EF6_A	2241	985	-1863.5	-3934.8	True	0.195	0.981	0.05	[1.524, 1.521]	0.21	1.07	1	0
-5EGO_B	2279	1007	-440.95	-3925.6	True	0.2	0.947	0.048	[1.52, 1.516]	0.215	1.353	1	0
+5EGO_B	2279	1007	-428.08	-3926.2	True	0.202	0.957	0.048	[1.52, 1.515]	0.217	1.357	1	0

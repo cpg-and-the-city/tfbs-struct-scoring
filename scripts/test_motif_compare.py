@@ -25,7 +25,7 @@ print("self column scores", np.round(res["column_scores"], 4))
 print("ic(m)/2 expected  ", np.round(expected, 4))
 print("match             ", np.allclose(res["column_scores"], expected))
 print("strand            ", res["strand"], " offset", res["offset"])
-print("correct columns   ", mc.columns_correct(res["column_scores"]))
+print("correct columns   ", mc.columns_correct(res["column_scores"], len(trimmed)))
 
 # reverse complement should be found as the minus strand
 rc = mc.reverse_complement(trimmed)
@@ -37,8 +37,17 @@ rng = np.random.default_rng(0)
 bad = rng.dirichlet(np.ones(4), size=len(trimmed))
 res_bad = mc.align(trimmed, bad)
 print("shuffled score    ", round(res_bad["score"], 4),
-      " correct", mc.columns_correct(res_bad["column_scores"]))
+      " correct", mc.columns_correct(res_bad["column_scores"], len(trimmed)))
 
-# akl sanity
+# evaluate() is the entry point -- same numbers, right denominator, no manual steps
+print("\nevaluate on self    ", {k: (round(v, 4) if isinstance(v, float) else v)
+                                 for k, v in mc.evaluate(motif, trimmed).items()
+                                 if k != "column_scores"})
+print("evaluate on shuffled", {k: (round(v, 4) if isinstance(v, float) else v)
+                               for k, v in mc.evaluate(motif, bad).items()
+                               if k != "column_scores"})
+
+
+# akl check
 print("\nakl self          ", round(mc.akl(trimmed, trimmed), 6))
 print("akl vs shuffled   ", round(mc.akl(trimmed, bad), 4))

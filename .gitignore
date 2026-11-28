@@ -12,5 +12,5 @@ amber/5CM.mol2
 amber/build_5cm.leap
 # personal copy of the Member 2 spec
 SPEC.md
-# machine-specific config copy
-config/config.local.yaml
+# machine-specific config copies (config.local.yaml, config.controls.local.yaml, ...)
+config/*.local.yaml

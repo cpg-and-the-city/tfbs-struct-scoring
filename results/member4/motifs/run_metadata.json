@@ -1,0 +1,21 @@
+{
+  "baseline_scores": "results/member4/baseline/scores.csv",
+  "config_hash": "656dbdc2a7bc",
+  "coordinate_set": null,
+  "git_commit": "6db6b4b27ca4850fadef36e38f3d295e05db8d2e",
+  "hbond_scores": "results/member3/scores.csv",
+  "relaxed": false,
+  "settings": {
+    "alpha_base": 0.01,
+    "alpha_reading": "nucleotides",
+    "cap": 10.0,
+    "clash_policy": "as_built",
+    "normalize": "eq5_minmax",
+    "selection": "alpha",
+    "top_fraction": 0.01,
+    "weights": {
+      "baseline": 1.0,
+      "hbond": 1.0
+    }
+  }
+}

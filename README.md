@@ -23,7 +23,8 @@ All files are in `results/member2/`.
 - PFM: `position` × `base` in `manifest.csv`.
 
 **Member 5**
-- retry the Amber to see if we get same results
+- Design decisions and their sources: [docs/DECISIONS.md](docs/DECISIONS.md)
+- Independent rebuild from a clean clone to check the Amber outputs (in progress)
 
 ## Member 3: hydrogen-bond scores
 
@@ -75,28 +76,61 @@ conda info --base
 If this prints `/opt/anaconda3`, skip to Step 3. Otherwise open `config/config.yaml`, find `amber:` → `home:`,
 and change it to what was printed plus `/envs/amber` (e.g. `/Users/you/miniconda3/envs/amber`).
 
-**Step 3. Install the tools (only the first time)**
+**Step 3. Get Python 3.11 or 3.12 (only the first time)**
+
+BioPython 1.84 has no wheels for Python 3.13+, so `make setup` needs 3.11 or 3.12. Check with `python3 --version`.
+If yours is newer, make a small conda env just for the interpreter:
 ```
-make setup x3dna amber
+conda create -y -n tfbs python=3.12
 ```
-- `setup` makes a Python environment (`.venv/`)
+and pass it to `make setup` in Step 4 as `PYTHON=$(conda info --base)/envs/tfbs/bin/python`.
+If `python3.12` or `python3.11` is already on your PATH, `make setup` finds it and you can skip this.
+
+**Step 4. Install the tools (only the first time)**
+```
+make setup x3dna amber proflex
+```
+or, with the conda interpreter from Step 3:
+```
+make setup x3dna amber proflex PYTHON=$(conda info --base)/envs/tfbs/bin/python
+```
+- `setup` makes a Python environment (`.venv/`) with the pinned packages, including pyjaspar for the JASPAR matrices
 - `x3dna` downloads 3DNA (standard base shapes)
 - `amber` installs AmberTools (minimization) and builds the 5mC parameters
+- `proflex` builds ProFlex 5.1 (FIRST), the hydrogen-bond scorer; needs a C/C++ compiler and gfortran
 
-**Step 4. Run the pipeline**
+**Step 5. Run the pipeline**
 ```
-make fetch contacts prepare mutate
+make all
 ```
+runs these stages in order (each can also be run on its own):
 - `fetch` downloads the PDB files → `data/raw/`
 - `contacts` finds the 8 bp windows → `results/member2/windows/`
 - `prepare` adds hydrogens and minimizes → `data/prepared/`, `results/member2/prepare_qc.tsv`
 - `mutate` builds the mutant structures → `data/mutants/`, `results/member2/manifest.csv`
+- `methylate` builds the eight Part 2 methylation states → `data/mutants/`, manifest rows
+- `qc` checks clashes, hydrogens and key contacts → `results/member2/qc/`
+- `score` hydrogen-bond and methyl-contact scores (ProFlex) → `results/member3/`
+- `baseline` stand-in contact score → `results/member4/baseline/`
+- `motif` per-position matrices and predicted motifs → `results/member4/motifs/`
+- `part2` Part 2 result: methylated vs unmethylated, methyl term vs Yin 2017's measured direction, with the contributing methyl contacts → `results/part2/`
 
-**Step 5. Check it worked**
+Settings for every stage are in `config/config.yaml`; the reasons for the design choices are in
+[docs/DECISIONS.md](docs/DECISIONS.md).
+
+**Step 6. Compare with JASPAR (once, after the design lock)**
+```
+make compare
+```
+scores the predicted motifs against JASPAR on the fixed register → `results/compare/`. It refuses to
+run until the tag `design-lock-v1` is in the current history, so the settings it uses are committed
+before anyone sees the comparison.
+
+**Check it worked**
 ```
 make test
 ```
-The last line should say `5 passed`.
+The last line should say `82 passed`.
 
 **To redo the minimization** (`prepare` skips structures that are already done):
 ```

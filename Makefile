@@ -3,7 +3,7 @@ PY := .venv/bin/python
 PYTHON ?= $(shell command -v python3.12 || command -v python3.11 || echo python3)
 CONFIG ?= config/config.yaml
 
-.PHONY: setup x3dna amber gate fetch contacts prepare mutate methylate decoys qc proflex score score-geometry relax score-relaxed all test clean
+.PHONY: setup x3dna amber gate fetch contacts prepare mutate methylate decoys qc proflex score score-geometry relax score-relaxed baseline motif part2 compare all test clean
 
 setup:
 	$(PYTHON) -m venv .venv
@@ -52,11 +52,12 @@ qc:
 	$(PY) scripts/qc.py --config $(CONFIG)
 
 # Member 3: ProFlex 5.1 (FIRST), the paper's H-bond tool, pinned; needs a C/C++ compiler and gfortran
+# CPP pins C++98: ProFlex compares ifstreams to NULL, which compilers defaulting to C++11+ (e.g. Apple clang) reject
 PROFLEX_COMMIT := 5808636
 proflex:
 	test -d tools/ProFlex || git clone https://github.com/psa-lab/ProFlex.git tools/ProFlex
 	git -C tools/ProFlex checkout -q $(PROFLEX_COMMIT)
-	-cd tools/ProFlex/proflex && PROFLEX_HOME=$$PWD/prog F77=gfortran $(MAKE) > ../build.log 2>&1
+	-cd tools/ProFlex/proflex && PROFLEX_HOME=$$PWD/prog F77=gfortran $(MAKE) CPP="g++ -std=gnu++98" > ../build.log 2>&1
 	test -x tools/ProFlex/proflex/prog/first/bin/proflex  # only the optional PostScript utility fails on new compilers
 
 score:
@@ -74,7 +75,26 @@ score-relaxed:
 	$(PY) scripts/score_proflex.py --config $(CONFIG) --relaxed
 	$(PY) scripts/score.py --config $(CONFIG) --relaxed
 
-all: fetch contacts prepare mutate methylate score
+# Member 4: stand-in baseline (task 4.2) and motif construction (task 4.3)
+baseline:
+	$(PY) scripts/baseline.py --config $(CONFIG) $(SET)
+
+motif:
+	$(PY) scripts/motif.py --config $(CONFIG) $(SET)
+
+# Part 2 result: methylated vs unmethylated, frozen methyl term vs Yin 2017's measured direction,
+# with the contributing methyl contacts -> results/part2/
+part2:
+	$(PY) scripts/part2_table.py --config $(CONFIG)
+
+# Predicted motifs vs JASPAR (docs/DECISIONS.md D4, D5, C1, C2) -> results/compare/
+# Deliberately not part of `all`: it refuses to run until tag design-lock-v1 is in HEAD's history.
+compare:
+	$(PY) scripts/compare.py --config $(CONFIG)
+
+# Raw PDB files to predicted motifs, in order (run serially, not with -j).
+# Needs `make setup x3dna amber proflex` once first. Stops before `compare` (lock-before-look).
+all: fetch contacts prepare mutate methylate decoys qc score baseline motif part2
 
 test:
 	$(PY) -m pytest -q

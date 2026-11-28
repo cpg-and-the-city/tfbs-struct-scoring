@@ -1,0 +1,5 @@
+pdb_id,chain,model,window_seq,informative_positions,alpha,n_scored,n_dropped,n_requested,n_kept,ties_at_cutoff,energy_cutoff,top_fraction,best_energy,consensus
+1B8I,B,baseline,GTGATTTA,"1,2,3,4,5,6",7,65536,0,94,96,2,0.013567770852797516,0.0014285714285714286,0.0,NAGGTANN
+1B8I,B,baseline_hbond,GTGATTTA,"1,2,3,4,5,6",7,65536,0,94,96,2,0.0578071596674432,0.0014285714285714286,0.036791749943824836,NTGANANN
+1IC8,A,baseline,CTTGGTTA,"2,3,4,5,6,7",5,65536,0,131,144,13,0.004515681765661917,0.002,0.0,NTNGTTAN
+1IC8,A,baseline_hbond,CTTGGTTA,"2,3,4,5,6,7",5,65536,0,131,144,13,0.009542787221226768,0.002,0.0,NNNGTTAN

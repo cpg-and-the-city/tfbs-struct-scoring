@@ -9,12 +9,10 @@ import numpy as np
 BASES = "ACGT"
 
 
-# ---------- loading ----------
+# LOADING JASPAR
 
 def as_pwm(matrix):
-    # coerce to (width, 4) frequencies and catch the commonest mistake:
-    # a jaspar file read without transposing is (4, width), which would still
-    # align and still produce scores, just meaningless ones
+    # coerce to (width, 4) frequencies 
     arr = np.asarray(matrix, dtype=float)
     if arr.ndim != 2:
         raise ValueError(f"expected a 2d matrix, got shape {arr.shape}")
@@ -33,10 +31,9 @@ def as_pwm(matrix):
 
 def read_jaspar(path):
     # read a .jaspar or .pfm file and return {matrix_id: (name, pwm)}
-    # jaspar stores counts as 4 rows (A, C, G, T) by width columns, so each
-    # matrix is transposed to (width, 4) and normalised to frequencies
-    # handles both the bracketed form   A [ 4 1 0 ... ]
-    # and the plain pfm form            4 1 0 ...
+    # jaspar stores counts as 4 rows (A, C, G, T) by width columns
+    # each matrix is transposed to (width, 4) and normalised to frequencies
+    # function handles pfm and JASPAR files
     matrices = {}
     mid, name, rows = None, None, []
 
@@ -125,7 +122,8 @@ def consensus(pwm):
     return "".join(BASES[i] for i in arr.argmax(axis=1))
 
 
-# ---------- information content ----------
+# INFORMATION CONTENT
+# Source: https://pmc.ncbi.nlm.nih.gov/articles/PMC3874201/#sec2
 
 def ic(column):
     # ic(m) = 2 + sum_b m_b * log2(m_b)
@@ -137,7 +135,7 @@ def ic(column):
 
 
 def ic_profile(pwm):
-    # ic of every column, shape (width,)
+    # information content per column in matrix: shape (width,)
     return np.array([ic(col) for col in np.asarray(pwm, dtype=float)])
 
 
@@ -154,15 +152,12 @@ def trim_low_ic(pwm, threshold=0.5):
     return arr[start:stop], start
 
 
-# ---------- column score ----------
-
+# COLUMN SCORE
+# source: https://pmc.ncbi.nlm.nih.gov/articles/PMC3874201/#sec2 (equation 6)
 def pcc_ic(m, n):
-    # one column score from equation 6
-    # pearson correlation between the two columns' four frequencies,
-    # scaled by ic(m) / 2 so an uninformative experimental column counts for little
-    #
-    # m is the EXPERIMENTAL column and n the PREDICTED one
-    # the order matters: only m's information content enters the weight
+    # pearson correlation between the two columns' four frequencies, scaled by ic(m) / 2 
+    # s.t. uninformative experimental columns count less
+    # m is the EXPERIMENTAL column and n the PREDICTED one (preserve order in function calls because only m IC is used for weights)
     m = np.asarray(m, dtype=float)
     n = np.asarray(n, dtype=float)
 
@@ -171,24 +166,20 @@ def pcc_ic(m, n):
 
     denom = np.sqrt(np.sum(dm ** 2) * np.sum(dn ** 2))
     if denom == 0:
-        # a perfectly flat column has no variation to correlate
         return 0.0
 
     return float(np.sum(dm * dn) / denom * ic(m) / 2.0)
 
 
-# ---------- alignment ----------
+# ALIGNMENT 
 
 def reverse_complement(pwm):
-    # reversing the column order and the base order together gives the
-    # reverse complement, since A,C,G,T read backwards is T,G,C,A
+    # reversing the column order and the base order together gives the reverse complement
     return np.asarray(pwm, dtype=float)[::-1, ::-1]
 
 
 def best_local_run(scores):
-    # best-scoring contiguous stretch (kadane)
-    # the paper allows a local alignment but forbids gaps, so the answer is
-    # always one unbroken run of columns, never a scattered subset
+    # best-scoring contiguous stretch (kadane): paper allows a local alignment but not gaps
     best = cur = float(scores[0])
     best_start = best_end = cur_start = 0
     for i in range(1, len(scores)):
@@ -203,17 +194,17 @@ def best_local_run(scores):
 
 
 def align(experimental, predicted, min_overlap=4):
-    # slide the predicted pwm across the experimental one at every offset,
-    # score each overlapping column pair, keep the best contiguous run
-    # the experimental matrix is also tried as its reverse complement
+    # slide the predicted pwm across the experimental matrix
+    # score each overlapping column pair
+    # keep the best contiguous run
+    # try the experimental matrix's reverse compliment as well
     exp = np.asarray(experimental, dtype=float)
     pred = np.asarray(predicted, dtype=float)
 
     if len(exp) == 0 or len(pred) == 0:
         raise ValueError("cannot align an empty pwm -- check trim_low_ic output")
 
-    # never demand more overlap than the shorter matrix can supply,
-    # otherwise a short trimmed motif would silently produce no alignment
+    # the overlap cannot extend past the length of the shortest matrix (either pred or exp) 
     min_overlap = min(min_overlap, len(exp), len(pred))
 
     best = None
@@ -258,8 +249,6 @@ def columns_correct(column_scores, total_columns, threshold=0.25):
 def evaluate(experimental, predicted, ic_threshold=0.5,
              pcc_threshold=0.25, min_overlap=4):
     # trim, align and score in one call
-    # this is the entry point to use: it fixes the denominator to the trimmed
-    # experimental width, so the fraction cannot be inflated by a short alignment
     exp_trimmed, _ = trim_low_ic(experimental, ic_threshold)
     width = len(exp_trimmed)
     if width == 0:
@@ -267,11 +256,9 @@ def evaluate(experimental, predicted, ic_threshold=0.5,
 
     best = align(exp_trimmed, predicted, min_overlap)
     n_correct, total = columns_correct(best["column_scores"], width, pcc_threshold)
-
+    # mean scores ensures that motifs of different widths are comparable
     return {
         "score": best["score"],
-        # mean score per experimental column, so motifs of different widths
-        # stay comparable -- the raw sum grows with alignment length
         "mean_score": best["score"] / width,
         "correct": n_correct,
         "total": total,
@@ -283,7 +270,7 @@ def evaluate(experimental, predicted, ic_threshold=0.5,
     }
 
 
-# ---------- akl divergence ----------
+# AKL DIVERGENCE https://pmc.ncbi.nlm.nih.gov/articles/PMC2808352/
 
 def akl(p, q, pseudocount=1e-9):
     # symmetric kl divergence, averaged over columns
@@ -298,3 +285,76 @@ def akl(p, q, pseudocount=1e-9):
     kl_qp = np.sum(q * np.log(q / p), axis=1)
 
     return float(np.mean((kl_pq + kl_qp) / 2.0))
+
+
+# FIXED-REGISTER COMPARISON (docs/DECISIONS.md D4, C1, C2)
+#
+# the primary comparison does not search for an alignment: the position map says which jaspar
+# column each window position corresponds to, and only those columns are scored. pseudocounts are
+# added to COUNTS (both matrices) before converting to frequencies, and the same pseudocounted
+# frequencies feed the ic weight, the pcc and the kl, so every metric sees one matrix.
+
+def counts_to_freqs(counts, pseudocount=0.25):
+    # (width, 4) counts -> (width, 4) frequencies after adding `pseudocount` to every cell
+    arr = np.asarray(counts, dtype=float) + float(pseudocount)
+    if arr.ndim != 2 or arr.shape[1] != 4:
+        raise ValueError(f"expected (width, 4) counts, got shape {arr.shape}")
+    totals = arr.sum(axis=1, keepdims=True)
+    if np.any(totals <= 0):
+        raise ValueError("a column has no counts and no pseudocount")
+    return arr / totals
+
+
+def kl_column(p, q):
+    # kl(p || q) in nats for one column; both must be strictly positive (pseudocounted)
+    p = np.asarray(p, dtype=float)
+    q = np.asarray(q, dtype=float)
+    if np.any(p <= 0) or np.any(q <= 0):
+        raise ValueError("kl needs strictly positive frequencies -- add a pseudocount first")
+    return float(np.sum(p * np.log(p / q)))
+
+
+def symmetric_kl_column(p, q):
+    # 0.5 * [kl(p||q) + kl(q||p)], the per-column form averaged by akl()
+    return 0.5 * (kl_column(p, q) + kl_column(q, p))
+
+
+def complement_column(column):
+    # the same column read on the other strand: a<->t, c<->g, i.e. reverse the acgt order
+    return np.asarray(column, dtype=float)[::-1]
+
+
+def compare_fixed(experimental_counts, predicted_counts, pairs, pseudocount=0.25, pcc_threshold=0.25):
+    # score predicted window columns against the jaspar columns the register assigns them
+    #   pairs: iterable of dicts with window_pos (1-based, predicted), jaspar_col (1-based,
+    #          experimental) and strand ("ref" or "comp": which strand the motif reads on)
+    # returns (rows, summary). rows hold one dict per pair with the jaspar column's ic, the
+    # ic-weighted pcc, whether it counts as correct, symmetric kl and kl(jaspar || predicted)
+    exp = counts_to_freqs(experimental_counts, pseudocount)
+    pred = counts_to_freqs(predicted_counts, pseudocount)
+    rows = []
+    for pair in pairs:
+        e = exp[int(pair["jaspar_col"]) - 1]
+        p = pred[int(pair["window_pos"]) - 1]
+        if pair.get("strand", "ref") == "comp":
+            p = complement_column(p)
+        elif pair.get("strand", "ref") != "ref":
+            raise ValueError(f"strand must be 'ref' or 'comp', got {pair['strand']!r}")
+        score = pcc_ic(e, p)
+        rows.append({**pair,
+                     "ic_jaspar": ic(e),
+                     "pcc_ic": score,
+                     "correct": bool(score >= pcc_threshold),
+                     "kl_symmetric": symmetric_kl_column(e, p),
+                     "kl_jaspar_vs_predicted": kl_column(e, p)})
+    if not rows:
+        raise ValueError("no columns to compare -- check the register")
+    summary = {
+        "n_columns": len(rows),
+        "n_correct": sum(r["correct"] for r in rows),
+        "fraction_correct": sum(r["correct"] for r in rows) / len(rows),
+        "mean_pcc_ic": float(np.mean([r["pcc_ic"] for r in rows])),
+        "akl_symmetric": float(np.mean([r["kl_symmetric"] for r in rows])),
+        "akl_jaspar_vs_predicted": float(np.mean([r["kl_jaspar_vs_predicted"] for r in rows])),
+    }
+    return rows, summary
