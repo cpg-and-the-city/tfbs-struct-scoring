@@ -5,6 +5,23 @@ how each open design question (D1-D14 in `docs/ROADMAP.md`, plus conflicts found
 settled. Every value the pipeline reads for these decisions lives in `config/config.yaml`; the
 "Config" line under each entry names the key.
 
+**Governing plan.** The team's three locked assumptions are the reference every entry below must
+agree with (checked 2026-11-27). Where an older planning document disagrees, these win; the Nov 15
+spec and the Excel plan's Overview sheet are superseded on the points noted in the entries.
+
+1. *Structures and comparison.* One native duplex plus three alternative Watson-Crick pairs at each
+   of eight positions: 25 unique structures per protein. Map chain, base pairs, strand orientation
+   and JASPAR alignment once. Score the same coordinates with the baseline and with baseline plus
+   H-bond. Fix the term weight and the score-to-motif rule before looking at JASPAR.
+2. *Metrics.* Primary: average KL to JASPAR over the same aligned columns for both scores (lower is
+   closer), reported as the change per protein. Secondary: IC-weighted PCC ≥ 0.25 on the four core
+   positions. Show per-protein results and which positions improved.
+3. *Part 2.* One matched comparison: human 5EF6 against Yin et al.'s calorimetry (about
+   −0.81 kcal/mol, methylated binds more strongly). Verify the assayed duplex and strand methylation
+   against the template, compare methylated and unmethylated models of the same sequence, use the
+   measured direction as the check, and show which methyl-group contacts contribute. The mouse
+   Methyl-Spec-seq panel can wait.
+
 **Lock-before-look.** Nothing below was chosen by looking at a predicted-vs-JASPAR comparison: no
 such comparison has been run. The JASPAR comparison (`make compare`) runs once, after the remaining
 PENDING items are ratified and the tag `design-lock-v1` points at the commit that contains them.
@@ -40,20 +57,22 @@ Main sources:
 | D2 | Term weights and normalization | Weights 1:1; each term min-max normalized by Farrel Eq. 5 over all 65,536 sequences | DECIDED (M5) |
 | D3 | Which sequences build the motif | Top α = 0.01 / (contacted nucleotides) of the normalized total; ties at the cutoff kept | DECIDED (M5) |
 | D8 | Clash handling for fixed-pose substitutions | As built (no cap, no exclusion) for the primary result; cap and exclude as sensitivity | DECIDED (M5) |
-| D4 | KL convention and pseudocount | Symmetric averaged KL (primary) + KL(JASPAR ‖ predicted) (secondary); 0.25 pseudocount per base on counts, both matrices; natural log | DECIDED (M5) |
+| D4 | KL convention and pseudocount | Symmetric KL averaged over the aligned columns, change per protein (primary); KL(JASPAR ‖ predicted) reported too; 0.25 pseudocount per base on counts, both matrices; natural log | DECIDED (M5) |
 | D5 | JASPAR release and matrices | JASPAR2014 MA0222.1 (1B8I:B), MA0046.1 (1IC8:A); JASPAR2016 MA0901.1 (HOXB13) | DECIDED (M5) |
-| C1 | Fixed register vs free alignment | Position map's fixed register is primary; `align()` reported as a check only | DECIDED (M5) |
+| C1 | Fixed register vs free alignment; which columns | Position map's fixed register; primary KL over all aligned columns, contacted columns as a supporting scope; `align()` as a check only | DECIDED (M5) |
 | C2 | Two IC implementations | One IC function (`motif_compare.ic`) on pseudocounted frequencies; no end-trimming for the primary metrics | DECIDED (M5) |
 | D7 | Amide flips | Ratify 1B8I_B Asn254 and 5EGO_B Asn266 flips | DECIDED (M5) |
-| D13 | Part 2 experimental target | Yin 2017 ITC ΔΔG −0.81 kcal/mol for full vs unmethylated (sign); Zuo 2017 strand-resolved effects (kT) for hemiTop vs hemiBot | DECIDED (M5) |
-| D11 | Part 2 scale | Methyl term in its own units; compare sign and strand ranking only; decoys as null | DECIDED (M5) |
+| D13 | Part 2 experimental target | Yin 2017 ITC ΔΔG −0.81 kcal/mol, full vs unmethylated, as the only Part 2 check; Zuo 2017 Methyl-Spec-seq deferred | DECIDED (M5) |
+| D11 | Part 2 scale | Methyl term in its own units; compare the direction (sign) only; decoys as null | DECIDED (M5) |
+| P1 | Part 2 template | 5EF6 (HOXB13 alone) primary; 5EGO (HOXB13-MEIS1) secondary | DECIDED (M5) |
 | D9 | H-bond implementation | ProFlex 5.1 (FIRST), Farrel Eq. 2 parameters | INHERITED |
 | D10 | Methyl-contact term | Frozen 2026-11-27 before the Methyl-Spec-seq comparison | INHERITED |
 | - | Structure preparation | Amber minimize once (100 SD + 100 CG), 3.9 Å contacts, 8-bp window, single-substitution builds | INHERITED |
 | D1 | Baseline stand-in | Accept the untrained contact score, labeled as a stand-in | PENDING (team) |
-| D6 | Core columns | Proposal: rule fixed before the comparison (see entry) | PENDING (team) |
-| P2 | How Part 2 is reported | Proposal: frozen term's result is primary | PENDING (team) |
+| D6 | Core columns | Must be chosen (the secondary metric needs them); proposal in the entry | PENDING (team) |
+| P2 | How Part 2 is reported | Proposal: frozen term's sign vs Yin, with the contributing methyl contacts | PENDING (team) |
 | D12 | Part 2 decoy CpGs | Required (roadmap R2); needs builds from Member 2 | PENDING (team) |
+| A3 | Yin's assayed duplex vs the 5EF6 template | Verify sequence and that both strands were methylated (assumption 3; Excel task 1.6) | PENDING (Member 1) |
 
 ## Corrections to earlier recommendations
 
@@ -123,10 +142,13 @@ directly; the entries below supersede them.
 - **Issue.** Symmetric KL was coded with a 1e-9 pseudocount; Neha's motifs use pseudocount 0 (7 of
   32 cells are zero in the 1B8I `baseline_hbond` motif); the position map uses 0.25. With a zero cell
   and a 1e-9 pseudocount the log term is about -20.7, so a single excluded base dominates the average.
-- **Decision.** Primary: symmetric KL per column, `0.5 * [KL(p‖q) + KL(q‖p)]`, averaged over the
-  compared columns, natural log. Secondary: directional KL(JASPAR ‖ predicted). Before converting to
-  frequencies, add 0.25 to every count in both the JASPAR and the predicted matrix. Per-position KL
-  at the H-bond-contacted position is reported alongside the average (roadmap R4).
+- **Decision.** Primary (assumption 2): symmetric KL per column, `0.5 * [KL(p‖q) + KL(q‖p)]`,
+  averaged over the aligned columns (C1), natural log, for both scores; the result is the change
+  from `baseline` to `baseline_hbond` per protein (`results/compare/deltas.csv`). Directional
+  KL(JASPAR ‖ predicted) is reported alongside. Before converting to frequencies, add 0.25 to every
+  count in both the JASPAR and the predicted matrix. Per-position KL, and whether each position
+  improved, is reported in `position_deltas.csv` ("which positions improved"); this supports the
+  average, it is not a second primary metric.
 - **Rationale.** Farrel cites Wu et al. 2001 and Xu & Su 2010 for AKL (p. i309); Xu & Su's KL distance
   is the sum of the two directional divergences, i.e. symmetric, with a pseudo-number added to avoid
   zeros. Farrel does not give a pseudocount; 0.25 per base on counts is the usual uniform-prior
@@ -141,8 +163,18 @@ directly; the entries below supersede them.
 - **Decision.** Part 1: JASPAR2014 MA0222.1 (Exd, for 1B8I:B) and MA0046.1 (HNF1A, for 1IC8:A).
   Part 2: JASPAR2016 MA0901.1 (HOXB13), the earliest release that contains HOXB13.
 - **Rationale.** Farrel compared against JASPAR as published in Mathelier et al. 2014 (p. i309), i.e.
-  JASPAR 2014. Using the same release keeps the reference fixed. MA0222.1 is the Drosophila Pbx
-  homolog (Exd) for a human Pbx1 chain; that cross-species match goes in Limitations.
+  JASPAR 2014. Using the same release keeps the reference fixed. MA0222.1 matches its chain exactly:
+  1B8I is the Ubx/Exd/DNA ternary complex, and the scored chain B is *Drosophila* Extradenticle
+  (UniProt P40427, auth residues 205-262, carrying Arg258), so Exd matrix to Exd chain, same species.
+  MA0046.1 (HNF1A) matches 1IC8 chain A (human HNF-1alpha, UniProt P20823) the same way.
+- **Correction (2026-11-27).** An earlier version of this entry called MA0222.1 a cross-species match
+  "for a human Pbx1 chain" and sent it to Limitations. That was wrong, checked against the deposited
+  1B8I entities; there is no cross-species issue in Part 1. (Part 2's deferred Zuo panel is a real
+  cross-species case, D13.) This also answers the roadmap's open question R7 on protein identity.
+- **Note for Methods.** Both Part 1 models score one protein chain plus the duplex, so 1B8I's
+  Ultrabithorax chain A is dropped from the scored structure although it is in the crystal and
+  contacts the DNA; Farrel's pipeline is likewise one TF chain with a duplex (p. i308). 5EGO drops
+  MEIS1 the same way (P1).
 - **Config.** `compare.matrices`.
 
 ### C1. Fixed register vs free alignment (conflict between Member 1 modules)
@@ -150,12 +182,18 @@ directly; the entries below supersede them.
 - **Issue.** `motif_compare.evaluate()` calls `align()`, which picks the best-scoring offset and
   strand; `build_position_map.py` declares a fixed register per protein. Using `evaluate()` as is
   would ignore the position map and choose the alignment after seeing the score.
-- **Decision.** The primary comparison uses the position map's fixed register
-  (`results/member1/position_map.csv`, columns where `comparable` is true). `align()` runs as a
-  reported check: whether the free alignment agrees with the declared register.
-- **Rationale.** Farrel scores "corresponding columns" representing "aligned base positions" (p. i309).
-  Declaring that correspondence before the comparison removes a free choice made after looking,
-  which is the point of lock-before-look. The register itself still needs team ratification (D6).
+- **Decision.** The comparison uses the position map's fixed register
+  (`results/member1/position_map.csv`) in three scopes: `aligned`, every window position with a
+  JASPAR column (6 for 1B8I, 5 for 1IC8), which carries the **primary** KL; `contacted`, the aligned
+  positions the protein contacts (5 and 3), as a supporting view; and `core` (D6), which carries the
+  secondary PCC check. `align()` runs as a reported check: whether the free alignment agrees with
+  the declared register.
+- **Rationale.** Farrel scores "corresponding columns" representing "aligned base positions" (p. i309),
+  and assumption 2 says "the same aligned columns for both scores". Declaring that correspondence
+  before the comparison removes a free choice made after looking, which is the point of
+  lock-before-look. The register itself still needs team ratification (D6).
+- **Correction (2026-11-27).** The first version scored only the contacted columns; checked against
+  assumption 2, the primary average now covers all aligned columns.
 - **Config.** `compare.register: position_map`, `compare.alignment_check: true`.
 
 ### C2. Information content (conflict between Member 1 modules)
@@ -164,8 +202,8 @@ directly; the entries below supersede them.
   pseudocount. `trim_low_ic` (threshold 0.5) drops low-IC end columns, which could remove an edge
   column such as Lys273's contacted position (MA0046.1 column 1).
 - **Decision.** One IC function, `motif_compare.ic`, applied to frequencies after the D4 pseudocount.
-  No end-trimming for the primary metrics: compare exactly the columns the position map marks
-  comparable. The 0.5-bit trim is kept only as a sensitivity row.
+  No end-trimming for the primary metrics: compare exactly the aligned columns the position map
+  assigns (C1). The 0.5-bit trim is kept only as a sensitivity row.
 - **Rationale.** IC is the weight in the IC-weighted PCC (Persikov & Singh 2014, cited by Farrel,
   p. i309), so it must be computed one way everywhere. Trimming after fixing the register would let
   the contacted column, the one the project's hypothesis is about, fall out silently.
@@ -186,15 +224,18 @@ directly; the entries below supersede them.
 ### D13. Part 2 experimental target
 
 - **Issue.** Planning documents cite "Yin et al., −0.81 kcal/mol". No repository evidence verified it.
-- **Decision.** Two experimental targets, one per comparison:
+- **Decision.** One experimental target (assumption 3):
   1. **Full methylation vs unmethylated (sign): Yin 2017.** ITC on the human HOXB13 DNA-binding
      domain at 20 °C gives ΔG = −10,015 cal/mol unmethylated and −10,824 cal/mol methylated, so
      **ΔΔG = −0.81 kcal/mol**: methylation strengthens binding. This is the planning documents'
-     number, now verified.
-  2. **Strand ranking (hemiTop vs hemiBot): Zuo 2017.** Methyl-Spec-seq on mouse HOXB13, TCG motif:
+     number, now verified. It is the only Part 2 check.
+  2. **Deferred: strand ranking from Zuo 2017.** Methyl-Spec-seq on mouse HOXB13, TCG motif:
      methylating the CpG cytosine on the CTCGTAAA strand ("top") changes binding energy by about
      −0.8 kT (≈ −0.47 kcal/mol at 25 °C); the opposite strand ("bottom") by about +0.1 kT (within
-     noise); both strands together only slightly more than top alone.
+     noise). Assumption 3 says the mouse panel "can wait", and the scoping document requires any
+     later use to be labeled cross-species. The values stay in config under `deferred_strands` and
+     are not used by `make part2`. The Excel plan's Overview, which makes Methyl-Spec-seq the Part 2
+     comparison, is superseded on this point.
 - **Rationale.** Yin et al. 2017 (*Science* 356:eaaj2239,
   [doi:10.1126/science.aaj2239](https://doi.org/10.1126/science.aaj2239)) report the ITC values in
   the HOXB13 structure section (fig. S17); Yin compares only fully methylated with unmethylated
@@ -206,18 +247,37 @@ directly; the entries below supersede them.
   methyls contribute.
 - **Correction.** An earlier version of this entry attributed "−0.81" to Zuo; reading Yin's full
   text (2026-11-27) showed it is Yin's ITC ΔΔG.
-- **Config.** `methylation.reference`.
+- **Config.** `methylation.reference.full_vs_unmeth` (used), `methylation.reference.deferred_strands`
+  (not used).
 
 ### D11. Part 2 scale
 
 - **Issue.** The roadmap's "shared scale" for a single structure pair was undefined.
-- **Decision.** Report the methyl term in its own (unitless) units. Compare to the experiment only by
-  sign (methylated vs unmethylated) and by strand ranking (top vs bottom hemimethylation). The decoy
-  CpGs (D12) give the null distribution for how much the term moves for a methyl that should not matter.
+- **Decision.** Report the methyl term in its own (unitless) units and compare to the experiment
+  only by direction: the sign of ΔS = S(full) − S(unmeth) against the sign of Yin's ΔΔG. Report the
+  same ΔS for the stand-in baseline and the H-bond term (both 0 by construction: the baseline
+  excludes the methyl carbon and the pose is fixed) and list each 5mC's contacts
+  (`results/part2/part2_contacts.csv`), per assumption 3's "show which methyl-group contacts
+  contribute". The decoy CpGs (D12) give the null for how much the term moves for a methyl that
+  should not matter.
 - **Rationale.** The methyl term counts weighted contacts; it is not an energy, so any numeric
-  comparison to kT would need a calibration we do not have. Sign and ranking are the comparisons the
-  data can support.
-- **Config.** `methylation.reference.compare: sign_and_rank`.
+  comparison to kcal/mol would need a calibration we do not have. Direction is the comparison the
+  data support.
+- **Config.** `methylation.reference.compare: sign`.
+
+### P1. Part 2 template (5EF6 primary, 5EGO secondary)
+
+- **Issue.** Asked on 2026-11-27 whether 5EF6, named in the planning documents (project spec, Nov 15;
+  scoping document, Nov 18), should give way to 5EGO.
+- **Decision.** Keep 5EF6_A as the primary Part 2 template and 5EGO_B as the secondary robustness check.
+- **Rationale.** Both experimental targets were measured on HOXB13 alone: Yin 2017's ITC on the HOXB13
+  DNA-binding domain and Zuo 2017's Methyl-Spec-seq on HOXB13. 5EF6 is HOXB13 alone on methylated DNA
+  (3.0 Å); 5EGO is the HOXB13-MEIS1 heterodimer (2.54 Å), so MEIS1 is present in the crystal but in
+  neither experiment. 5EF6 also has a clean unmethylated counterpart (5EDN, same window), whereas
+  5EG0's window is offset by one (`docs/member3_controls.md`). Both templates give the same Part 2
+  result (sign matches Yin; strand order reversed against Zuo), so the choice does not change the
+  conclusion. 5EGO's better resolution is the one point in its favor.
+- **Config.** `structures.part2.primary` / `secondary` (unchanged).
 
 ## INHERITED
 
@@ -242,23 +302,51 @@ directly; the entries below supersede them.
 
 ### D6. Core columns
 
-- **Issue.** Farrel reports "44 columns" of core positions over 11 homeodomain chains (p. i311), i.e.
-  four per chain, but does not list them.
+- **Issue.** Assumption 2 makes IC-weighted PCC ≥ 0.25 "on the four core positions" the secondary
+  metric, so a core set must be chosen; it cannot be left out. Farrel reports "44 columns" of core
+  positions over 11 homeodomain chains (p. i311), i.e. four per chain, but does not list them.
 - **Proposal.** Fix a rule before any comparison: the four JASPAR columns inside the mapped window with
   the highest IC, plus any contacted column outside that set reported separately. This uses only the
-  JASPAR matrix, not the predictions.
+  JASPAR matrix, not the predictions. Variant to consider: the same rule, but always including the
+  column of the H-bond-contacted G:C (see below).
+- **What the proposal selects** (computed 2026-11-27 from JASPAR and the position map only; no
+  prediction involved): 1B8I:B → JASPAR columns 3-6 (window positions 1-4, all contacted).
+  1IC8:A → JASPAR columns 2-5 (window positions 5-8; positions 7 and 8 are not contacted), which
+  **leaves out column 1, the Lys273-contacted position** (IC 0.69 bits). That column is still scored
+  in the primary `aligned` scope, but the team should decide whether the core set must include the
+  contacted G:C position (roadmap R4).
+- **Config.** `compare.core_columns`: `null` (pending; secondary metric not reported yet), `top_ic`
+  (this proposal, size `compare.core_n`), or an explicit `{protein: [JASPAR columns]}` mapping.
+  `make compare` then reports a `core` scope beside `aligned` and `contacted`.
 
 ### P2. How Part 2 is reported
 
-- **Issue.** The frozen methyl term gets the sign of full methylation right (5EF6 full −4.88 vs
-  unmethylated 0, matching Yin's ΔΔG −0.81 kcal/mol), but ranks bottom-strand methylation above top
-  (−3.88 vs −1.00), the reverse of Zuo 2017. Strand labels and methyl placement are validated.
-- **Proposal.** Report the frozen result as the primary Part 2 finding. Contact counting from a fixed
-  crystal pose reproduces the same expectation as Yin's structural model, which Zuo 2017 found
-  inconsistent with their measurements. Any revised term is labeled exploratory.
+- **Issue.** How to state the Part 2 result. On the committed scores, the frozen methyl term gives
+  ΔS(full − unmeth) = −4.88 for 5EF6 (−4.87 for 5EGO): stronger binding, the same direction as Yin's
+  ΔΔG of −0.81 kcal/mol. The baseline and H-bond terms give 0. The contribution splits between the
+  bottom-strand 5mC packing on Ile262 (3.88) and the top-strand 5mC on Val269 (1.00).
+- **Proposal.** Report the frozen term's direction against Yin as the Part 2 finding, with the
+  contributing contacts, and state what one pair can and cannot show (a case study; the baseline
+  cannot see the methyl, so the sign comes entirely from the new term, roadmap R2). Any revised term
+  is labeled exploratory.
+- **Deferred note (not part of the result).** The term splits the effect toward the bottom strand,
+  whereas Zuo 2017's mouse Methyl-Spec-seq finds the top strand drives it. If the panel is used later
+  (cross-species), this is the first thing to examine.
 
 ### D12. Part 2 decoy CpGs
 
 - **Issue.** Decoys are required by roadmap R2 but not built.
 - **Proposal.** Member 2 builds methylated cytosines whose C5 does not touch the protein; Member 3
   scores them with the frozen term; expected ΔS ≈ 0.
+
+### A3. Yin's assayed duplex vs the 5EF6 template
+
+- **Issue.** Assumption 3 asks to "verify the exact assayed duplex and strand methylation against the
+  template" before using Yin's ITC value; the Excel plan lists the same check as task 1.6. The ΔG
+  values are verified (D13); the duplex is not.
+- **To do (Member 1).** From Yin 2017's supplementary methods for the HOXB13 ITC (fig. S17): record the
+  duplex sequence, confirm the CpG is methylated on both strands, and check that the sequence matches
+  the 5EF6 crystal DNA around the CTCGTAAA site (5EF6 reference strand GGACCTCGTAAAACACAA). If it
+  differs, Part 2 still stands but must say so in Methods and Limitations.
+- **Already checked.** Zuo 2017's reference site C[TCG]TAAAA appears in the 5EF6 reference strand, but
+  that panel is deferred (D13).

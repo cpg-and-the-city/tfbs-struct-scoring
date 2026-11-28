@@ -5,13 +5,23 @@ Settings come from the ``compare`` block of config.yaml; the reasons are in docs
 
 For each Part 1 protein and each model (``baseline``, ``baseline_hbond``, plus a ``flat`` reference
 motif as a scale bar) this scores the predicted window columns against the JASPAR columns the
-position map assigns them, keeping only positions the map marks ``comparable``. It also runs
-``motif_compare.align()`` as a check of whether a free alignment would agree with the register.
+position map assigns them, in up to three scopes (docs/DECISIONS.md C1, D4, D6):
+
+- ``aligned``   every window position with a JASPAR column. **Primary metric: average KL here**,
+                the same columns for both scores; lower is closer.
+- ``contacted`` the aligned positions the protein contacts (supporting).
+- ``core``      the four core positions (D6). **Secondary check: IC-weighted PCC >= 0.25 here.**
+                Reported once compare.core_columns is set.
+
+It also reports, per protein, the change from ``baseline`` to ``baseline_hbond`` (deltas.csv) and
+which positions improved (position_deltas.csv), and runs ``motif_compare.align()`` as a check of
+whether a free alignment would agree with the register.
 
 Lock-before-look: the script refuses to run unless the tag named by ``compare.lock_tag`` exists and
 is an ancestor of HEAD, so the comparison can only ever see settings that were committed first.
 
-Outputs (results/compare/): per_position.csv, summary.csv, alignment_check.csv, run_metadata.json.
+Outputs (results/compare/): summary.csv, per_position.csv, deltas.csv, position_deltas.csv,
+alignment_check.csv, run_metadata.json.
 """
 import argparse
 import json
@@ -42,15 +52,49 @@ def lock_status(root, tag):
     return True, f"lock tag {tag} at {commit[:12]} is an ancestor of HEAD", commit
 
 
-def register_pairs(position_map, pdb_id, chain):
-    """Comparable (window_pos, jaspar_col, strand, contacted) rows for one protein from the position map."""
+def register_pairs(position_map, pdb_id, chain, comparable_only=True):
+    """(window_pos, jaspar_col, strand, contacted) rows for one protein from the position map.
+
+    ``comparable_only=True`` keeps the positions the map marks comparable (contacted and mapped):
+    the primary scope. ``False`` keeps every window position that has a JASPAR column, which is the
+    pool the core columns (D6) are drawn from.
+    """
     rows = position_map[(position_map["pdb"] == pdb_id) & (position_map["protein_chain"] == chain)]
     if rows.empty:
         raise ValueError(f"position map has no rows for {pdb_id}_{chain}")
-    rows = rows[rows["comparable"].astype(str).str.lower() == "true"]
+    if comparable_only:
+        rows = rows[rows["comparable"].astype(str).str.lower() == "true"]
+    rows = rows[pd.to_numeric(rows["jaspar_col"], errors="coerce").notna()]
     return [{"window_pos": int(r.window_pos), "jaspar_col": int(float(r.jaspar_col)),
              "strand": r.motif_strand, "contacted": str(r.contacted).lower() == "true"}
             for r in rows.itertuples()]
+
+
+def core_pairs(setting, name, experimental_counts, mapped, pseudocount, core_n=4):
+    """The mapped pairs whose JASPAR columns are the core columns (D6), or None while D6 is pending.
+
+    ``setting`` is ``compare.core_columns`` from config.yaml:
+      - null: pending, no core scope is reported
+      - "top_ic": the ``core_n`` mapped JASPAR columns with the highest IC (pseudocounted, the C2
+        definition); ties go to the lower column number. Uses only the JASPAR matrix.
+      - {protein: [jaspar columns]}: an explicit list per protein, e.g. {1B8I_B: [3, 4, 5, 6]}
+    """
+    if setting is None:
+        return None
+    if setting == "top_ic":
+        freqs = mc.counts_to_freqs(experimental_counts, pseudocount)
+        ranked = sorted(mapped, key=lambda p: (-mc.ic(freqs[p["jaspar_col"] - 1]), p["jaspar_col"]))
+        chosen = {p["jaspar_col"] for p in ranked[:core_n]}
+    elif isinstance(setting, dict):
+        if name not in setting:
+            raise KeyError(f"compare.core_columns has no entry for {name}")
+        chosen = {int(c) for c in setting[name]}
+        unmapped = chosen - {p["jaspar_col"] for p in mapped}
+        if unmapped:
+            raise ValueError(f"{name}: core columns {sorted(unmapped)} have no window position in the register")
+    else:
+        raise ValueError(f"compare.core_columns must be null, 'top_ic' or a mapping, got {setting!r}")
+    return sorted((p for p in mapped if p["jaspar_col"] in chosen), key=lambda p: p["jaspar_col"])
 
 
 def jaspar_counts(matrix_id, release):
@@ -64,6 +108,38 @@ def predicted_counts(motif_dir, name, model):
     """(8, 4) count matrix from Member 4's PFM CSV (bases as rows, window positions as columns)."""
     pfm = pd.read_csv(Path(motif_dir) / f"{name}_{model}_pfm.csv", index_col=0)
     return pfm.loc[list(mc.BASES)].to_numpy(dtype=float).T
+
+
+def model_deltas(summary, before="baseline", after="baseline_hbond"):
+    """Per protein and scope: the H-bond term's change in AKL and in columns correct (after - before).
+
+    A negative ``delta_akl_symmetric`` means adding the H-bond term moved the motif closer to JASPAR.
+    """
+    keep = ["akl_symmetric", "akl_jaspar_vs_predicted", "n_correct", "mean_pcc_ic"]
+    wide = summary[summary["model"].isin([before, after])].pivot_table(
+        index=["protein", "scope"], columns="model", values=keep + ["n_columns"], aggfunc="first")
+    out = pd.DataFrame(index=wide.index)
+    out["n_columns"] = wide[("n_columns", before)]
+    for k in keep:
+        out[f"{k}_{before}"] = wide[(k, before)]
+        out[f"{k}_{after}"] = wide[(k, after)]
+        out[f"delta_{k}"] = wide[(k, after)] - wide[(k, before)]
+    out["closer_to_jaspar"] = out["delta_akl_symmetric"] < 0
+    return out.reset_index()
+
+
+def position_deltas(per_position, scope="aligned", before="baseline", after="baseline_hbond"):
+    """Per protein and window position: KL and PCC for both scores, and whether the position improved."""
+    rows = per_position[(per_position["scope"] == scope) & per_position["model"].isin([before, after])]
+    wide = rows.pivot_table(index=["protein", "window_pos", "jaspar_col", "contacted"], columns="model",
+                            values=["kl_symmetric", "pcc_ic"], aggfunc="first")
+    out = pd.DataFrame(index=wide.index)
+    for k in ("kl_symmetric", "pcc_ic"):
+        out[f"{k}_{before}"] = wide[(k, before)]
+        out[f"{k}_{after}"] = wide[(k, after)]
+    out["delta_kl_symmetric"] = out[f"kl_symmetric_{after}"] - out[f"kl_symmetric_{before}"]
+    out["improved"] = out["delta_kl_symmetric"] < 0
+    return out.reset_index()
 
 
 def main(config_path):
@@ -88,35 +164,52 @@ def main(config_path):
         name = f"{s['pdb_id']}_{s['chain']}"
         spec = opts["matrices"][name]
         exp = jaspar_counts(spec["matrix_id"], spec["release"])
+        aligned = register_pairs(position_map, s["pdb_id"], s["chain"], comparable_only=False)
         pairs = register_pairs(position_map, s["pdb_id"], s["chain"])
+        scopes = {"aligned": aligned, "contacted": pairs}
+        core = core_pairs(opts.get("core_columns"), name, exp, aligned,
+                          opts["pseudocount"], opts.get("core_n", 4))
+        if core is not None:
+            scopes["core"] = core
         models = {m: predicted_counts(motif_dir, name, m) for m in MODELS}
         models["flat"] = np.ones((8, 4))   # scale bar: a prediction with no preference anywhere
         for model, pred in models.items():
-            rows, stats = mc.compare_fixed(exp, pred, pairs, opts["pseudocount"], opts["pcc_threshold"])
             tag = {"protein": name, "model": model, "matrix_id": spec["matrix_id"], "release": spec["release"]}
-            per_position += [{**tag, **r} for r in rows]
-            summary.append({**tag, **stats})
+            for scope, scope_pairs in scopes.items():
+                rows, stats = mc.compare_fixed(exp, pred, scope_pairs, opts["pseudocount"], opts["pcc_threshold"])
+                per_position += [{**tag, "scope": scope, **r} for r in rows]
+                summary.append({**tag, "scope": scope, **stats})
+                log.info("%s %s [%s]: %d/%d columns correct, mean pcc_ic %.3f, AKL %.3f",
+                         name, model, scope, stats["n_correct"], stats["n_columns"], stats["mean_pcc_ic"],
+                         stats["akl_symmetric"])
             if opts.get("alignment_check") and model != "flat":
                 best = mc.align(mc.counts_to_freqs(exp, opts["pseudocount"]),
                                 mc.counts_to_freqs(pred, opts["pseudocount"]))
-                register_offset = pairs[0]["jaspar_col"] - pairs[0]["window_pos"]
+                register_offset = aligned[0]["jaspar_col"] - aligned[0]["window_pos"]
+                register_strand = "+" if aligned[0]["strand"] == "ref" else "-"
                 alignment.append({**tag, "free_strand": best["strand"], "free_offset": best["offset"],
-                                  "register_strand": "+" if pairs[0]["strand"] == "ref" else "-",
-                                  "register_offset": register_offset,
-                                  "agrees": best["strand"] == ("+" if pairs[0]["strand"] == "ref" else "-")
-                                  and best["offset"] == register_offset,
+                                  "register_strand": register_strand, "register_offset": register_offset,
+                                  "agrees": best["strand"] == register_strand and best["offset"] == register_offset,
                                   "free_score": best["score"]})
-            log.info("%s %s: %d/%d columns correct, mean pcc_ic %.3f, AKL %.3f",
-                     name, model, stats["n_correct"], stats["n_columns"], stats["mean_pcc_ic"],
-                     stats["akl_symmetric"])
 
-    pd.DataFrame(per_position).to_csv(out_dir / "per_position.csv", index=False)
-    pd.DataFrame(summary).to_csv(out_dir / "summary.csv", index=False)
+    per_position, summary = pd.DataFrame(per_position), pd.DataFrame(summary)
+    per_position.to_csv(out_dir / "per_position.csv", index=False)
+    summary.to_csv(out_dir / "summary.csv", index=False)
+    deltas = model_deltas(summary)
+    deltas.to_csv(out_dir / "deltas.csv", index=False)
+    position_deltas(per_position).to_csv(out_dir / "position_deltas.csv", index=False)
     pd.DataFrame(alignment).to_csv(out_dir / "alignment_check.csv", index=False)
+    for r in deltas[deltas["scope"] == "aligned"].itertuples():
+        log.info("PRIMARY %s: AKL %.3f -> %.3f with the H-bond term (delta %+.3f, %s)", r.protein,
+                 r.akl_symmetric_baseline, r.akl_symmetric_baseline_hbond, r.delta_akl_symmetric,
+                 "closer to JASPAR" if r.closer_to_jaspar else "not closer")
     head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=root, capture_output=True, text=True).stdout.strip()
     meta = {"lock_tag": opts["lock_tag"], "lock_commit": tag_commit, "git_commit": head,
             "config_hash": cfg["_hash"], "settings": {k: v for k, v in opts.items()},
-            "core_columns_note": "core_columns pending team decision (D6)" if not opts.get("core_columns") else None}
+            "primary_metric": "akl_symmetric over scope 'aligned', change baseline -> baseline_hbond per protein",
+            "secondary_metric": "IC-weighted PCC >= pcc_threshold over scope 'core' (D6)",
+            "core_columns_note": None if opts.get("core_columns") is not None
+            else "core_columns pending team decision (D6); secondary metric not reported yet"}
     (out_dir / "run_metadata.json").write_text(json.dumps(meta, indent=2, default=str) + "\n")
     log.info("wrote %s", out_dir)
 
