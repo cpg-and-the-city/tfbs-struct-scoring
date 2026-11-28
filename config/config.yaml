@@ -54,6 +54,12 @@ hydrogens:   # locked protonation protocol for make prepare
   # make qc lists like-like (flip candidate) contacts: 1B8I_B ASN254 and 5EGO_B ASN266 (group decision)
   flip_amides: {}           # e.g. {1B8I_B: [ASN254], 5EGO_B: [ASN266]}
 
+decoys:   # D12 control builds (make decoys); positions chosen by distance only, before any scoring
+  contact_angstrom: 5.0    # the methyl term's r_off: it counts nothing beyond this
+  distant_angstrom: 7.0    # "distant" decoys: nothing of the protein this close
+  search_angstrom: 12.0
+  per_template: {proximal: 2, distant: 2}
+
 x3dna:
   home: tools/x3dna-v2.4-2.4.10    # built by `make x3dna`; config/Atomic_*.pdb are the standard bases
   url: https://github.com/x3dna-dssr/x3dna-v2.4/releases/download/v2.4.10/x3dna-v2.4.zip

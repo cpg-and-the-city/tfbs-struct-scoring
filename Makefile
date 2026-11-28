@@ -3,7 +3,7 @@ PY := .venv/bin/python
 PYTHON ?= $(shell command -v python3.12 || command -v python3.11 || echo python3)
 CONFIG ?= config/config.yaml
 
-.PHONY: setup x3dna amber gate fetch contacts prepare mutate methylate qc proflex score score-geometry relax score-relaxed all test clean
+.PHONY: setup x3dna amber gate fetch contacts prepare mutate methylate decoys qc proflex score score-geometry relax score-relaxed all test clean
 
 setup:
 	$(PYTHON) -m venv .venv
@@ -42,6 +42,10 @@ prepare:
 
 methylate:
 	$(PY) scripts/methylate.py --config $(CONFIG)
+
+# Member 2: D12 decoy controls -> data/mutants/, manifest
+decoys:
+	$(PY) scripts/decoys.py --config $(CONFIG)
 
 # Member 2 geometry QC -> results/member2/qc/
 qc:
