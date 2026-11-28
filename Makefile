@@ -3,7 +3,7 @@ PY := .venv/bin/python
 PYTHON ?= $(shell command -v python3.12 || command -v python3.11 || echo python3)
 CONFIG ?= config/config.yaml
 
-.PHONY: setup x3dna amber gate fetch contacts prepare mutate methylate qc proflex score score-geometry relax score-relaxed baseline motif compare all test clean
+.PHONY: setup x3dna amber gate fetch contacts prepare mutate methylate qc proflex score score-geometry relax score-relaxed baseline motif compare figures all test clean
 
 setup:
 	$(PYTHON) -m venv .venv
@@ -86,6 +86,11 @@ compare:
 # Raw PDB files to predicted motifs, in order (run serially, not with -j).
 # Needs `make setup x3dna amber proflex` once first. Stops before `compare` (lock-before-look).
 all: fetch contacts prepare mutate methylate qc score baseline motif
+
+# Member 4 results figures (task 4.6) -> docs/figures/member4_*.png
+# Runs before the lock: the motif logos are final, the per-column PCC slots fill in after `compare`.
+figures:
+	$(PY) scripts/results_figures.py --config $(CONFIG)
 
 test:
 	$(PY) -m pytest -q
