@@ -1,9 +1,10 @@
 # Methyl-contact term for 5-methylcytosine (task 3.5)
 
-**Summary:** the term is built, tested and ready. On the real HOXB13 structures it finds the two
-contacts Yin et al. 2017 describe: one methyl packs against **Ile262** (score −3.9) and the other
-against **Val269** (−1.0). The controls behave as required. It is waiting for the properly built
-methylation-state structures (task 2.5).
+**Summary:** the term is built, frozen (2026-11-27) and used. On the real HOXB13 structures it finds
+the two contacts Yin et al. 2017 describe: one methyl packs against **Ile262** (score −3.9) and the
+other against **Val269** (−1.0). The controls behave as required. The eight methylation-state builds
+(task 2.5) are scored, and the Part 2 result is in [`results/part2/`](../results/part2); ΔS is robust
+to local relaxation ([below](#relaxation-sensitivity-200-step-check)).
 
 ← [Overview](member3_overview.md) · Code: `src/hdscore/methyl.py` · Check: `scripts/methyl_check.py` →
 `results/member3/comparisons/methyl_check.csv`
@@ -53,8 +54,14 @@ negative. Larger overlaps become positive. If the team wants clashes to dominate
 `w_clash` before comparing with any measurements.*
 
 ## Before the real comparison
-1. **Use properly built state structures.** Removing a methyl in place leaves everything else
-   unchanged; Member 2's state structures (task 2.5) should replace this stand-in.
+1. **State structures are built in place, by design.** `make methylate` starts from the prepared
+   template, which is fully methylated — 5EF6 and 5EGO are crystals *of the methylated complex*
+   (`5CM` in the deposited files) — and removes methyls to make the other three states. So the
+   unmethylated model is the methylated pose minus a methyl, not an independently relaxed
+   unmethylated structure. This means the pocket is pre-organized around the methyl, and a
+   favourable ΔS is partly built in: the comparison is a consistency check against Yin's direction,
+   not a prediction. The decoy controls (D12) are what separate "the term sees real packing" from
+   "the term rewards any methyl in a pre-organized pocket".
 2. **Map strands to the assay.** Our "ref/comp" strands follow each structure's window file, so
    5EF6 and 5EGO label them oppositely. Name sites by the contacting residue (Ile262 vs Val269) and
    agree with Members 1 and 2 which one is "top" in the Methyl-Spec-seq data.
@@ -64,6 +71,49 @@ negative. Larger overlaps become positive. If the team wants clashes to dominate
    `hb_*` columns.
 5. **Check for overlap with the baseline.** Member 4's stand-in contact score may already reward
    packing; agree on this to avoid counting it twice.
+
+## Relaxation sensitivity (200-step check)
+
+The scores above are computed on a fixed pose: every state is built by deleting methyls from one
+minimized template, so nothing but the methyl differs (`check_state` fails any build where an atom
+moved). The fixed pose therefore shows the methyl's *own* packing but no response of its
+surroundings. To bound that assumption, each of the eight states was re-minimized with the standard
+free region (window plus protein residues within `scoring.relax.free_radius` = 6.0 Å) and rescored
+with the frozen term.
+
+| ΔS (state − unmeth) | Fixed pose | Relaxed | Change |
+|---|---|---|---|
+| 5EF6 hemiTop | −1.000 | −1.000 | 0.0% |
+| 5EF6 hemiBot | −3.883 | −3.822 | +1.6% |
+| 5EF6 **full** | −4.883 | −4.826 | +1.2% |
+| 5EGO hemiTop | −1.090 | −1.076 | +1.3% |
+| 5EGO hemiBot | −3.784 | −3.819 | −0.9% |
+| 5EGO **full** | −4.874 | −4.897 | −0.5% |
+
+Every sign is preserved and no magnitude moves by more than 1.6%, while free-region atoms shift up to
+1.26 Å (5EF6) and 0.84 Å (5EGO) — the structure does relax, the score simply does not depend on it.
+That follows from the contact switch being flat below `r_on` = 4.0 Å: sub-ångström motion inside the
+plateau changes nothing, which is why 5EF6 hemiTop is unchanged to three decimals. `methyl_clash`
+is 0.000 in all eight builds before and after, so there is no strain to relieve — unlike the Part 1
+substitutions, where a whole base is placed in a fixed pose.
+
+**One result only relaxation can show:** ΔHB(full − unmeth) is 0.000 on the fixed pose *by
+construction*, but becomes **−0.248 kcal/mol** (5EF6) and **−0.035** (5EGO) once side chains may
+respond. The zero in `results/part2/part2_table.csv` should be read as "zero by construction", not as
+a measured absence of effect.
+
+**Step count.** 200 steps (100 SD + 100 CG) is the same protocol as the template preparation and as
+the Part 1 relaxed comparison set, so Part 2 stays directly comparable to both, and to Farrel et
+al.'s single minimization. Minimization is downhill-only: more steps converge the same local minimum
+rather than finding new conformations, and in vacuo they drift away from the crystal.
+`results/member3/comparisons/minimization_length.csv` shows the cost on Part 1 — the 1B8I Arg258
+contact falls from −11.20 kcal/mol at 200 steps to −0.80 at 20,000, with heavy-atom RMSD growing to
+4.24 Å. A 500-step spot check on a Part 2 build behaved the same way (free-region shift 2.37 Å versus
+1.25 Å at 200), so the step count was left at the preparation protocol. Capturing a genuine
+conformational response to methylation would need solvated MD, which is out of scope here.
+
+Run as `scripts/relax.py` then `scripts/score_proflex.py --set part2_relaxed --relaxed`; outputs in
+`results/member3/part2_relaxed/relaxed/`, kept separate from the Part 1 comparison set.
 
 ## Hydrogen bonds with 5mC (ProFlex check)
 ProFlex has no definition for `5CM`, so it types the atoms by counting hydrogens. It gets them right:

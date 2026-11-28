@@ -86,6 +86,13 @@ gate:
 # chimera_full: the paper's exact preparation (Chimera 1.8 on the full crystal complex, 100 SD + 100 CG),
 # then Member 2's substitution step unchanged. Built by scripts/build_chimera_full_mutants.py.
 coordinate_sets:
+  # Part 2 relaxation sensitivity check (Member 3): same builds and manifest as the main set, but its own
+  # output directory, so a partial re-score can never overwrite the Part 1 comparison in results/member3/relaxed.
+  part2_relaxed:
+    prepared: data/prepared
+    mutants: data/mutants
+    manifest: results/member2/manifest.csv
+    out: results/member3/part2_relaxed
   chimera_full:
     prepared: data/chimera_full/prepared
     mutants: data/mutants_chimera_full
