@@ -1,0 +1,40 @@
+{
+  "git_commit": "2f4d5ad43bd8e9f270cd87b690a69927f139c94f",
+  "config_hash": "771677ec5bb3",
+  "reference": {
+    "full_vs_unmeth": {
+      "ddG": -0.81
+    },
+    "compare": "sign",
+    "deferred_strands": {
+      "source": "Zuo et al. 2017 Sci Adv 3:eaao1799, Methyl-Spec-seq, mouse HOXB13, TCG motif (cross-species)",
+      "units": "kT",
+      "hemiTop": -0.8,
+      "hemiBot": 0.1
+    }
+  },
+  "methyl_term": {
+    "sites": {
+      "5CM": [
+        "C5A"
+      ]
+    },
+    "r_on": 4.0,
+    "r_off": 5.0,
+    "methyl_radius": 2.0,
+    "radii": {
+      "C": 1.7,
+      "N": 1.55,
+      "O": 1.52,
+      "S": 1.8
+    },
+    "allowed_overlap": 0.5,
+    "w_contact": 1.0,
+    "w_clash": 10.0
+  },
+  "decoys": {
+    "n_decoys": 0,
+    "note": "decoy CpGs not built yet (D12)"
+  },
+  "deferred": "Methyl-Spec-seq (Zuo 2017) strand comparison: deferred per assumption 3"
+}

@@ -3,7 +3,7 @@ PY := .venv/bin/python
 PYTHON ?= $(shell command -v python3.12 || command -v python3.11 || echo python3)
 CONFIG ?= config/config.yaml
 
-.PHONY: setup x3dna amber gate fetch contacts prepare mutate methylate qc proflex score score-geometry relax score-relaxed baseline motif compare figures all test clean
+.PHONY: setup x3dna amber gate fetch contacts prepare mutate methylate qc proflex score score-geometry relax score-relaxed baseline motif part2 compare figures all test clean
 
 setup:
 	$(PYTHON) -m venv .venv
@@ -78,6 +78,11 @@ baseline:
 motif:
 	$(PY) scripts/motif.py --config $(CONFIG) $(SET)
 
+# Part 2 result: methylated vs unmethylated, frozen methyl term vs Yin 2017's measured direction,
+# with the contributing methyl contacts -> results/part2/
+part2:
+	$(PY) scripts/part2_table.py --config $(CONFIG)
+
 # Predicted motifs vs JASPAR (docs/DECISIONS.md D4, D5, C1, C2) -> results/compare/
 # Deliberately not part of `all`: it refuses to run until tag design-lock-v1 is in HEAD's history.
 compare:
@@ -85,7 +90,7 @@ compare:
 
 # Raw PDB files to predicted motifs, in order (run serially, not with -j).
 # Needs `make setup x3dna amber proflex` once first. Stops before `compare` (lock-before-look).
-all: fetch contacts prepare mutate methylate qc score baseline motif
+all: fetch contacts prepare mutate methylate qc score baseline motif part2
 
 # Member 4 results figures (task 4.6) -> docs/figures/member4_*.png
 # Runs before the lock: the motif logos are final, the per-column PCC slots fill in after `compare`.

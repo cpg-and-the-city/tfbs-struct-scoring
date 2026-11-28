@@ -45,14 +45,15 @@ methylation:   # Part 2: prepared templates are fully methylated; states remove 
     hemiBot: [bot]
     full: [top, bot]
   contact_angstrom: 4.5   # report protein heavy atoms this close to C5A (methyl-Ile/Val packing ~3.7-4.2 A)
-  reference:   # experimental target for Part 2 (docs/DECISIONS.md D13, D11)
-    full_vs_unmeth:        # sign target: Yin et al. 2017 Science 356:eaaj2239, ITC, human HOXB13 DBD, 20 C
+  reference:   # experimental target for Part 2 (docs/DECISIONS.md D13, D11; team assumption 3)
+    full_vs_unmeth:        # THE Part 2 check: Yin et al. 2017 Science 356:eaaj2239, ITC, human HOXB13 DBD, 20 C
       ddG: -0.81           # kcal/mol (dG -10.824 methylated vs -10.015 unmethylated)
-    strands:               # ranking target: Zuo et al. 2017 Sci Adv 3:eaao1799, Methyl-Spec-seq, mouse HOXB13, TCG motif
+    compare: sign          # methyl term is unitless: compare the full-vs-unmethylated direction only
+    deferred_strands:      # NOT used (assumption 3: "the mouse Methyl-Spec-seq panel can wait"); kept for later
+      source: "Zuo et al. 2017 Sci Adv 3:eaao1799, Methyl-Spec-seq, mouse HOXB13, TCG motif (cross-species)"
       units: kT            # -0.8 kT ~ -0.47 kcal/mol at 25 C
       hemiTop: -0.8        # methyl on the CTCGTAAA-strand CpG C (contacts Val269 in 5EF6/5EGO)
       hemiBot: 0.1         # opposite strand; within measurement noise
-    compare: sign_and_rank # methyl term is unitless: full-vs-unmeth sign (Yin) and top-vs-bottom order (Zuo)
 
 mutation:
   idealize_window_bases: true   # all 8 window bp rebuilt from 3DNA standard bases in native and mutants
@@ -160,6 +161,9 @@ motif:
 
 # Predicted-vs-JASPAR comparison (make compare). Runs once, after tag design-lock-v1.
 # Reasons in docs/DECISIONS.md (D4, D5, C1, C2); core columns (D6) pending the team.
+# Team assumption 2: primary = average KL over the aligned columns (scope `aligned`, every window
+# position with a JASPAR column), the change baseline -> baseline_hbond per protein, and which
+# positions improved; secondary = IC-weighted PCC >= 0.25 on the four core positions (scope `core`).
 compare:
   lock_tag: design-lock-v1   # make compare refuses to run unless HEAD contains this tag
   matrices:                  # D5: JASPAR 2014 as in Farrel (Mathelier 2014); HOXB13 first appears in 2016
@@ -175,4 +179,6 @@ compare:
   log_base: e                # D4: natural log (nats)
   ic_trim: null              # C2: no end-trimming for primary metrics | sensitivity: 0.5 bits
   pcc_threshold: 0.25        # Persikov & Singh 2014, as used by Farrel p. i309
-  core_columns: null         # D6: PENDING team; proposal = 4 highest-IC JASPAR columns in the mapped window
+  core_columns: null         # D6: PENDING team; must be set for the secondary metric. null = not reported yet |
+                             #   top_ic (core_n highest-IC aligned JASPAR columns) | {1B8I_B: [cols], 1IC8_A: [cols]}
+  core_n: 4                  # D6: used only when core_columns is top_ic (Farrel: 44 core columns / 11 chains)

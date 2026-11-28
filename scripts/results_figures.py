@@ -228,55 +228,64 @@ def figure_motifs(name, pdb_id, chain, spec, position_map, out):
 
 
 def figure_part2(out):
-    path = PART2 / "part2_table.csv"
-    if not path.exists():
-        print(f"skipped {out.name}: {path.relative_to(ROOT)} not found (run make part2)")
+    """Part 2: the methylation-state ladder, and which term accounts for the difference."""
+    table_path, states_path = PART2 / "part2_table.csv", PART2 / "part2_states.csv"
+    if not table_path.exists() or not states_path.exists():
+        print(f"skipped {out.name}: results/part2/ incomplete (run make part2)")
         return
-    table = pd.read_csv(path)
-    contacts = PART2 / "part2_contacts.csv"
-    strands = pd.read_csv(contacts) if contacts.exists() else None
+    table = pd.read_csv(table_path)
+    states = pd.read_csv(states_path)
+    order = ["unmeth", "hemiTop", "hemiBot", "full"]
 
-    fig, axes = plt.subplots(1, 2, figsize=(9.0, 3.6), facecolor=SURFACE,
-                             gridspec_kw={"width_ratios": [1.25, 1.0], "wspace": 0.35})
+    fig, axes = plt.subplots(1, 2, figsize=(9.6, 3.8), facecolor=SURFACE,
+                             gridspec_kw={"width_ratios": [1.4, 1.0], "wspace": 0.38})
+
+    # left: the four states, per template. Negative is favourable, so bars drop as methyls are added.
     ax = axes[0]
     ax.set_facecolor(SURFACE)
-    if strands is not None and {"template", "strand", "score"} <= set(strands.columns):
-        pivot = strands.pivot_table(index="template", columns="strand", values="score",
-                                    aggfunc="sum").fillna(0.0)
-        x = np.arange(len(pivot))
-        for k, col in enumerate(pivot.columns):
-            ax.bar(x + (k - 0.5) * 0.36, pivot[col], 0.34,
-                   color=[BLUE, ORANGE][k % 2], label=str(col))
-        ax.set_xticks(x)
-        ax.set_xticklabels(pivot.index, fontsize=8, color=INK2)
-        ax.legend(frameon=False, fontsize=7)
-    else:
-        ax.bar(table["template"], -table["dS_full_methyl_term"], 0.45, color=BLUE)
-        ax.set_xticks(range(len(table)))
-        ax.set_xticklabels(table["template"], fontsize=8, color=INK2)
+    pivot = (states.pivot_table(index="meth_state", columns="template", values="methyl_score",
+                                aggfunc="first").reindex(order))
+    x = np.arange(len(order))
+    span = 0.8 / max(len(pivot.columns), 1)
+    for k, template in enumerate(pivot.columns):
+        role = table.loc[table["template"] == template, "role"]
+        label = f"{template} ({role.iloc[0]})" if not role.empty else template
+        ax.bar(x + (k - (len(pivot.columns) - 1) / 2) * span, pivot[template], span * 0.9,
+               color=[BLUE, ORANGE][k % 2], label=label)
+    ax.axhline(0, color=GRID, linewidth=1)
+    ax.set_xticks(x)
+    ax.set_xticklabels(order, fontsize=8, color=INK2)
     ax.set_ylabel("methyl-contact score", fontsize=8, color=INK2)
-    ax.set_title("methyl contacts by strand", fontsize=9, color=INK)
+    ax.set_title("methylation states (negative = favourable)", fontsize=9, color=INK)
+    ax.legend(frameon=False, fontsize=7)
 
+    # right: which term moves at all between full and unmethylated, for the primary template
     ax = axes[1]
     ax.set_facecolor(SURFACE)
+    primary = table[table["role"] == "primary"].iloc[0] if "role" in table.columns else table.iloc[0]
     terms = [("methyl", "dS_full_methyl_term"), ("H-bond", "dS_full_hbond"),
              ("baseline", "dS_full_baseline")]
-    primary = table.iloc[0]
-    values = [float(primary[c]) for _, c in terms]
-    ax.barh(range(len(terms)), values, 0.5,
-            color=[BLUE if v != 0 else GRAY for v in values])
+    values = [float(primary[column]) for _, column in terms]
+    ax.barh(range(len(terms)), values, 0.5, color=[BLUE if v else GRAY for v in values])
+    for i, v in enumerate(values):
+        ax.text(v, i, f" {v:.2f} " if v else "  0 (does not see the methyl)",
+                va="center", ha="right" if v < 0 else "left", fontsize=7, color=INK2)
     ax.axvline(0, color=GRID, linewidth=1)
     ax.set_yticks(range(len(terms)))
     ax.set_yticklabels([t for t, _ in terms], fontsize=8, color=INK2)
     ax.invert_yaxis()
-    ax.set_xlabel("methylated - unmethylated (term units)", fontsize=8, color=INK2)
-    ax.set_title(f"{primary['template']}: direction vs Yin 2017 "
-                 f"(ddG {primary['yin_ddG_kcal_per_mol']} kcal/mol, "
-                 f"{'match' if primary['sign_match'] else 'no match'})",
+    ax.set_xlim(min(values) * 1.6, abs(min(values)) * 0.45)
+    ax.set_xlabel("full - unmethylated (term units)", fontsize=8, color=INK2)
+    ax.set_title(f"{primary['template']} vs Yin 2017 ITC "
+                 f"({primary['yin_ddG_kcal_per_mol']} kcal/mol): "
+                 f"{'same direction' if primary['sign_match'] else 'opposite direction'}",
                  fontsize=9, color=INK)
+
     for ax in axes:
         for side in ("top", "right"):
             ax.spines[side].set_visible(False)
+        ax.spines["left"].set_color(GRID)
+        ax.spines["bottom"].set_color(GRID)
         ax.tick_params(length=0)
     fig.savefig(out, dpi=200, bbox_inches="tight", facecolor=SURFACE)
     plt.close(fig)
