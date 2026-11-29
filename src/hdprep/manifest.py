@@ -14,6 +14,8 @@ COLUMNS = {
 }
 STATUSES = {"ok", "failed", "clash"}
 METH_STATES = {"unmeth", "hemiTop", "hemiBot", "full"}
+# D12 decoy controls: a substituted cytosine the protein does not pack against, without/with its methyl
+DECOY_STATE = re.compile(r"decoy_[A-Za-z]\d+(_meth)?$")
 BASES = {"A", "C", "G", "T"}
 # A row is identified by build_id + position, because the native build is listed once per position.
 KEY = ["build_id", "position"]
@@ -56,8 +58,8 @@ def row_errors(row):
     else:  # Part 2 row
         if pd.notna(row["base"]):
             errs.append("base must be null for Part 2")
-        if row["meth_state"] not in METH_STATES:
-            errs.append(f"meth_state must be one of {sorted(METH_STATES)}")
+        if row["meth_state"] not in METH_STATES and not DECOY_STATE.fullmatch(str(row["meth_state"])):
+            errs.append(f"meth_state must be one of {sorted(METH_STATES)} or match {DECOY_STATE.pattern}")
         elif bid != f"{prefix}{row['meth_state']}":
             errs.append(f"build_id should be {prefix}{row['meth_state']}")
     return errs

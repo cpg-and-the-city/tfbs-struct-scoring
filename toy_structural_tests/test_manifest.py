@@ -32,6 +32,19 @@ def test_good_rows_validate_and_count_25_builds_32_rows():
     assert df["unique_build"].sum() == 25
 
 
+def part2_row(state, pdb="1XYZ", chain="A"):
+    return {"build_id": f"{pdb}_{chain}_{state}", "pdb_id": pdb, "chain": chain, "chain_convention": "auth",
+            "window_start": 10, "window_end": 17, "position": None, "base": None, "meth_state": state,
+            "template": f"{pdb}.cif", "is_native": False, "build_status": "ok", "rmsd_protein": 0.0,
+            "rmsd_dna": 0.0, "n_unresolved_contacts": 0, "notes": None}
+
+
+def test_decoy_states_accepted_and_typos_rejected():
+    manifest.validate(frame([part2_row("full"), part2_row("decoy_C8"), part2_row("decoy_C8_meth")]))
+    with pytest.raises(ValueError):
+        manifest.validate(frame([part2_row("decoy")]))
+
+
 def test_bad_row_rejected():
     rows = part1_rows()
     rows[1]["chain_convention"] = "label"
