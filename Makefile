@@ -3,7 +3,7 @@ PY := .venv/bin/python
 PYTHON ?= $(shell command -v python3.12 || command -v python3.11 || echo python3)
 CONFIG ?= config/config.yaml
 
-.PHONY: setup x3dna amber gate fetch contacts prepare mutate methylate decoys qc proflex score score-geometry relax score-relaxed baseline motif part2 compare all test clean
+.PHONY: setup x3dna amber gate fetch contacts prepare mutate methylate decoys qc proflex score score-geometry pi-survey relax score-relaxed baseline motif part2 compare all test clean
 
 setup:
 	$(PYTHON) -m venv .venv
@@ -62,6 +62,10 @@ proflex:
 
 score:
 	$(PY) scripts/score_proflex.py --config $(CONFIG)
+
+# geometry survey behind DECISIONS D2: are there pi-type contacts at the window at all?
+pi-survey:
+	$(PY) scripts/pi_survey.py --config $(CONFIG)
 
 # secondary: our re-implementation with per-bond angles (results/member3/geometry)
 score-geometry:
