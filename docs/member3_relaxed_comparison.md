@@ -39,18 +39,27 @@ these are not converged minima, and a tiny change of starting point lands somewh
 jittered by 0.05 Å, inside the coordinate error of a 3.0 Å crystal, each rescored
 (`results/member3/replicate_null_matched.tsv`).
 
-| | |
-|---|---|
-| `hb_total`, one build, zero chemical difference | sd 0.37–1.75 kcal/mol, median **1.04** |
-| ΔHB between a pair, bond count stable | sd **0.097**, max \|ΔHB\| 0.40 (24 draws) |
-| ΔHB between a pair, bond count flips | a threshold bond appears or vanishes, worth **~3.1–3.3**, in 2 of 32 draws (~6%) |
+The floor is **not the same for Part 1 and Part 2**, so measure it on the set you are reading:
+
+| | Part 1 coordinates | Part 2 coordinates |
+|---|---|---|
+| `hb_total`, one build, zero chemical difference | sd 0.14–0.67, median **0.449** | sd 0.37–1.75, median **1.04** |
+| a difference between two independently minimized builds | **0.64** (1σ), 1.27 (2σ) | ~1.5 (1σ), ~3.0 (2σ) |
+| ΔHB within a ±methyl pair, bond count stable | — | sd **0.097**, max \|ΔHB\| 0.40 |
+| ΔHB where the bond count flips | — | a threshold bond appears or vanishes, **~3.1–3.3**, in 2 of 32 draws (~6%) |
+
+Part 1 settles about twice as reproducibly as Part 2 (1IC8 especially, at 0.14–0.27), so borrowing the
+Part 2 figure understates what Part 1 can resolve. Run `make replicate-null --pairs part1` for the
+first, `--pairs null` for the second.
 
 Two things follow, and both matter for how this set is used.
 
-**A single relaxed score carries about ±1 kcal/mol.** Differences between two relaxed builds are far
-better behaved than the absolute numbers, because the jitter is shared: ΔHB within a pair is
+**A single relaxed score carries about ±0.45 kcal/mol on Part 1 and ±1 on Part 2.** Differences are
+far better behaved than absolute numbers, because the jitter is shared: within a ±methyl pair, ΔHB is
 reproducible to ~0.1 as long as the bond count holds. So compare *within* the relaxed set; do not read
-a relaxed absolute total as precise.
+a relaxed absolute total as precise. When two bases are compared at one position the shared native
+cancels, which is why Part 1 discrimination is readable down to 1.27 kcal/mol
+([discrimination](member3_hbond_model.md)).
 
 **Check the bond counts before believing a multi-kcal change.** ProFlex emits bonds at the edge of its
 detection criteria with energies printed as `−0.000`, and no energy cutoff is applied to the sums

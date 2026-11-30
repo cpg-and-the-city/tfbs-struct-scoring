@@ -9,13 +9,20 @@ artifact of the fixed-pose protocol. The two coordinate sets answer that togethe
   relaxed     every build re-minimized (`make relax score-relaxed`). Every clash is relieved, so a
               signal that survives here is not an overlap.
 
-Thresholds matter and are not free. A relaxed `hb_total_minus_native` compares two *independently*
-minimized structures, so it carries the relaxation's own noise: `make replicate-null` measures the
-within-build sd of `hb_total` at 0.37-1.75 kcal/mol (median 1.04), which propagates to about
-1.04 * sqrt(2) ~ 1.5 for a difference. So the relaxed set is read against a floor near 1.5, and a
-2-sigma reading near 3.0, while the as-built set -- where nothing was re-minimized and the native
-shares its coordinates exactly -- is read at 0.5. Reporting one cutoff for both would flatter the
-relaxed numbers.
+Thresholds matter and are not free, and they are measured on Part 1 coordinates rather than borrowed.
+`make replicate-null --pairs part1` re-minimizes the two natives and three key substitutions eight
+times each from jittered starts (`results/member3/replicate_null_part1_matched.tsv`): the within-build
+sd of `hb_total` is 0.14-0.67 kcal/mol, median 0.449 -- about half the Part 2 figure of 1.04, because
+the trimmed Part 1 systems settle more reproducibly (1IC8 especially, at 0.14-0.27).
+
+What the floor applies to is a comparison BETWEEN two bases at one position. Both carry the same
+native, so that cancels: the quantity is hb(base A) - hb(base B), two independently minimized builds,
+sd = 0.449 * sqrt(2) = 0.635. So a spread between bases is read at 0.64 (1 sigma) and 1.27 (2 sigma).
+The as-built set is read at 0.5 because nothing was re-minimized there and the native shares its
+coordinates exactly, so its only noise is the substitution itself.
+
+Borrowing Part 2's floor of 1.5 would have been wrong in the strict direction: it put 1IC8 pos6 and
+pos7 below noise when the measured Part 1 floor clears both.
 
   .venv/bin/python scripts/discrimination.py --config config/config.local.yaml
 """
@@ -28,8 +35,10 @@ import pandas as pd
 from hdprep import load_config, project_path, start_log
 
 AS_BUILT_FLOOR = 0.5    # native shares coordinates with the build; only the substituted pair differs
-RELAXED_FLOOR = 1.5     # ~1 sigma of a difference of two independent minimizations (replicate-null)
-RELAXED_2SIGMA = 3.0
+# Measured on Part 1 coordinates: within-build sd 0.449 (median), so a between-base difference is
+# 0.449 * sqrt(2) = 0.635. See replicate_null_part1_matched.tsv and the module docstring.
+RELAXED_FLOOR = 0.64    # 1 sigma
+RELAXED_2SIGMA = 1.27   # 2 sigma -- the threshold to report a position as discriminating
 
 
 def load(path, label):

@@ -58,7 +58,19 @@ PROXIMAL_PAIRS = [
     ("5EF6_A_decoy_C8", "5EF6_A_decoy_C8_meth", "proximal decoy 3.84 A"),
     ("5EGO_B_decoy_D34", "5EGO_B_decoy_D34_meth", "proximal decoy 3.33 A"),
 ]
-PAIR_SETS = {"null": NULL_PAIRS, "proximal": PROXIMAL_PAIRS, "all": NULL_PAIRS + PROXIMAL_PAIRS}
+# Part 1 reads hb_total_minus_native, so the pair is (native, substitution) and the floor must come
+# from Part 1 coordinates, not Part 2's: a whole base pair is swapped rather than one methyl added, so
+# more atoms differ and the two minimizations may diverge more. These four cover the cases the
+# discrimination result rests on -- the clean never-clash signal, the two collapsed clash penalties,
+# and the marginal new 1IC8 signal most likely to be noise.
+PART1_PAIRS = [
+    ("1B8I_B_native", "1B8I_B_pos02_A", "1B8I pos2 A, never clashed, relaxed +7.375"),
+    ("1B8I_B_native", "1B8I_B_pos03_T", "1B8I pos3 T, +82.4 as built, relaxed +13.897"),
+    ("1IC8_A_native", "1IC8_A_pos06_G", "1IC8 pos6 G, +86.2 as built, relaxed +3.675"),
+    ("1IC8_A_native", "1IC8_A_pos07_A", "1IC8 pos7 A, 0.000 as built, relaxed -1.194"),
+]
+PAIR_SETS = {"null": NULL_PAIRS, "proximal": PROXIMAL_PAIRS, "part1": PART1_PAIRS,
+             "all": NULL_PAIRS + PROXIMAL_PAIRS + PART1_PAIRS}
 
 
 def jitter(src, dst, sigma, seed, rep, build_id, matched):

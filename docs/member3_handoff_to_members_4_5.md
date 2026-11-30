@@ -38,9 +38,11 @@ They are Part 2 rows, so a `part == part1` filter already drops them.
 
 ### Three things not to do
 
-1. **Don't read a relaxed absolute total as precise.** It carries about ±1 kcal/mol
-   (`replicate_null_matched.tsv`). Differences *within* the relaxed set are far better behaved (~0.1
-   while the bond count holds), so compare within a set, never across.
+1. **Don't read a relaxed absolute total as precise.** It carries about ±0.45 kcal/mol on Part 1 and
+   ±1 on Part 2 (`replicate_null_part1_matched.tsv`, `replicate_null_matched.tsv`). Differences are
+   far better behaved, so compare within a set, never across. Comparing two bases at one position
+   cancels the shared native, so Part 1 discrimination is readable down to **1.27** kcal/mol (2σ) —
+   `make discrimination` reports it.
 2. **Don't treat the relaxed rank agreements (0.87 for 1B8I, 0.75 for 1IC8) as a physical result.**
    They are single-shot, so part of the 1IC8 disagreement is the relaxation's own noise rather than the
    substitution. Replicate before drawing a conclusion about 1IC8.
@@ -78,10 +80,11 @@ plainly wherever the comparison to the paper appears.
    applied to the sums.** When such a bond crosses the threshold, `hb_total` moves by whole kcal/mol in
    one step. This is a property of the H-bond pipeline, independent of methylation, and it affects
    Part 1 too, since every substitution adds and removes atoms.
-3. **The relaxed set has a measured noise floor**: ±1 kcal/mol on an absolute total; sd 0.097 on a
-   within-pair ΔHB while the bond count holds; and a ~3.1–3.3 kcal/mol discrete jump when a threshold
-   bond flips, in ~6% of draws. So the relaxation cannot resolve a small continuous effect at this
-   protocol (100 SD + 100 CG, vacuum, `rms_gradient_final` 0.33–0.60 — not converged minima).
+3. **The relaxed set has a measured noise floor, and it differs by part**: a single absolute total
+   carries ±0.45 (Part 1) or ±1 (Part 2); a between-base difference at one position is readable to
+   1.27 (2σ, Part 1); a within-pair ΔHB holds to 0.097 while the bond count is stable; and a
+   threshold bond flipping moves `hb_total` by ~3.1–3.3 in ~6% of draws. Measure the floor on the set
+   you are reading — borrowing Part 2's figure wrongly put two 1IC8 positions below noise.
 4. **D12 is an implementation control, not a validation of the methyl term.** `src/hdprep/decoys.py`
    screens candidates with the same `eligible_nonpolar` predicate and the same 5 Å radius the term sums
    over, so a zero at a decoy is guaranteed analytically. It shows the code honours its definition; it
