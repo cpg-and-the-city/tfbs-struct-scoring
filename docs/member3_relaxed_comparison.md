@@ -67,6 +67,9 @@ event. Report `n_hbonds` for both members alongside any relaxed ΔHB.
    result about 1IC8 without replicating it.
 3. Keep the paper's protocol as the main result. Longer minimization makes structures drift (see
    [minimization length](member3_chimera_comparison.md)), so heavier relaxation is not automatically better.
-4. This set is a robustness check, not a second result. It cannot resolve a small continuous effect at
-   this protocol, and the one Part 2 number that does survive its noise floor is quoted with an error
-   bar in [the methyl term](member3_methyl_term.md).
+4. This set is a robustness check, not a second result — but it is readable where the effect is large
+   enough. It cannot resolve a *small continuous* effect at this protocol: of the Part 2 numbers, only
+   5EF6's −0.232 ± 0.086 survives, quoted with its error bar in
+   [the methyl term](member3_methyl_term.md). Larger effects do reproduce cleanly — the three proximal
+   decoys give 8/8 same-sign replicates at 11–48× the null sd — so this set is the only place a
+   methyl's effect on the *surroundings* can be seen at all.

@@ -104,13 +104,26 @@ plainly wherever the comparison to the paper appears.
 - That the methyl term is an energy. D11 fixed it to sign-only comparison; it is a contact count with
   a steric penalty, in its own units.
 
-### Still open
+### Settled 2026-11-29: the proximal effects are real
 
-The three *proximal* decoy pairs (5EF6 F5, 5EF6 C8, 5EGO D34) were never replicated, so the large
-relaxed ΔHB values at those sites cannot yet be told apart from the ~6% stochastic bond flip. D34's
-case is the interesting one: adding a methyl there produced a new −3.803 kcal/mol Arg258–D33 O5′ bond,
-which would be a genuine shape effect if it reproduces. `make replicate-null` on those three pairs
-settles it in about 25 minutes. Nothing currently written depends on the answer.
+The three proximal decoy pairs have now been replicated (`make replicate-null --pairs proximal`,
+`results/member3/replicate_null_proximal_matched.tsv`). All three reproduce, so they are **not** the
+~6% stochastic bond flip:
+
+| site | mean ΔHB over 8 replicates | sd | vs null sd | same sign |
+|---|---|---|---|---|
+| 5EF6 F5 (2.88 Å) | +4.705 | 0.175 | 48× | 8/8 |
+| 5EGO D34 (3.33 Å) | −2.854 | 0.222 | 29× | 8/8 |
+| 5EF6 C8 (3.84 Å) | −1.092 | 0.070 | 11× | 8/8 |
+
+D34 matters most: a methyl at a position the protein does not pack against reproducibly creates a new
+Arg258–D33 O5′ hydrogen bond worth about −2.9 kcal/mol, in 7 of 8 replicates. That is a real
+structural consequence of methylation *outside* the pocket — exactly what the fixed-pose protocol
+cannot see, and it refines limitation 6: the **methyl term** is blind to such effects by construction,
+but the relaxed **H-bond** term does register them.
+
+So the relaxed arm is readable after all, with two conditions: use the matched design, and report
+`n_hbonds` for both members so a discrete bond event is not read as a continuous response.
 
 ## Reproducing Member 3's outputs
 

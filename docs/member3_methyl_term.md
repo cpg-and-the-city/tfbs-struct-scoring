@@ -173,6 +173,12 @@ blind by construction to methylation outside the pocket changing binding through
 flexibility — a real effect it would miss, which belongs in Limitations rather than being read as a
 prediction of no effect.
 
+**And such effects are real here, in the relaxed arm.** All three proximal decoys reproduce over eight
+matched replicates — 5EF6 F5 +4.705 ± 0.175, 5EGO D34 −2.854 ± 0.222, 5EF6 C8 −1.092 ± 0.070, each
+8/8 same-sign at 11–48× the null sd. D34 is the clearest: a methyl at a non-contacted position
+reproducibly creates a new Arg258–D33 O5′ bond worth about −2.9 kcal/mol in 7 of 8 replicates. The
+methyl term scores all of these 0.0000; only the H-bond term on relaxed coordinates sees them.
+
 ## Hydrogen bonds with 5mC (ProFlex check)
 ProFlex has no definition for `5CM`, so it types the atoms by counting hydrogens. It gets them right:
 N4 is a donor, N3 and O2 are acceptors, and the methyl is nonpolar, exactly like cytosine. Both HOXB13
