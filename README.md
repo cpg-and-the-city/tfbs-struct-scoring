@@ -58,6 +58,9 @@ decoy controls; `make score` scores them. The frozen methyl term gives ΔS(full 
 - `make pi-survey`: π-type contacts at the window, the evidence behind dropping Farrel's π term (D2) → `results/member3/pi_survey.tsv`.
 - `make replicate-null`: noise floor of a relaxed ΔHB, from jittered re-minimizations → `results/member3/replicate_null_matched.tsv`. Needs AmberTools.
 
+**Handoff.** What Members 4 and 5 should use from these scores, and what must not be claimed from
+them: [docs/member3_handoff_to_members_4_5.md](docs/member3_handoff_to_members_4_5.md).
+
 **Comparisons (not the main result)**
 - `results/member3/geometry/`: our re-implementation of the same energy, with per-bond angles (`make score-geometry`).
 - `results/member3/relaxed/`: builds re-minimized after substitution (`make relax score-relaxed`, which needs AmberTools; `docs/member3_relaxed_comparison.md`). A relaxed absolute total carries about ±1 kcal/mol; compare within the set, and check `n_hbonds` on both members before believing a multi-kcal ΔHB.

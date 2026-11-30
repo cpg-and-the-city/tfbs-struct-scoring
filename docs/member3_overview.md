@@ -71,6 +71,7 @@ that position; only positions 2–4 (1B8I) and 4 and 6 (1IC8) matter.*
 | 3.4 Score all substitutions | ✅ 50/50 scored; clash builds reported as built (D8) | below |
 | 3.5 Methyl-contact term | ✅ built, frozen, and scored on all eight state structures | [member3_methyl_term.md](member3_methyl_term.md) |
 | Structure issues for Member 2 | 📋 written up | [member3_prep_audit.md](member3_prep_audit.md) |
+| Handoff to Members 4 and 5 | 📋 what to use, what not to claim | [member3_handoff_to_members_4_5.md](member3_handoff_to_members_4_5.md) |
 | Paper's exact setup vs Amber (8 conditions) | ✅ Amber is sufficient | [member3_chimera_comparison.md](member3_chimera_comparison.md) |
 | Minimizing every substituted structure | ✅ comparison set, with its noise floor | [member3_relaxed_comparison.md](member3_relaxed_comparison.md) |
 | Part 2 decoy controls (D12) | ✅ 7 decoys score 0.0000 vs 4.88 at the real CpGs | [member3_methyl_term.md](member3_methyl_term.md#the-decoy-controls-d12) |

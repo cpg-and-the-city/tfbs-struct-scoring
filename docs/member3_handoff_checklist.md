@@ -10,6 +10,12 @@
 > DECISIONS disagree, DECISIONS wins. Two items here were overtaken by decisions rather than
 > delivered: the clash question (D8: as built, no cap or exclusion, for the primary result) and the
 > Zuo 2017 Methyl-Spec-seq comparison (D13: Yin 2017 ITC is the only Part 2 check; Zuo deferred).
+>
+> **All four questions below are now settled:** site naming by contacting residue (Ile262 /
+> Val269), and D13 removes the strand gate entirely; clash handling by D8; Part 2 stays Amber-only
+> because Chimera 1.8 has no 5mC residue (`member2_structures.md`); and the baseline does not
+> reward methyl packing — it excludes `C5A` on purpose. What Members 4 and 5 need now is in
+> [the Member 3 handoff](member3_handoff_to_members_4_5.md).
 
 Part 1 scoring is finished: 50 builds scored with ProFlex 5.1. Part 2 (methylation) needs three more
 pieces before it can be scored — the `make methylate` build step, eight methylation-state structures,

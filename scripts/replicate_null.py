@@ -41,7 +41,7 @@ from hdscore.score import dna_map_from_window
 
 # Pairs whose methyl cannot plausibly change the H-bond network (distant decoys), plus the two real
 # CpG pockets, which are the headline claim and so need their own noise estimate.
-DEFAULT_PAIRS = [
+NULL_PAIRS = [
     ("5EF6_A_decoy_C14", "5EF6_A_decoy_C14_meth", "distant decoy 11.15 A"),
     ("5EF6_A_decoy_F11", "5EF6_A_decoy_F11_meth", "distant decoy 8.46 A"),
     ("5EGO_B_decoy_D28", "5EGO_B_decoy_D28_meth", "distant decoy 11.13 A"),
@@ -49,6 +49,16 @@ DEFAULT_PAIRS = [
     ("5EF6_A_unmeth", "5EF6_A_full", "real CpG pocket"),
     ("5EGO_B_unmeth", "5EGO_B_full", "real CpG pocket"),
 ]
+# The proximal decoys are not nulls -- they are the cases being tested. Each showed a large single-shot
+# dHB that traced to one bond crossing ProFlex's detection threshold, and threshold flips occur in ~6%
+# of null draws, so one observation cannot tell a real structural consequence from a stochastic flip.
+# Replicating these says which it is: recurring in 8/8 is structure, in 1-2/8 is the artifact.
+PROXIMAL_PAIRS = [
+    ("5EF6_A_decoy_F5", "5EF6_A_decoy_F5_meth", "proximal decoy 2.88 A"),
+    ("5EF6_A_decoy_C8", "5EF6_A_decoy_C8_meth", "proximal decoy 3.84 A"),
+    ("5EGO_B_decoy_D34", "5EGO_B_decoy_D34_meth", "proximal decoy 3.33 A"),
+]
+PAIR_SETS = {"null": NULL_PAIRS, "proximal": PROXIMAL_PAIRS, "all": NULL_PAIRS + PROXIMAL_PAIRS}
 
 
 def jitter(src, dst, sigma, seed, rep, build_id, matched):
@@ -79,7 +89,7 @@ def jitter(src, dst, sigma, seed, rep, build_id, matched):
     return dst
 
 
-def main(config_path, replicates, sigma, pairs, seed, matched):
+def main(config_path, replicates, sigma, pairs, seed, matched, label="null"):
     cfg = load_config(config_path)
     log = start_log("replicate_null", cfg)
     root = Path(cfg["_root"])
@@ -135,8 +145,9 @@ def main(config_path, replicates, sigma, pairs, seed, matched):
     out_dir = root / cfg["scoring"]["out"]
     out_dir.mkdir(parents=True, exist_ok=True)
     table = pd.DataFrame(rows)
-    table.to_csv(out_dir / f"replicate_null_{mode}.tsv", sep="\t", index=False)
-    log.info("wrote %s (%d rows, %d failed)", out_dir / f"replicate_null_{mode}.tsv", len(table),
+    stem = f"replicate_null_{mode}" if label == "null" else f"replicate_null_{label}_{mode}"
+    table.to_csv(out_dir / f"{stem}.tsv", sep="\t", index=False)
+    log.info("wrote %s (%d rows, %d failed)", out_dir / f"{stem}.tsv", len(table),
              int((table["status"] != "ok").sum()))
     summarize(table[table["status"] == "ok"], pairs, log)
     return table
@@ -167,5 +178,8 @@ if __name__ == "__main__":
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--matched", action="store_true",
                    help="share the jitter across both members of a pair (the paired design)")
+    p.add_argument("--pairs", choices=sorted(PAIR_SETS), default="null",
+                   help="null: the distant decoys and the two pockets. proximal: the three cases under "
+                        "test. all: both. Output goes to replicate_null_{pairs}_{mode}.tsv")
     a = p.parse_args()
-    main(a.config, a.replicates, a.jitter, DEFAULT_PAIRS, a.seed, a.matched)
+    main(a.config, a.replicates, a.jitter, PAIR_SETS[a.pairs], a.seed, a.matched, a.pairs)

@@ -22,7 +22,8 @@ Deliberate choices, each of which is a deviation to record in Methods:
   substitution cannot change them, so including them would add a constant to every build.
 * **C5A is excluded** (``EXCLUDED_DNA_ATOMS``). That is the 5-methylcytosine methyl carbon scored
   by Member 3's methyl-contact term. Counting it here too would double-count methyl packing in the
-  Part 2 combined model -- question 4 of ``docs/member3_handoff_checklist.md``.
+  Part 2 combined model. Settled: keep the exclusion, so methyl packing is scored once, in that term
+  -- see ``docs/member3_handoff_to_members_4_5.md``.
 * **Per position.** The score is decomposed over the eight window positions so ``hdmotif.matrix``
   can build a 4x8 matrix without assuming which position a substitution touched.
 * **Short-range repulsion.** Without it a contact count reads a steric overlap as dense packing, so
