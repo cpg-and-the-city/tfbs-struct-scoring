@@ -13,6 +13,14 @@ this set is a robustness check Member 4 can use.
 *Panel A: each dot is one substitution. Points on the dotted line score the same either way. The four
 labelled outliers are clash builds; minimization pulls them down toward the rest.*
 
+**What the set is actually for.** Because relaxation relieves every overlap, a signal that survives it
+is chemistry rather than a clash — and that comparison runs the other way too. Restricted to the 24
+builds that never clashed, the as-built protocol finds base-specific signal in **1** build and the
+minimized set finds it in **5**, each against its own noise floor (`make discrimination`). The fixed
+pose was hiding real discrimination, and some of what it did report was the clash talking. The table
+and the instructions for using it are in
+[the handoff](member3_handoff_to_members_4_5.md#the-minimized-set-not-in-the-original-plan-and-the-reason-it-exists).
+
 ## What was done
 - Every build, native included, goes through the same Amber setup and 100 + 100 minimization steps as
   Member 2's templates.
@@ -59,7 +67,7 @@ far better behaved than absolute numbers, because the jitter is shared: within a
 reproducible to ~0.1 as long as the bond count holds. So compare *within* the relaxed set; do not read
 a relaxed absolute total as precise. When two bases are compared at one position the shared native
 cancels, which is why Part 1 discrimination is readable down to 1.27 kcal/mol
-([discrimination](member3_hbond_model.md)).
+([discrimination](member3_handoff_to_members_4_5.md#the-minimized-set-not-in-the-original-plan-and-the-reason-it-exists)).
 
 **Check the bond counts before believing a multi-kcal change.** ProFlex emits bonds at the edge of its
 detection criteria with energies printed as `−0.000`, and no energy cutoff is applied to the sums

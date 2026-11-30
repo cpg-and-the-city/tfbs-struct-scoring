@@ -1,4 +1,4 @@
-# Member 3: hydrogen-bond scores, overview
+# Member 3: energy terms (hydrogen bonds and 5mC), overview
 
 **Start here.** This page summarizes what Member 3 produces, how, and what we found. Each section
 links to a detail page.
@@ -11,9 +11,16 @@ links to a detail page.
   bond in 1B8I. Lys273 → guanine in 1IC8 is found but weak.
 - **Structure preparation validated:** we reran the paper's exact Chimera 1.8 setup and seven other
   conditions. Member 2's Amber setup gives the same results about 60× faster, so we keep it.
+- **Part 2 (methylation):** the methyl-contact term is frozen and scored on all eight state
+  structures. ΔS(full − unmeth) is −4.88 on both templates, matching the direction Yin et al. 2017
+  measure by ITC (ΔΔG −0.81 kcal/mol; D13). It is an empirical score, not kcal/mol, so only the sign
+  is compared (D11).
 - **Main caveat:** half of the substituted structures have unrelaxed atom overlaps. This follows the
   paper's protocol (minimize once, then mutate). Two of them produce huge penalties (+103 and
-  +86 kcal/mol) that Member 4 should treat with care.
+  +86 kcal/mol) that Member 4 should treat with care. The overlaps cut both ways: restricted to the
+  24 builds that never clash, the fixed pose finds base-specific signal in **1** build and the
+  minimized set finds it in **5**, so the fixed pose is also *suppressing* real discrimination
+  ([handoff](member3_handoff_to_members_4_5.md)).
 
 ## Why Amber, not the paper's Chimera 1.8
 
@@ -73,8 +80,8 @@ that position; only positions 2–4 (1B8I) and 4 and 6 (1IC8) matter.*
 | Structure issues for Member 2 | 📋 written up | [member3_prep_audit.md](member3_prep_audit.md) |
 | Handoff to Members 4 and 5 | 📋 what to use, what not to claim | [member3_handoff_to_members_4_5.md](member3_handoff_to_members_4_5.md) |
 | Paper's exact setup vs Amber (8 conditions) | ✅ Amber is sufficient | [member3_chimera_comparison.md](member3_chimera_comparison.md) |
-| Minimizing every substituted structure | ✅ comparison set, with its noise floor | [member3_relaxed_comparison.md](member3_relaxed_comparison.md) |
-| Part 2 decoy controls (D12) | ✅ 7 decoys score 0.0000 vs 4.88 at the real CpGs | [member3_methyl_term.md](member3_methyl_term.md#the-decoy-controls-d12) |
+| Minimizing every substituted structure | ✅ comparison set, its noise floor, and the discrimination comparison | [member3_relaxed_comparison.md](member3_relaxed_comparison.md) |
+| Part 2 decoy controls (D12) | ✅ 7 decoys, 14 builds, 0.0000 at every one — an **implementation control, not a validation**: the screen reuses the term's own predicate | [member3_methyl_term.md](member3_methyl_term.md#the-decoy-controls-d12) |
 | Why Farrel's π term is dropped (D2) | ✅ geometry survey recorded | [member3_hbond_model.md](member3_hbond_model.md) |
 
 ## Files
