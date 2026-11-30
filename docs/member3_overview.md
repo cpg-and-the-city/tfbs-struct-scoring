@@ -94,8 +94,8 @@ that position; only positions 2–4 (1B8I) and 4 and 6 (1IC8) matter.*
 | `results/member3/run_metadata.json` | Tool version, filters, input file hashes |
 | `results/member3/geometry/` | Same scores from our own re-implementation, with bond angles (audit only) |
 | `results/member3/chimera_full/` | The same tables for the Chimera 1.8 full-crystal set (paper's exact setup), plus its `manifest.csv` |
-| `results/member3/relaxed/` | Scores after minimizing every structure (comparison only) |
-| `results/member3/part2_relaxed/relaxed/` | The same for the eight Part 2 states, kept separate from Part 1 |
+| `results/member3/relaxed/` | All 72 builds re-minimized after substitution and rescored — the clash control for Part 1 and the relaxed arm for Part 2 and the decoys. A comparison set, never the primary |
+| `results/member3/part2_relaxed/relaxed/` | The eight Part 2 states on their own, written through the `part2_relaxed` coordinate set so a partial re-score cannot touch the set above. Every scored value is identical to the Part 2 rows there; only `config_hash` differs |
 | `results/member3/replicate_null_matched.tsv` | Noise floor of a relaxed ΔHB: 8 jittered re-minimizations per build (`make replicate-null`). `_independent` is the same with per-build rather than per-atom jitter |
 | `results/member3/pi_survey.tsv` | π-type contacts at the window in crystal/minimized/native, the evidence behind dropping Farrel's π term (`make pi-survey`) |
 | `results/member2/qc/methyl_completeness.tsv` | Every 5CM in every Part 2 build: atoms present, closest intra-residue pair, problems (`make qc`) |

@@ -206,3 +206,18 @@ make part2                                            # results/part2/part2_tabl
 
 `make test` covers the invariants: the `add_methyl` / `remove_methyl` mirror, the 5CM atom set, the
 manifest schema, and that a machine-local config has not gone stale.
+
+### Provenance of the committed numbers
+
+Every `run_metadata.json` and every `config_hash` column under `results/member3/` records
+**`5483cd9bf6df`**. That is the sha256 of `config/config.local.yaml`, which is gitignored — not of the
+tracked `config/config.yaml`, which hashes to `cd911a752e2b`. The hash covers the whole file, and the
+two files differ in exactly one line: `amber.home`, the path to this machine's AmberTools install. No
+scoring parameter differs, so **the committed numbers are reproducible from the repository config**;
+the hash simply cannot be matched against a tracked file. Check it with
+`diff config/config.yaml config/config.local.yaml`.
+
+One exception. `results/member3/part2_relaxed/relaxed/` records `a673319982e6`, an earlier revision of
+that local file which no longer exists, so its hash cannot be resolved at all. Its eight rows are
+identical to the Part 2 rows in `results/member3/relaxed/scores.csv` in every column except
+`config_hash`, so quote those rows wherever the provenance has to check out.
