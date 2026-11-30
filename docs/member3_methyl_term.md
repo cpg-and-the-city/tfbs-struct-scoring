@@ -60,11 +60,14 @@ negative. Larger overlaps become positive. If the team wants clashes to dominate
    unmethylated model is the methylated pose minus a methyl, not an independently relaxed
    unmethylated structure. This means the pocket is pre-organized around the methyl, and a
    favourable ΔS is partly built in: the comparison is a consistency check against Yin's direction,
-   not a prediction. The decoy controls (D12) are what separate "the term sees real packing" from
-   "the term rewards any methyl in a pre-organized pocket".
+   not a prediction. The decoy controls (D12) were meant to separate "the term sees real packing"
+   from "the term rewards any methyl in a pre-organized pocket" — but they only partly do, see
+   [the decoy controls](#the-decoy-controls-d12) below.
 2. **Map strands to the assay.** Our "ref/comp" strands follow each structure's window file, so
-   5EF6 and 5EGO label them oppositely. Name sites by the contacting residue (Ile262 vs Val269) and
-   agree with Members 1 and 2 which one is "top" in the Methyl-Spec-seq data.
+   5EF6 and 5EGO label them oppositely. Name sites by the contacting residue (Ile262 vs Val269). The
+   strand question no longer gates the result: D13 makes Yin 2017's ITC ΔΔG the only Part 2 check, and
+   it is a single whole-duplex number, so it needs no strand assignment. Agreeing which strand is
+   "top" matters only if the deferred Zuo 2017 Methyl-Spec-seq panel is revived.
 3. **Freeze `scoring.methyl`** (distances, radii, weights) before looking at the measured effects.
 4. **ΔS = S(methylated) − S(unmethylated).** The unmethylated state scores 0, so ΔS is simply the
    methylated score, per strand or combined. Hydrogen-bond changes are reported separately in the
@@ -102,6 +105,27 @@ construction*, but becomes **−0.248 kcal/mol** (5EF6) and **−0.035** (5EGO) 
 respond. The zero in `results/part2/part2_table.csv` should be read as "zero by construction", not as
 a measured absence of effect.
 
+**Only the 5EF6 number survives its noise floor.** A single relaxed ΔHB cannot be read on its own:
+`make replicate-null` re-minimizes each build eight times from starting coordinates jittered by
+0.05 Å — inside the coordinate error of a 3.0 Å crystal — and rescores. Two regimes appear
+(`results/member3/replicate_null_matched.tsv`):
+
+| | |
+|---|---|
+| bond count stable | sd **0.097** kcal/mol, max \|ΔHB\| 0.40 (24 draws) |
+| bond count flips | a threshold hydrogen bond appears or vanishes, worth **~3.1–3.3** kcal/mol, in 2 of 32 draws |
+
+Against that floor, 5EF6's **−0.232 ± 0.086** over eight replicates is real: no bond is gained, lost
+or shifted by more than 0.3, so it is a sum of many small continuous changes, about 2.5× the noise and
+in Yin's direction. **5EGO's −0.035 is inside the noise (p = 0.53) and should not be reported as an
+effect.** Use the 5EF6 value with its error bar, cite the floor beside it, and treat 5EGO as nil.
+
+The flip regime is a property of the hydrogen-bond pipeline, not of methylation: ProFlex emits bonds
+at the edge of its detection criteria with energies printed as `−0.000`, and their *appearance* moves
+`hb_total` by whole kcal/mol while "What we add up" applies no energy cutoff. Any relaxed ΔHB should
+therefore be reported with the per-member bond counts, and a count change read as a discrete event
+rather than a continuous response. See [the H-bond model](member3_hbond_model.md).
+
 **Step count.** 200 steps (100 SD + 100 CG) is the same protocol as the template preparation and as
 the Part 1 relaxed comparison set, so Part 2 stays directly comparable to both, and to Farrel et
 al.'s single minimization. Minimization is downhill-only: more steps converge the same local minimum
@@ -114,6 +138,40 @@ conformational response to methylation would need solvated MD, which is out of s
 
 Run as `scripts/relax.py` then `scripts/score_proflex.py --set part2_relaxed --relaxed`; outputs in
 `results/member3/part2_relaxed/relaxed/`, kept separate from the Part 1 comparison set.
+
+## The decoy controls (D12)
+
+Member 2 builds seven decoy cytosines per `make decoys` — positions the protein does not pack against,
+each built twice (± methyl) on the unmethylated background, so the methyl is the only difference.
+Scored with the frozen term (`results/member3/scores.csv`):
+
+| | methyl_contact, as built | ΔS relaxed |
+|---|---|---|
+| all 7 decoys | **0.0000** | 0.0000 |
+| 5EF6 real CpG | 4.883 | −4.826 |
+| 5EGO real CpG | 4.874 | −4.897 |
+
+One decoy, 5EF6 F5, scores **+0.2895** as built — from `methyl_clash`, not `methyl_contact`. Its C5A
+sits 2.88 Å from a protein heavy atom, so the term correctly reports an unfavourable placement; it
+relaxes to 0 once the overlap is relieved.
+
+**Read this as an implementation control, not a validation of the term.** `src/hdprep/decoys.py`
+screens candidates with the same `eligible_nonpolar` predicate and the same 5 Å radius that the term
+sums over, so `methyl_contact = 0` at a decoy is guaranteed analytically, not discovered. What the
+controls do establish is that the implementation honours its definition: no wrong residue indexed, no
+polar atoms leaking into the sum, no cache collision across sites, and the clash channel firing when
+it should. What they cannot establish is that the definition is a good model of methyl recognition.
+
+Two consequences for the write-up. The three *proximal* decoys carry the information — methyls 2.9–3.8 Å
+from protein that still score exactly 0 because their neighbours are polar — while the four *distant*
+ones are 0 by arithmetic, since the contact weight is defined as 0 beyond `r_off`. And because the
+screen is tied to the term's own predicate, any change to `eligible_nonpolar` silently redefines which
+builds qualify as decoys; the manifest notes record the distances each was selected on.
+
+Separately, a 0 at a decoy says nothing about affinity there. The term has a hard 5 Å cutoff, so it is
+blind by construction to methylation outside the pocket changing binding through DNA shape or
+flexibility — a real effect it would miss, which belongs in Limitations rather than being read as a
+prediction of no effect.
 
 ## Hydrogen bonds with 5mC (ProFlex check)
 ProFlex has no definition for `5CM`, so it types the atoms by counting hydrogens. It gets them right:

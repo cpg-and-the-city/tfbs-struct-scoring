@@ -31,8 +31,42 @@ labelled outliers are clash builds; minimization pulls them down toward the rest
 Key contacts after minimization: Arg258 → G20 stays strong (−11.0 → −10.5). Lys273 → G304 is
 unchanged (−1.1). Asn270 → A416 weakens (−10.2 → −5.4).
 
+## How reproducible is a relaxed score?
+
+Minimization is chaotic: 100 SD + 100 CG steps in vacuum leaves `rms_gradient_final` at 0.33–0.60, so
+these are not converged minima, and a tiny change of starting point lands somewhere slightly different.
+`make replicate-null` measures that directly — eight re-minimizations per build from coordinates
+jittered by 0.05 Å, inside the coordinate error of a 3.0 Å crystal, each rescored
+(`results/member3/replicate_null_matched.tsv`).
+
+| | |
+|---|---|
+| `hb_total`, one build, zero chemical difference | sd 0.37–1.75 kcal/mol, median **1.04** |
+| ΔHB between a pair, bond count stable | sd **0.097**, max \|ΔHB\| 0.40 (24 draws) |
+| ΔHB between a pair, bond count flips | a threshold bond appears or vanishes, worth **~3.1–3.3**, in 2 of 32 draws (~6%) |
+
+Two things follow, and both matter for how this set is used.
+
+**A single relaxed score carries about ±1 kcal/mol.** Differences between two relaxed builds are far
+better behaved than the absolute numbers, because the jitter is shared: ΔHB within a pair is
+reproducible to ~0.1 as long as the bond count holds. So compare *within* the relaxed set; do not read
+a relaxed absolute total as precise.
+
+**Check the bond counts before believing a multi-kcal change.** ProFlex emits bonds at the edge of its
+detection criteria with energies printed as `−0.000`, and no energy cutoff is applied to the sums
+(["What we add up"](member3_hbond_model.md)). When such a bond crosses the threshold, `hb_total` moves
+by whole kcal/mol in one step. Every large relaxed ΔHB among the Part 2 decoys turned out to be exactly
+this, including two cases where the member bond counts matched and a compensating `−0.000` bond hid the
+event. Report `n_hbonds` for both members alongside any relaxed ΔHB.
+
 ## Takeaways
 1. The overlaps mainly inflate a few penalties; the overall pattern of which positions matter holds.
 2. Member 4 can build motifs from both sets. If the 1IC8 motif changes a lot, report it as a limitation.
+   Note the rank agreements above (0.87 and 0.75) are single-shot: part of the disagreement with the
+   main scores is the relaxation's own noise, not the substitution, so do not read 0.75 as a physical
+   result about 1IC8 without replicating it.
 3. Keep the paper's protocol as the main result. Longer minimization makes structures drift (see
    [minimization length](member3_chimera_comparison.md)), so heavier relaxation is not automatically better.
+4. This set is a robustness check, not a second result. It cannot resolve a small continuous effect at
+   this protocol, and the one Part 2 number that does survive its noise floor is quoted with an error
+   bar in [the methyl term](member3_methyl_term.md).

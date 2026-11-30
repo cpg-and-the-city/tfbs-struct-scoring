@@ -48,9 +48,19 @@ figures, the status of each task and links to the detail pages.
 - Use only rows with `status == ok`. Also check `build_status`, since rows marked `clash` come from unrelaxed substitutions.
 - Methylation (Part 2): `methyl_contact`, `methyl_clash`, `methyl_score` per build (0 when there is no 5mC); see `docs/member3_methyl_term.md`.
 
+**Part 2 (methylation).** `make methylate decoys` builds the eight state structures and the seven D12
+decoy controls; `make score` scores them. The frozen methyl term gives ΔS(full − unmeth) = −4.883
+(5EF6) and −4.874 (5EGO), matching the direction of Yin 2017's ITC, while all seven decoys score
+0.0000 — see `docs/member3_methyl_term.md`, which also says what that control does and does not show.
+
+**Controls and surveys**
+- `make qc` also checks every 5CM in every Part 2 build is complete → `results/member2/qc/methyl_completeness.tsv`.
+- `make pi-survey`: π-type contacts at the window, the evidence behind dropping Farrel's π term (D2) → `results/member3/pi_survey.tsv`.
+- `make replicate-null`: noise floor of a relaxed ΔHB, from jittered re-minimizations → `results/member3/replicate_null_matched.tsv`. Needs AmberTools.
+
 **Comparisons (not the main result)**
 - `results/member3/geometry/`: our re-implementation of the same energy, with per-bond angles (`make score-geometry`).
-- `results/member3/relaxed/`: builds re-minimized after substitution (`make relax score-relaxed`, which needs AmberTools; `docs/member3_relaxed_comparison.md`).
+- `results/member3/relaxed/`: builds re-minimized after substitution (`make relax score-relaxed`, which needs AmberTools; `docs/member3_relaxed_comparison.md`). A relaxed absolute total carries about ±1 kcal/mol; compare within the set, and check `n_hbonds` on both members before believing a multi-kcal ΔHB.
 - `docs/member3_chimera_comparison.md`: the paper's exact setup (Chimera 1.8) vs Amber across 8 conditions; Amber gives the same results ~60× faster.
 
 ### Structural files
@@ -75,6 +85,16 @@ conda info --base
 ```
 If this prints `/opt/anaconda3`, skip to Step 3. Otherwise open `config/config.yaml`, find `amber:` → `home:`,
 and change it to what was printed plus `/envs/amber` (e.g. `/Users/you/miniconda3/envs/amber`).
+
+If you would rather not edit the shared file, keep a machine-local copy and pass it to every stage as
+`CONFIG=config/config.local.yaml` (the `config/*.local.yaml` pattern is gitignored):
+```
+sed 's|/opt/anaconda3/envs/amber|'"$(conda info --base)"'/envs/amber|' config/config.yaml > config/config.local.yaml
+```
+**Regenerate that copy the same way whenever `config/config.yaml` gains a section.** It is a full
+standalone snapshot, not an overlay — nothing merges it with `config.yaml` — so it goes stale silently
+and every stage then runs on old settings. `load_config` now refuses a local copy that is missing a
+top-level section the shared file has, and tells you to regenerate it.
 
 **Step 3. Get Python 3.11 or 3.12 (only the first time)**
 

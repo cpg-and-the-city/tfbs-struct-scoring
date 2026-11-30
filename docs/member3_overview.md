@@ -68,11 +68,13 @@ that position; only positions 2–4 (1B8I) and 4 and 6 (1IC8) matter.*
 | 3.1 Choose the HB tool | ✅ ProFlex 5.1 (FIRST) | [member3_hbond_model.md](member3_hbond_model.md) |
 | 3.2 Scoring step | ✅ `make score` | [member3_hbond_model.md](member3_hbond_model.md) |
 | 3.3 Check against the paper | ✅ both contacts found | [member3_native_check.md](member3_native_check.md) |
-| 3.4 Score all substitutions | ✅ 50/50 scored, provisional on clash builds | below |
-| 3.5 Methyl-contact term | ✅ built and checked on HOXB13; ⏳ waiting for the four state structures | [member3_methyl_term.md](member3_methyl_term.md) |
+| 3.4 Score all substitutions | ✅ 50/50 scored; clash builds reported as built (D8) | below |
+| 3.5 Methyl-contact term | ✅ built, frozen, and scored on all eight state structures | [member3_methyl_term.md](member3_methyl_term.md) |
 | Structure issues for Member 2 | 📋 written up | [member3_prep_audit.md](member3_prep_audit.md) |
 | Paper's exact setup vs Amber (8 conditions) | ✅ Amber is sufficient | [member3_chimera_comparison.md](member3_chimera_comparison.md) |
-| Minimizing every substituted structure | ✅ comparison set | [member3_relaxed_comparison.md](member3_relaxed_comparison.md) |
+| Minimizing every substituted structure | ✅ comparison set, with its noise floor | [member3_relaxed_comparison.md](member3_relaxed_comparison.md) |
+| Part 2 decoy controls (D12) | ✅ 7 decoys score 0.0000 vs 4.88 at the real CpGs | [member3_methyl_term.md](member3_methyl_term.md#the-decoy-controls-d12) |
+| Why Farrel's π term is dropped (D2) | ✅ geometry survey recorded | [member3_hbond_model.md](member3_hbond_model.md) |
 
 ## Files
 
@@ -85,6 +87,10 @@ that position; only positions 2–4 (1B8I) and 4 and 6 (1IC8) matter.*
 | `results/member3/geometry/` | Same scores from our own re-implementation, with bond angles (audit only) |
 | `results/member3/chimera_full/` | The same tables for the Chimera 1.8 full-crystal set (paper's exact setup), plus its `manifest.csv` |
 | `results/member3/relaxed/` | Scores after minimizing every structure (comparison only) |
+| `results/member3/part2_relaxed/relaxed/` | The same for the eight Part 2 states, kept separate from Part 1 |
+| `results/member3/replicate_null_matched.tsv` | Noise floor of a relaxed ΔHB: 8 jittered re-minimizations per build (`make replicate-null`). `_independent` is the same with per-build rather than per-atom jitter |
+| `results/member3/pi_survey.tsv` | π-type contacts at the window in crystal/minimized/native, the evidence behind dropping Farrel's π term (`make pi-survey`) |
+| `results/member2/qc/methyl_completeness.tsv` | Every 5CM in every Part 2 build: atoms present, closest intra-residue pair, problems (`make qc`) |
 | `results/member3/comparisons/` | Data behind the comparison figures |
 
 To reproduce: `make proflex` (once), then `make score`. Figures: `python scripts/make_figures.py`.
