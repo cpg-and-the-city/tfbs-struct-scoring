@@ -14,6 +14,17 @@ def load_config(path):
     cfg["_path"] = str(path)
     cfg["_root"] = str(path.parent.parent)
     cfg["_hash"] = hashlib.sha256(path.read_bytes()).hexdigest()[:12]
+    # A *.local.yaml is a full standalone copy, not an overlay: nothing merges it with config.yaml, so
+    # it silently goes stale as sections are added to the shared file and every stage then runs on old
+    # settings. Catch the obvious form of that -- whole top-level sections missing.
+    if path.name.endswith(".local.yaml") and (shared := path.parent / "config.yaml").exists():
+        missing = sorted(set(yaml.safe_load(shared.read_text())) - set(cfg))
+        if missing:
+            raise ValueError(
+                f"{path.name} is missing {missing}, which config.yaml has: it is a standalone snapshot, "
+                f"not an overlay, so it has gone stale. Regenerate it, keeping only your machine-specific "
+                f"edits, e.g.\n  sed 's|/opt/anaconda3/envs/amber|<your amber home>|' "
+                f"config/config.yaml > config/{path.name}")
     if cfg["chain_convention"] != "auth":
         raise ValueError("chain_convention must be 'auth'; label IDs silently select the wrong chain in 1B8I/1IC8")
     return cfg
