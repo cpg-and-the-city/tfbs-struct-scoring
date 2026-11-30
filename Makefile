@@ -3,7 +3,7 @@ PY := .venv/bin/python
 PYTHON ?= $(shell command -v python3.12 || command -v python3.11 || echo python3)
 CONFIG ?= config/config.yaml
 
-.PHONY: setup x3dna amber gate fetch contacts prepare mutate methylate decoys qc proflex score score-geometry pi-survey replicate-null relax score-relaxed baseline motif part2 compare all test clean
+.PHONY: setup x3dna amber gate fetch contacts prepare mutate methylate decoys qc proflex score score-geometry pi-survey replicate-null discrimination relax score-relaxed baseline motif part2 compare all test clean
 
 setup:
 	$(PYTHON) -m venv .venv
@@ -66,6 +66,10 @@ score:
 # geometry survey behind DECISIONS D2: are there pi-type contacts at the window at all?
 pi-survey:
 	$(PY) scripts/pi_survey.py --config $(CONFIG)
+
+# how much the H-bond term tells the bases apart, as built vs relaxed (needs make score score-relaxed)
+discrimination:
+	$(PY) scripts/discrimination.py --config $(CONFIG)
 
 # noise floor of a relaxed dHB: 8 re-minimizations per build from jittered starts; needs AmberTools
 replicate-null:
