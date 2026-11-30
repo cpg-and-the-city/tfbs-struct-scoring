@@ -1,6 +1,6 @@
 {
-  "git_commit": "2f4d5ad43bd8e9f270cd87b690a69927f139c94f",
-  "config_hash": "771677ec5bb3",
+  "git_commit": "81f0cf2c61ddb72ef5515d750b966eeda5795506",
+  "config_hash": "5483cd9bf6df",
   "reference": {
     "full_vs_unmeth": {
       "ddG": -0.81
@@ -33,8 +33,9 @@
     "w_clash": 10.0
   },
   "decoys": {
-    "n_decoys": 0,
-    "note": "decoy CpGs not built yet (D12)"
+    "n_decoys": 14,
+    "max_abs_methyl_score": 0.2895,
+    "mean_methyl_score": 0.020678571428571428
   },
   "deferred": "Methyl-Spec-seq (Zuo 2017) strand comparison: deferred per assumption 3"
 }
