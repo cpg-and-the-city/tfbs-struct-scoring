@@ -71,9 +71,12 @@ pi-survey:
 discrimination:
 	$(PY) scripts/discrimination.py --config $(CONFIG)
 
-# noise floor of a relaxed dHB: 8 re-minimizations per build from jittered starts; needs AmberTools
+# noise floor of a relaxed dHB: 8 re-minimizations per build from jittered starts; needs AmberTools.
+# PAIRS=null (default) the distant decoys and the two pockets; proximal the three cases under test;
+# part1 the native/substitution pairs behind the 1.27 discrimination threshold; all of them.
+PAIRS ?= null
 replicate-null:
-	$(PY) scripts/replicate_null.py --config $(CONFIG) --replicates 8 --matched
+	$(PY) scripts/replicate_null.py --config $(CONFIG) --replicates 8 --matched --pairs $(PAIRS)
 
 # secondary: our re-implementation with per-bond angles (results/member3/geometry)
 score-geometry:

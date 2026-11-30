@@ -56,7 +56,8 @@ decoy controls; `make score` scores them. The frozen methyl term gives ΔS(full 
 **Controls and surveys**
 - `make qc` also checks every 5CM in every Part 2 build is complete → `results/member2/qc/methyl_completeness.tsv`.
 - `make pi-survey`: π-type contacts at the window, the evidence behind dropping Farrel's π term (D2) → `results/member3/pi_survey.tsv`.
-- `make replicate-null`: noise floor of a relaxed ΔHB, from jittered re-minimizations → `results/member3/replicate_null_matched.tsv`. Needs AmberTools.
+- `make replicate-null`: noise floor of a relaxed ΔHB, from jittered re-minimizations → `results/member3/replicate_null_matched.tsv`. Needs AmberTools. `PAIRS=part1` measures the Part 1 floor instead; `PAIRS=proximal` the three decoy cases.
+- `make discrimination`: how well the H-bond term tells the four bases apart, as built vs minimized — the control on the 24 Part 1 builds that carry an atom overlap → `results/member3/discrimination_by_position.tsv`. Run `make relax score-relaxed` first.
 
 **Handoff.** What Members 4 and 5 should use from these scores, and what must not be claimed from
 them: [docs/member3_handoff_to_members_4_5.md](docs/member3_handoff_to_members_4_5.md).

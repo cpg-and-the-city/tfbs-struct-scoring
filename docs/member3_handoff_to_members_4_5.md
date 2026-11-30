@@ -1,6 +1,6 @@
 # Handoff: Member 3 → Members 4 and 5
 
-*As of 2026-11-29. Replaces the Member 3 side of the retired
+*As of 2026-11-30. Replaces the Member 3 side of the retired
 [Members 1 & 2 → 3 & 4 checklist](member3_handoff_checklist.md).*
 
 Part 1 and Part 2 scoring are finished and committed. This page is what Members 4 and 5 need from them:
@@ -36,6 +36,50 @@ the old checklist left open.
 `decoy_<chain><resnum>(_meth)?`. They are controls, not data — **exclude them from motif construction**.
 They are Part 2 rows, so a `part == part1` filter already drops them.
 
+### The minimized set: not in the original plan, and the reason it exists
+
+**This was not part of Member 3's assigned task.** The plan was Farrel's order — one minimization, then
+substitute, then score, no re-minimization — and that is still what the primary result uses. The
+minimized set (`make relax score-relaxed`) was added afterwards to answer a question the original plan
+could not: **24 of the 50 Part 1 builds carry an atom overlap**, so when a substitution scores badly,
+nothing in the as-built numbers says whether that is hydrogen-bond chemistry or just a clash. Both sets
+together separate the two, because relaxation relieves every clash. A signal that survives it is
+chemistry.
+
+`make discrimination` runs that comparison and writes `results/member3/discrimination_by_position.tsv`
+and `discrimination_by_build.tsv`. The result Members 4 and 5 need:
+
+| | as built | relaxed |
+|---|---|---|
+| Positions with a between-base spread above noise | 5 of 16 | **5 of 16** (2σ) |
+| Which ones | 1B8I 2, 3, 4 · 1IC8 **4**, 6 | 1B8I 2, 3, 4 · 1IC8 6, **7** |
+| Of the 24 builds that never clashed, how many carry signal | **1** | **5** |
+
+The counts match, but the membership does not, and the last row is the point. Restricted to builds with
+no overlap at all, the as-built protocol finds signal in **1** build; after relaxation it finds **5**.
+So the fixed pose was hiding real discrimination, and some of what it did report (1IC8 position 4, which
+drops from 0.598 to 0.308) was the clash talking. Rank agreement between the two sets is 0.80 overall —
+0.83 for 1B8I, 0.75 for 1IC8 — so they mostly agree on ordering, and where they disagree it is 1IC8.
+
+**What to actually do with it:**
+
+1. **Keep the as-built set as the primary PFM input.** This is D8 and Farrel's protocol; the minimized
+   set is not a second candidate matrix, and the "don't mix sets" rule below still holds.
+2. **Use it to annotate.** When a figure shows per-position information content, mark which positions
+   clear the 2σ floor. Five of sixteen is the honest denominator for "positions where the H-bond term
+   carries base-specific information", and a reader will ask.
+3. **Use it to bound claims.** A per-position claim at 1B8I 1, 5–8 or 1IC8 1–5, 8 is below the noise
+   floor in both sets; those positions are not evidence either way.
+4. **If you want a sensitivity arm**, the relaxed matrix is the natural one, declared as such — not
+   swapped in for the headline.
+
+**One result needs interpreting, not reporting as-is.** 1IC8 position 7 scores 0.000 as built and 1.972
+relaxed, and it is a position the protein does not contact. Replication (8×) confirms the spread is
+reproducible, mean −1.070 ± 0.229, so it is not noise — but a base change at an uncontacted position
+moving the H-bond total means relaxation is propagating a shape change down the duplex, not reading a
+direct protein–base hydrogen bond. Say that, or leave the position out. Do not present it as the H-bond
+term detecting specificity at position 7.
+
 ### Three things not to do
 
 1. **Don't read a relaxed absolute total as precise.** It carries about ±0.45 kcal/mol on Part 1 and
@@ -67,6 +111,21 @@ plainly wherever the comparison to the paper appears.
 | **D12** Part 2 decoy CpGs | `PENDING (team) — needs builds from Member 2` | Builds exist and are scored. All 7 decoys give `methyl_contact` **0.0000** against **4.883** (5EF6) and **4.874** (5EGO) at the real CpGs; 5EF6 F5 gives **+0.2895** from the clash channel. Read it as an implementation control — see the caveat below |
 | **P2** How Part 2 is reported | `PENDING (team)` | The existing proposal stands, plus two additions: name the decoys as the specificity control, and if any relaxed ΔHB is reported, use 5EF6's **−0.232 ± 0.086** only, with its noise floor beside it |
 | **D2** Term weights / π term | `DECIDED (M5)` but with no rationale for the π clause | The geometry survey in [the H-bond model](member3_hbond_model.md) and `results/member3/pi_survey.tsv`. Worth its own entry rather than a clause inside a normalization rationale |
+| **new entry needed** — the minimized comparison arm | not in the original plan, so it has no entry | `make relax score-relaxed discrimination`. It is a *control* on D8's no-clash-handling decision, not a competing result. Needs an entry saying the as-built set stays primary and the relaxed set is reported as the clash control, with the 2σ floor of 1.27 named. See the Member 4 section above |
+
+### The minimized arm belongs in the report
+
+It was added mid-project and is not in the plan, so the write-up has no natural slot for it — but leaving
+it out would mean reporting that 5 of 16 positions discriminate without saying that 24 of 50 builds
+contained an atom overlap. The one-sentence version for the results text:
+
+> Because the fixed-pose protocol leaves atom overlaps in 24 of 50 substituted builds, every build was
+> also re-minimized as a control. Restricted to builds with no overlap, the as-built protocol finds
+> base-specific signal at 1 build against 5 after relaxation, so the fixed pose suppresses rather than
+> manufactures discrimination; the two sets rank substitutions consistently (ρ = 0.80).
+
+That direction matters for the argument: a reviewer's first objection to Farrel's order is that clashes
+fake the signal, and this says the opposite happened here.
 
 ### Limitations Member 3 is handing over, with numbers
 
@@ -138,8 +197,10 @@ make fetch contacts prepare mutate methylate decoys   # structures and the manif
 make score                                            # results/member3/: the main scores
 make qc                                               # includes the 5CM completeness check
 make pi-survey                                        # results/member3/pi_survey.tsv
-make relax score-relaxed                              # comparison set only; needs AmberTools
+make relax score-relaxed                              # the clash control; needs AmberTools
 make replicate-null                                   # the noise floor behind every relaxed number
+make replicate-null PAIRS=part1                       # the Part 1 floor the 1.27 2-sigma threshold uses
+make discrimination                                   # results/member3/discrimination_by_*.tsv
 make part2                                            # results/part2/part2_table.csv
 ```
 
