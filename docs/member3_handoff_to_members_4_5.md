@@ -51,14 +51,25 @@ and `discrimination_by_build.tsv`. The result Members 4 and 5 need:
 
 | | as built | relaxed |
 |---|---|---|
-| Positions with a between-base spread above noise | 5 of 16 | **5 of 16** (2σ) |
-| Which ones | 1B8I 2, 3, 4 · 1IC8 **4**, 6 | 1B8I 2, 3, 4 · 1IC8 6, **7** |
+| Positions with a between-base spread above noise | 5 of 16 | **6 of 16** (2σ) |
+| Which ones | 1B8I 2, 3, 4 · 1IC8 **4**, 6 | 1B8I 2, 3, 4 · 1IC8 **5**, 6, **7** |
 | Of the 24 builds that never clashed, how many carry signal | **1** | **5** |
 
-The counts match, but the membership does not, and the last row is the point. Restricted to builds with
-no overlap at all, the as-built protocol finds signal in **1** build; after relaxation it finds **5**.
-So the fixed pose was hiding real discrimination, and some of what it did report (1IC8 position 4, which
-drops from 0.598 to 0.308) was the clash talking. Rank agreement between the two sets is 0.80 overall —
+The spread is over **all four bases at a position, the native included**. Only the three non-native
+bases are built as mutants, so the native contributes its own 0; see `four_base_spread` in
+`scripts/discrimination.py`. The table's `*_subs_only` columns hold the older three-base spread, and the
+only position whose verdict depends on the difference is 1IC8 pos 5 (0.410 over the substitutions,
+**1.525** over all four), where all three alternatives sit about 1.2-1.5 kcal/mol below the native while
+barely differing from each other. Thanks to Member 4 for catching this.
+
+The last row is the point. Restricted to builds with no overlap at all, the as-built protocol finds
+signal in **1** build; after relaxation it finds **5**. So the fixed pose was hiding real discrimination,
+and some of what it did report (1IC8 position 4, which drops from 0.598 to 0.308 over the substitutions)
+was the clash talking.
+
+**Highlighting positions on a logo:** use the column that matches the scores the logo was built from.
+The as-built set is `1B8I 2, 3, 4 · 1IC8 4, 6` and is unchanged by the native fix; "survives
+re-minimization" describes the relaxed set only, so do not put that label on an as-built figure. Rank agreement between the two sets is 0.80 overall —
 0.83 for 1B8I, 0.75 for 1IC8 — so they mostly agree on ordering, and where they disagree it is 1IC8.
 
 **What to actually do with it:**
@@ -116,7 +127,7 @@ plainly wherever the comparison to the paper appears.
 ### The minimized arm belongs in the report
 
 It was added mid-project and is not in the plan, so the write-up has no natural slot for it — but leaving
-it out would mean reporting that 5 of 16 positions discriminate without saying that 24 of 50 builds
+it out would mean reporting that 6 of 16 positions discriminate without saying that 24 of 50 builds
 contained an atom overlap. The one-sentence version for the results text:
 
 > Because the fixed-pose protocol leaves atom overlaps in 24 of 50 substituted builds, every build was
