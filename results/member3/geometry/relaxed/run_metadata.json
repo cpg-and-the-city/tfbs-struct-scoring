@@ -1,8 +1,8 @@
 {
- "date": "2026-11-18T20:28:06",
+ "date": "2026-11-28T23:31:15",
  "model_id": "hb_farrel_first_v0",
- "config_hash": "b1154d1c806a",
- "git_commit": "30d13ef485639f21538571e731d858129563e200",
+ "config_hash": "5483cd9bf6df",
+ "git_commit": "81f0cf2c61ddb72ef5515d750b966eeda5795506",
  "energy": "E = V0[5(d0/d)^12 - 6(d0/d)^10] F(theta, phi, gamma); kcal/mol; negative is favourable",
  "parameters": {
   "v0": 8.0,
@@ -75,6 +75,50 @@
     "E:308",
     "F:414"
    ]
+  },
+  "5EF6_A": {
+   "protein_chain": "A",
+   "protein_residues": null,
+   "dna_window": [
+    "F:5",
+    "C:14",
+    "F:6",
+    "C:13",
+    "F:7",
+    "C:12",
+    "F:8",
+    "C:11",
+    "F:9",
+    "C:10",
+    "F:10",
+    "C:9",
+    "F:11",
+    "C:8",
+    "F:12",
+    "C:7"
+   ]
+  },
+  "5EGO_B": {
+   "protein_chain": "B",
+   "protein_residues": null,
+   "dna_window": [
+    "D:28",
+    "E:10",
+    "D:29",
+    "E:9",
+    "D:30",
+    "E:8",
+    "D:31",
+    "E:7",
+    "D:32",
+    "E:6",
+    "D:33",
+    "E:5",
+    "D:34",
+    "E:4",
+    "D:35",
+    "E:3"
+   ]
   }
  },
  "input_sha256": {
@@ -127,7 +171,29 @@
   "data/relaxed/1IC8_A_pos07_G.pdb": "890680935be23d481b7be3ff64a9c05a881467c79c043acd08cd2fa90419ae52",
   "data/relaxed/1IC8_A_pos08_C.pdb": "5e6eefb5ed3ea30d3b7a9f383e6706790a295b226b1d69cce464fa70655738a0",
   "data/relaxed/1IC8_A_pos08_G.pdb": "efdbd7cfd523ba716766d2736397f51a7bd395ac504ed776e9962fd88d1f7bd0",
-  "data/relaxed/1IC8_A_pos08_T.pdb": "de17050e643126d6ab371cc47540f72361aabce291907c5ebb02e44b196002aa"
+  "data/relaxed/1IC8_A_pos08_T.pdb": "de17050e643126d6ab371cc47540f72361aabce291907c5ebb02e44b196002aa",
+  "data/relaxed/5EF6_A_decoy_C14.pdb": "466489724b741e596ebfc985bf40a64af43ef0fe8aba514cfcfaa44051d51561",
+  "data/relaxed/5EF6_A_decoy_C14_meth.pdb": "6671f643b1be5be6b535a448c2909e82c36879858cdee46d15810fcf56feca57",
+  "data/relaxed/5EF6_A_decoy_C8.pdb": "e2280755dc3177d9cc45172a989a5735a17267894e0f7c3afeee1f04f67eaeae",
+  "data/relaxed/5EF6_A_decoy_C8_meth.pdb": "ae1496ee02db92ed14e73a5a676526c62e155c7dca62b1e8dbfc36f8e8e730ea",
+  "data/relaxed/5EF6_A_decoy_F11.pdb": "d1abe32e18d273b7280044aa09c6d52d2afbb6aaa6cba771aebf142ef4bb3fec",
+  "data/relaxed/5EF6_A_decoy_F11_meth.pdb": "79d92c609a284969fb0ac2e178cda9aebb5881fda81b9ceb2a634a9ba4fbc1e3",
+  "data/relaxed/5EF6_A_decoy_F5.pdb": "0542db981dcf5a6836d9411c9f7c80c2563b90d41cb4ab24b2b0dbbe304c6a4a",
+  "data/relaxed/5EF6_A_decoy_F5_meth.pdb": "0a193febf929f0158f18e851fc4153e9296e7f7dc051bcac2906c9c2129377ec",
+  "data/relaxed/5EF6_A_full.pdb": "c4d7f3722b306649702c831e33cdab9574fbed8997b7ceed4191a2b254c8ed47",
+  "data/relaxed/5EF6_A_hemiBot.pdb": "b0f7e214754077e950c3b05b3c970908e9e9852405b3e5c09d7a930b3d079d46",
+  "data/relaxed/5EF6_A_hemiTop.pdb": "5f250130bc9060c6564dbd4a21e48c54f9475dceaf3fb301ab8f02015a31467a",
+  "data/relaxed/5EF6_A_unmeth.pdb": "0542db981dcf5a6836d9411c9f7c80c2563b90d41cb4ab24b2b0dbbe304c6a4a",
+  "data/relaxed/5EGO_B_decoy_D28.pdb": "16c9b063bc613cdecf0bd848c34bb7c664b3bb9a35ba44905a3237f10641f1ce",
+  "data/relaxed/5EGO_B_decoy_D28_meth.pdb": "9113b9e80b97d37490188bdab7a5cd9860c47164893d219c067f963b6bcb220a",
+  "data/relaxed/5EGO_B_decoy_D34.pdb": "20e66da2402d0200137edbe25eba8fde511176d6dc07eea6f5774b161e09f14a",
+  "data/relaxed/5EGO_B_decoy_D34_meth.pdb": "f9f324807524917c2347423dc452e1f0b1faaeb39f86dadc286d5ef1760539aa",
+  "data/relaxed/5EGO_B_decoy_E8.pdb": "bdcac8d83cbb0b5b9f961d068d6be9da58fe3ddee685dd58a03d7f21df34cab3",
+  "data/relaxed/5EGO_B_decoy_E8_meth.pdb": "e86644bd09db1699731c40f5eba2841962c5eb1c4c1c6e8ed695ffe5eb78f10b",
+  "data/relaxed/5EGO_B_full.pdb": "b67372df84b3706b25c87f3ea69cd621bbc65e3b89a61a0d3e5e499752624ffa",
+  "data/relaxed/5EGO_B_hemiBot.pdb": "a260f5d6095964b44e2322fd6183ee680f5ddd3caf4b8ac367a16c0aa8733425",
+  "data/relaxed/5EGO_B_hemiTop.pdb": "48965bfc56ba17d6df3aafdaac1999213cd77fe54e62c6c74616cc6846821ce3",
+  "data/relaxed/5EGO_B_unmeth.pdb": "18a8a3d5f67141a7fb52af13c8142e4e17746a952f83e35d5dee0c4da469db97"
  },
  "versions": {
   "python": "3.11.13",

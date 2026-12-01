@@ -1,0 +1,48 @@
+{
+ "model_id": "proflex_5.1",
+ "tool": "MSU ProFlex 5.1 (FIRST), github.com/psa-lab/ProFlex @ 5808636",
+ "energy": "FIRST: E = 8[5(2.8/d)^12 - 6(2.8/d)^10] F(theta, phi, gamma) kcal/mol, d = donor-acceptor",
+ "scope": "target protein chain (config residue range) vs 8 bp window, both strands",
+ "terms": {
+  "hb_base": "bonds to DNA base atoms",
+  "hb_backbone": "bonds to sugar-phosphate atoms",
+  "*_minus_native": "build value minus the native build of the same template",
+  "methyl_contact": "sum over 5mC methyls of smooth contacts with nonpolar protein atoms (unitless)",
+  "methyl_clash": "sum of squared overlaps of 5mC methyls with protein heavy atoms (A^2)",
+  "methyl_score": "-w_contact*methyl_contact + w_clash*methyl_clash (empirical, not kcal/mol)"
+ },
+ "methyl_parameters": {
+  "sites": {
+   "5CM": [
+    "C5A"
+   ]
+  },
+  "r_on": 4.0,
+  "r_off": 5.0,
+  "methyl_radius": 2.0,
+  "radii": {
+   "C": 1.7,
+   "N": 1.55,
+   "O": 1.52,
+   "S": 1.8
+  },
+  "allowed_overlap": 0.5,
+  "w_contact": 1.0,
+  "w_clash": 10.0
+ },
+ "proflex_exe": "/Users/kirtihargunani/tfbs-struct-scoring/tools/ProFlex/proflex/prog/first/bin/proflex",
+ "command": "proflex -nonf -h <build>.pdb",
+ "filters": "ProFlex defaults: D-A<=3.5, H-A<=2.5 A; D-H-A>=110, H-A-preacceptor>=90 deg; no energy cutoff on sums",
+ "coordinate_set": "part2_relaxed",
+ "config_hash": "a673319982e6",
+ "input_sha256": {
+  "data/relaxed/5EF6_A_full.pdb": "c4d7f3722b306649702c831e33cdab9574fbed8997b7ceed4191a2b254c8ed47",
+  "data/relaxed/5EF6_A_hemiBot.pdb": "b0f7e214754077e950c3b05b3c970908e9e9852405b3e5c09d7a930b3d079d46",
+  "data/relaxed/5EF6_A_hemiTop.pdb": "5f250130bc9060c6564dbd4a21e48c54f9475dceaf3fb301ab8f02015a31467a",
+  "data/relaxed/5EF6_A_unmeth.pdb": "0542db981dcf5a6836d9411c9f7c80c2563b90d41cb4ab24b2b0dbbe304c6a4a",
+  "data/relaxed/5EGO_B_full.pdb": "b67372df84b3706b25c87f3ea69cd621bbc65e3b89a61a0d3e5e499752624ffa",
+  "data/relaxed/5EGO_B_hemiBot.pdb": "a260f5d6095964b44e2322fd6183ee680f5ddd3caf4b8ac367a16c0aa8733425",
+  "data/relaxed/5EGO_B_hemiTop.pdb": "48965bfc56ba17d6df3aafdaac1999213cd77fe54e62c6c74616cc6846821ce3",
+  "data/relaxed/5EGO_B_unmeth.pdb": "18a8a3d5f67141a7fb52af13c8142e4e17746a952f83e35d5dee0c4da469db97"
+ }
+}
