@@ -13,15 +13,22 @@ Figure 1 (one per Part 1 protein, `member4_motifs_{pdb}_{chain}.png`)
 Figure 2 (`member4_part2.png`)
     The Part 2 comparison: each 5mC's methyl-contact score on each strand, with the summed
     difference against Yin 2017's measured direction, and the baseline and H-bond terms at zero
-    (neither sees the methyl: the baseline excludes C5A by construction and the pose is fixed).
+    (the baseline excludes C5A by construction; the H-bond term is 0 because the pose is fixed, not
+    because it cannot see methylation -- re-minimized builds do register it, see Member 3's handoff).
     Needs results/part2/part2_table.csv from `make part2`.
 
 Conventions, so the figures agree with the pipeline:
   * Counts, not frequencies, carry the 0.25 pseudocount (D4) before anything is normalised.
   * Letter heights are p * IC with IC = 2 + sum p log2 p, on the same pseudocounted frequencies
     the comparison scores (C2: one IC definition everywhere).
-  * Only columns the position map marks `comparable` are drawn in the JASPAR row; a window
-    position with no JASPAR column is left blank rather than guessed at.
+  * The JASPAR row draws every window position the position map gives a JASPAR column, the same
+    `aligned` scope that carries the primary KL in `make compare` (C1); a window position with no
+    JASPAR column is left blank rather than guessed at. Dashed outlines mark contacted positions.
+  * A triangle under a column marks a position where Member 3's H-bond score still tells the bases
+    apart after every build is re-minimized (`relaxed_signal_2sigma` in
+    results/member3/discrimination_by_position.tsv, 2-sigma floor 1.27 kcal/mol). A dagger marks
+    such a position the protein does not contact: there the change comes from DNA shape, not a
+    protein-base hydrogen bond (docs/member3_handoff_to_members_4_5.md).
   * No prediction is used to choose what is drawn.
 
 Colours follow scripts/make_figures.py so the Member 3 and Member 4 figures read as one set.
@@ -47,6 +54,7 @@ FIG = ROOT / "docs/figures"
 MOTIFS = ROOT / "results/member4/motifs"
 COMPARE = ROOT / "results/compare"
 PART2 = ROOT / "results/part2"
+DISCRIMINATION = ROOT / "results/member3/discrimination_by_position.tsv"
 
 BASES = ("A", "C", "G", "T")
 SURFACE, INK, INK2, GRID = "#fcfcfb", "#0b0b0b", "#52514e", "#e4e3df"
@@ -114,13 +122,23 @@ def register(position_map, pdb_id, chain):
         sys.exit(f"position map has no rows for {pdb_id}_{chain}")
     out = []
     for r in rows.itertuples():
-        comparable = str(r.comparable).lower() == "true"
+        mapped = pd.notna(pd.to_numeric(r.jaspar_col, errors="coerce"))
         out.append({"window_pos": int(r.window_pos),
-                    "jaspar_col": int(float(r.jaspar_col)) if comparable else None,
+                    "jaspar_col": int(float(r.jaspar_col)) if mapped else None,
                     "contacted": str(r.contacted).lower() == "true",
-                    "comparable": comparable,
+                    "mapped": mapped,
                     "strand": r.motif_strand})
     return sorted(out, key=lambda d: d["window_pos"])
+
+
+def discriminating_positions(name):
+    """Window positions where the H-bond score separates bases after re-minimization (2 sigma)."""
+    if not DISCRIMINATION.exists():
+        return set()
+    df = pd.read_csv(DISCRIMINATION, sep="\t")
+    df = df[df["template"] == name]
+    keep = df["relaxed_signal_2sigma"].astype(str).str.lower() == "true"
+    return {int(p) for p in df.loc[keep, "position"]}
 
 
 def per_column_pcc(name):
@@ -187,11 +205,12 @@ def figure_motifs(name, pdb_id, chain, spec, position_map, out):
     exp_freqs = counts_to_freqs(exp)
     pred_freqs = {m: counts_to_freqs(predicted_counts(name, m)) for m in MODELS}
     pcc = per_column_pcc(name)
-    highlight = [i for i, r in enumerate(reg) if r["contacted"] and r["comparable"]]
+    highlight = [i for i, r in enumerate(reg) if r["contacted"]]
+    discriminating = discriminating_positions(name)
 
     fig, axes = plt.subplots(3, 1, figsize=(1.15 * width + 2.2, 5.0), sharex=True,
                              facecolor=SURFACE, gridspec_kw={"hspace": 0.38})
-    rows = [("jaspar", [(i, exp_freqs[r["jaspar_col"] - 1] if r["comparable"] else None)
+    rows = [("jaspar", [(i, exp_freqs[r["jaspar_col"] - 1] if r["mapped"] else None)
                         for i, r in enumerate(reg)])]
     rows += [(m, [(i, pred_freqs[m][r["window_pos"] - 1]) for i, r in enumerate(reg)])
              for m in MODELS]
@@ -200,7 +219,7 @@ def figure_motifs(name, pdb_id, chain, spec, position_map, out):
         draw_logo_row(ax, slots, ROW_LABEL[key], highlight)
         if key in MODELS:
             for i, r in enumerate(reg):
-                if not r["comparable"]:
+                if not r["mapped"]:
                     continue
                 value = pcc.get((key, r["window_pos"]))
                 ax.text(i + 0.5, -0.30, "--" if value is None else f"{value:.2f}",
@@ -208,15 +227,21 @@ def figure_motifs(name, pdb_id, chain, spec, position_map, out):
                         color=INK if value is None or value >= 0.25 else RED)
             ax.text(-0.45, -0.30, "PCC", ha="right", va="top", fontsize=7, color=INK2)
 
-    axes[-1].tick_params(axis="x", pad=24)
+    for i, r in enumerate(reg):
+        if r["window_pos"] in discriminating:
+            mark = "\u25b2" if r["contacted"] else "\u25b2\u2020"
+            axes[-1].text(i + 0.5, -0.62, mark, ha="center", va="top", fontsize=8, color=BLUE)
+    axes[-1].tick_params(axis="x", pad=34)
     axes[-1].set_xticks([i + 0.5 for i in range(width)])
     axes[-1].set_xticklabels(
-        [f"{r['window_pos']}\n{'J' + str(r['jaspar_col']) if r['comparable'] else '-'}"
+        [f"{r['window_pos']}\n{'J' + str(r['jaspar_col']) if r['mapped'] else '-'}"
          for r in reg], fontsize=7, color=INK2)
     axes[-1].set_xlabel(
         "window position / JASPAR column\n"
-        "dashed outline: contacted position     grey: no aligned JASPAR column"
-        "     red PCC: below the 0.25 threshold",
+        "dashed outline: contacted position     grey: no JASPAR column"
+        "     red PCC: below the 0.25 threshold\n"
+        "\u25b2 H-bond score still discriminates bases after re-minimizing (2\u03c3)"
+        "     \u2020 not contacted by the protein: DNA-shape effect, not a protein\u2013base H-bond",
         fontsize=8, color=INK2, labelpad=10)
     axes[-1].set_xlim(0, width)
     fig.suptitle(f"{pdb_id}:{chain} predicted motifs vs {spec['matrix_id']} ({spec['release']})",
@@ -267,8 +292,9 @@ def figure_part2(out):
              ("baseline", "dS_full_baseline")]
     values = [float(primary[column]) for _, column in terms]
     ax.barh(range(len(terms)), values, 0.5, color=[BLUE if v else GRAY for v in values])
+    zero_label = {"H-bond": "  0 (fixed pose)", "baseline": "  0 (excludes the methyl carbon)"}
     for i, v in enumerate(values):
-        ax.text(v, i, f" {v:.2f} " if v else "  0 (does not see the methyl)",
+        ax.text(v, i, f" {v:.2f} " if v else zero_label.get(terms[i][0], "  0"),
                 va="center", ha="right" if v < 0 else "left", fontsize=7, color=INK2)
     ax.axvline(0, color=GRID, linewidth=1)
     ax.set_yticks(range(len(terms)))
