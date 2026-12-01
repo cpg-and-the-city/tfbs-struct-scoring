@@ -103,6 +103,6 @@ Scoring can begin once these five are in place:
 - [ ] Methyl-Spec-seq numbers and the assay's strand convention recorded somewhere we can cite
 
 Member 3's sequence from there: freeze `scoring.methyl` in `config/config.yaml`, then `make
-methylate`, `make score`, `make score-geometry`, then figures and write-up. The weights get frozen
+methylate`, `make score`, then figures and write-up. The weights get frozen
 first so they are fixed before anyone sees the measured effects — standard practice for keeping a
 comparison clean.

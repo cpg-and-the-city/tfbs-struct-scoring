@@ -65,7 +65,6 @@ decoy controls; `make score` scores them. The frozen methyl term gives ΔS(full 
 them: [docs/member3_handoff_to_members_4_5.md](docs/member3_handoff_to_members_4_5.md).
 
 **Comparisons (not the main result)**
-- `results/member3/geometry/`: our re-implementation of the same energy, with per-bond angles (`make score-geometry`).
 - `results/member3/relaxed/`: builds re-minimized after substitution (`make relax score-relaxed`, which needs AmberTools; `docs/member3_relaxed_comparison.md`). A relaxed absolute total carries about ±1 kcal/mol; compare within the set, and check `n_hbonds` on both members before believing a multi-kcal ΔHB.
 - `docs/member3_chimera_comparison.md`: the paper's exact setup (Chimera 1.8) vs Amber across 8 conditions; Amber gives the same results ~60× faster.
 
