@@ -192,6 +192,9 @@ compare:
   log_base: e                # D4: natural log (nats)
   ic_trim: null              # C2: no end-trimming for primary metrics | sensitivity: 0.5 bits
   pcc_threshold: 0.25        # Persikov & Singh 2014, as used by Farrel p. i309
-  core_columns: null         # D6: PENDING team; must be set for the secondary metric. null = not reported yet |
-                             #   top_ic (core_n highest-IC aligned JASPAR columns) | {1B8I_B: [cols], 1IC8_A: [cols]}
+  core_columns: top_ic       # D6: DECIDED 2026-12-01. core_n highest-IC aligned JASPAR columns, ties to the
+                             #   lower column number; uses the JASPAR matrix only, never the predictions.
+                             #   Selects 1B8I_B cols 3-6, 1IC8_A cols 2-5. Alternatives: null (not reported)
+                             #   | {1B8I_B: [cols], 1IC8_A: [cols]}. See docs/DECISIONS.md D6 for the
+                             #   1IC8 sensitivity limitation this rule does not fix.
   core_n: 4                  # D6: used only when core_columns is top_ic (Farrel: 44 core columns / 11 chains)

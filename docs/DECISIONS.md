@@ -68,8 +68,8 @@ Main sources:
 | D9 | H-bond implementation | ProFlex 5.1 (FIRST), Farrel Eq. 2 parameters | INHERITED |
 | D10 | Methyl-contact term | Frozen 2026-11-27 before the Methyl-Spec-seq comparison | INHERITED |
 | - | Structure preparation | Amber minimize once (100 SD + 100 CG), 3.9 Å contacts, 8-bp window, single-substitution builds | INHERITED |
-| D1 | Baseline stand-in | Accept the untrained contact score, labeled as a stand-in | PENDING (team) |
-| D6 | Core columns | Must be chosen (the secondary metric needs them); proposal in the entry | PENDING (team) |
+| D1 | Baseline stand-in | Accept the untrained contact score, labeled as a stand-in everywhere | DECIDED (M3) |
+| D6 | Core columns | `top_ic`: the 4 highest-IC aligned JASPAR columns per chain (1B8I_B 3-6, 1IC8_A 2-5) | DECIDED (M3) |
 | P2 | How Part 2 is reported | Proposal: frozen term's sign vs Yin, with the contributing methyl contacts | PENDING (team) |
 | D12 | Part 2 decoy CpGs | Required (roadmap R2); needs builds from Member 2 | PENDING (team) |
 | A3 | Yin's assayed duplex vs the 5EF6 template | Verify sequence and that both strands were methylated (assumption 3; Excel task 1.6) | PENDING (Member 1) |
@@ -296,27 +296,58 @@ directly; the entries below supersede them.
 
 - **Issue.** The Farrel MB potential is not available; Member 4's baseline is an untrained
   side-chain/base contact score with a clash penalty.
-- **Proposal.** Accept it, label it everywhere as a stand-in, and state that the project tests "does an
-  explicit H-bond term add value to a crude contact baseline", not Farrel's exact comparison (roadmap
-  R3). No training set exists, so there is no homolog leakage to control.
+- **Decision (2026-12-01, M3).** Accept it as proposed. The baseline is labeled a stand-in everywhere it
+  appears, and the claim the project makes is "does an explicit H-bond term add value to a crude contact
+  baseline", **not** Farrel's exact comparison (roadmap R3). No training set exists, so there is no
+  homolog leakage to control.
+- **Why it can be settled rather than waited on.** The Farrel MB potential is not published and the
+  authors did not answer our enquiry, so no amount of waiting makes the real potential available. The
+  honest route is to name the substitution rather than imply equivalence.
+- **What must not be claimed.** That the project reproduces Farrel's scoring function, or that the
+  `baseline -> baseline_hbond` improvement is comparable in size to his 86% -> 93%. Two of three terms
+  are implemented and one of those is a stand-in, so our ceiling sits below his.
 
 ### D6. Core columns
 
 - **Issue.** Assumption 2 makes IC-weighted PCC ≥ 0.25 "on the four core positions" the secondary
   metric, so a core set must be chosen; it cannot be left out. Farrel reports "44 columns" of core
   positions over 11 homeodomain chains (p. i311), i.e. four per chain, but does not list them.
-- **Proposal.** Fix a rule before any comparison: the four JASPAR columns inside the mapped window with
-  the highest IC, plus any contacted column outside that set reported separately. This uses only the
-  JASPAR matrix, not the predictions. Variant to consider: the same rule, but always including the
-  column of the H-bond-contacted G:C (see below).
+- **Decision (2026-12-01, M3).** `compare.core_columns: top_ic` with `core_n: 4` — the four JASPAR
+  columns inside the mapped window with the highest IC, ties broken toward the lower column number.
+  Uses only the JASPAR matrix, never the predictions. The documented variant (force in the
+  H-bond-contacted G:C) was **considered and rejected**: see the sensitivity note below, which shows it
+  would not have improved the metric's sensitivity, only its appearance.
+- **Why `top_ic` and not a contacted-only pool.** Farrel reports 44 core columns over 11 chains (p. i311)
+  but never lists them, and the authors did not answer our enquiry, so the rule is ours to fix and
+  defend. `top_ic` is prediction-blind, reproduces Farrel's four-per-chain count exactly, and selects the
+  columns where the IC weighting makes the 0.25 threshold most achievable (see the ceiling table below),
+  so a pass there carries the most meaning.
 - **What the proposal selects** (computed 2026-11-27 from JASPAR and the position map only; no
   prediction involved): 1B8I:B → JASPAR columns 3-6 (window positions 1-4, all contacted).
   1IC8:A → JASPAR columns 2-5 (window positions 5-8; positions 7 and 8 are not contacted), which
   **leaves out column 1, the Lys273-contacted position** (IC 0.69 bits). That column is still scored
   in the primary `aligned` scope, but the team should decide whether the core set must include the
   contacted G:C position (roadmap R4).
+- **Limitation this rule does not fix (recorded 2026-12-01, M3).** On **1IC8 the secondary metric rests
+  on a single column that the H-bond term can affect**, and no choice of core rule changes that. The term
+  moves predicted window positions 2, 3 and 6; windows 2 and 3 carry **no JASPAR column at all** in the
+  register, so they can never enter any scope, and of the core set only window 6 (col 3) is live. The
+  contacted-only variant would have given one live column out of three instead of one out of four — no
+  real gain. Windows 4 and 5 are protein-contacted yet still inert, so contact is not a reliable proxy
+  for "the term can move this column". 1B8I is healthy by comparison: the term moves windows 2, 3, 4, 5
+  and three of those sit inside its core set. **Report the 1IC8 secondary metric with this caveat
+  attached, or not at all.**
+- **A selection rule must not use this.** "Which columns the term moved" is derived from the predictions,
+  so choosing the core set by it would defeat `compare.lock_tag` and D6's own prediction-blind
+  requirement. Contactedness is prediction-independent and would have been legitimate; column-moved-ness
+  is not. The limitation is therefore documented, not optimized against.
+- **IC ceilings (JASPAR only).** `pcc_ic` is `r x ic/2`, so each column's score is capped at `ic/2` and
+  the 0.25 threshold is a different hurdle per column: 1B8I cols 3-6 (IC 1.68) cap at 0.84 and need
+  r >= 0.30; 1IC8 cols 2-5 (IC 1.51) cap at 0.75 and need r >= 0.33; 1IC8 col 1 (IC 0.69) caps at 0.35
+  and needs **r >= 0.72**. Every mapped column can clear 0.25 in principle, but not at the same cost.
+  Dropping 1IC8 col 1 from the core set drops the column where a pass would have meant least.
 - **Config.** `compare.core_columns`: `null` (pending; secondary metric not reported yet), `top_ic`
-  (this proposal, size `compare.core_n`), or an explicit `{protein: [JASPAR columns]}` mapping.
+  (chosen, size `compare.core_n`), or an explicit `{protein: [JASPAR columns]}` mapping.
   `make compare` then reports a `core` scope beside `aligned` and `contacted`.
 
 ### P2. How Part 2 is reported
