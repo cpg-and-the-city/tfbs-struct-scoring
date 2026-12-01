@@ -1,5 +1,7 @@
 # Design decision log
 
+*Abbreviations used here: **KL** Kullback–Leibler divergence; **AKL** average symmetric Kullback–Leibler divergence; **ITC** isothermal titration calorimetry; **FIRST** Floppy Inclusion and Rigid Substructure Topography (the algorithm ProFlex implements); **QC** quality control; **5mC** 5-methylcytosine; **HIE** histidine, epsilon tautomer (neutral, hydrogen on NE2); **SD** steepest descent; **CG** conjugate gradient; **3DNA** three-dimensional nucleic acid structure analysis; **OL21** the AMBER DNA force field, bsc0 plus OL corrections; **MB** multibody, Farrel's unpublished residue-level potential. Full list: [glossary](GLOSSARY.md).*
+
 Started 2026-11-27 by Sriya Veeramachaneni (Member 5, integration). This file is the single record of
 how each open design question (D1-D14 in `docs/ROADMAP.md`, plus conflicts found while merging) was
 settled. Every value the pipeline reads for these decisions lives in `config/config.yaml`; the

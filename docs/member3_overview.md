@@ -1,5 +1,7 @@
 # Member 3: energy terms (hydrogen bonds and 5mC), overview
 
+*Abbreviations used here: **ITC** isothermal titration calorimetry; **FIRST** Floppy Inclusion and Rigid Substructure Topography (the algorithm ProFlex implements); **5mC** 5-methylcytosine; **5CM** the residue name for 5-methylcytosine in Protein Data Bank and AMBER files; **3DNA** three-dimensional nucleic acid structure analysis. Full list: [glossary](GLOSSARY.md).*
+
 **Start here.** This page summarizes what Member 3 produces, how, and what we found. Each section
 links to a detail page.
 

@@ -1,5 +1,7 @@
 # tfbs-struct-scoring
 
+*Abbreviations used here: **PFM** position frequency matrix; **ITC** isothermal titration calorimetry; **FIRST** Floppy Inclusion and Rigid Substructure Topography (the algorithm ProFlex implements); **5mC** 5-methylcytosine; **5CM** the residue name for 5-methylcytosine in Protein Data Bank and AMBER files; **MSU** Michigan State University; **3DNA** three-dimensional nucleic acid structure analysis. Full list: [glossary](docs/GLOSSARY.md).*
+
 Does an explicit hydrogen-bond term improve structure-based prediction of homeodomain binding motifs, and can the same framework capture the effect of CpG methylation?
 
 Authors: Kirti Hargunani, Anoushka Samuel, Vedika Sridhar, Neha Thakar, Sriya Veeramachaneni

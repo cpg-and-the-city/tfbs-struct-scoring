@@ -1,5 +1,7 @@
 # How hydrogen bonds are scored (tasks 3.1–3.2)
 
+*Abbreviations used here: **FIRST** Floppy Inclusion and Rigid Substructure Topography (the algorithm ProFlex implements). Full list: [glossary](GLOSSARY.md).*
+
 **Summary:** we score with **ProFlex 5.1**, the open-source current release of FIRST, the tool the
 paper used. Each bond gets an energy from its distance and angles; we add up the bonds between the
 protein and the 8 bp DNA window.

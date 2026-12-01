@@ -1,5 +1,7 @@
 # Why we prepare structures with Amber: comparison with the paper's exact setup
 
+*Abbreviations used here: **RMSD** root-mean-square deviation; **RMS** root mean square; **HB** hydrogen bond; **SD** steepest descent; **CG** conjugate gradient. Full list: [glossary](GLOSSARY.md).*
+
 ## Bottom line
 
 > **We reran the paper's exact setup (Chimera 1.8, 100 + 100 minimization steps, as stated in the

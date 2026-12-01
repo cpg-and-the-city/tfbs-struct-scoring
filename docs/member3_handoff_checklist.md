@@ -2,6 +2,8 @@
 
 *Written 2026-11-25. **Historical — all three pieces were delivered; superseded 2026-11-29.***
 
+*Abbreviations used here: **ITC** isothermal titration calorimetry; **5mC** 5-methylcytosine; **5CM** the residue name for 5-methylcytosine in Protein Data Bank and AMBER files. Full list: [glossary](GLOSSARY.md).*
+
 > **This page is kept as a record of what was asked for, not as an open list.** All three pieces
 > arrived: `make methylate` (PR #3), the eight methylation-state structures and their manifest rows
 > (PR #3, #5), and Part 2 is scored — see [the methyl term](member3_methyl_term.md) and

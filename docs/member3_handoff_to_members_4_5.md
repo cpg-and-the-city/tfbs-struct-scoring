@@ -3,6 +3,8 @@
 *As of 2026-11-30. Replaces the Member 3 side of the retired
 [Members 1 & 2 → 3 & 4 checklist](member3_handoff_checklist.md).*
 
+*Abbreviations used here: **KL** Kullback–Leibler divergence; **AKL** average symmetric Kullback–Leibler divergence; **PFM** position frequency matrix; **5mC** 5-methylcytosine; **5CM** the residue name for 5-methylcytosine in Protein Data Bank and AMBER files; **sd** standard deviation (lowercase, to stay distinct from **SD**, steepest descent). Full list: [glossary](GLOSSARY.md).*
+
 Part 1 and Part 2 scoring are finished and committed. This page is what Members 4 and 5 need from them:
 which numbers to use, which not to, and the limitations Member 3 is handing over with their values
 already filled in.

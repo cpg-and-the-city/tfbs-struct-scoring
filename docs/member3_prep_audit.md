@@ -1,5 +1,7 @@
 # Structure issues to discuss with Member 2
 
+*Abbreviations used here: **RMSD** root-mean-square deviation; **RMS** root mean square; **RCSB** Research Collaboratory for Structural Bioinformatics, which hosts the Protein Data Bank; **HB** hydrogen bond; **3DNA** three-dimensional nucleic acid structure analysis. Full list: [glossary](GLOSSARY.md).*
+
 **Summary:** the template structures are well prepared. The problem is the 48 substituted structures:
 the new base is dropped in without letting anything around it adjust, so half of them have atoms
 overlapping. That follows the paper's own order of steps, but two of these overlaps create huge,

@@ -1,5 +1,7 @@
 # Comparison: minimizing every substituted structure
 
+*Abbreviations used here: **SD** steepest descent; **CG** conjugate gradient; **sd** standard deviation (lowercase, to stay distinct from **SD**, steepest descent). Full list: [glossary](GLOSSARY.md).*
+
 **Summary:** if each substituted structure is briefly minimized (a deviation from the paper), every
 atom overlap disappears and the two huge outliers shrink from about +100 to about +10 kcal/mol. The
 ranking of the other substitutions changes only modestly. The main result stays the paper's protocol;

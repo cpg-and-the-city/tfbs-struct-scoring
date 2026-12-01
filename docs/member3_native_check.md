@@ -1,5 +1,7 @@
 # Check against the paper (task 3.3)
 
+*Abbreviations used here: **IC** information content; **AKL** average symmetric Kullback–Leibler divergence. Full list: [glossary](GLOSSARY.md).*
+
 **Summary:** both contacts the paper highlights are found by ProFlex in our native structures.
 Arg258 → guanine is the strongest bond in 1B8I. Lys273 → guanine in 1IC8 is present but weak; there,
 Asn270 → adenine is the dominant base contact.
