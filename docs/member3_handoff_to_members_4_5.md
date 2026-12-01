@@ -57,7 +57,22 @@ and `discrimination_by_build.tsv`. The result Members 4 and 5 need:
 
 The spread is over **all four bases at a position, the native included**. Only the three non-native
 bases are built as mutants, so the native contributes its own 0; see `four_base_spread` in
-`scripts/discrimination.py`. The table's `*_subs_only` columns hold the older three-base spread, and the
+`scripts/discrimination.py`. This is the same convention `src/hdmotif/matrix.py` already used for the
+PFM, where the native cell is filled with 0.0, so the motifs and `make compare` were never affected —
+`discrimination.py` was the one module that diverged from it.
+
+Columns in `discrimination_by_position.tsv`:
+
+| column | meaning |
+|---|---|
+| `spread_as_built`, `spread_relaxed` | the spread over all four bases. **Use these.** |
+| `spread_*_subs_only` | the older three-base spread, kept so the change is auditable. Do not report. |
+| `as_built_signal` | as-built spread > 0.5 |
+| `relaxed_signal` | relaxed spread > 0.64 (1σ) |
+| `relaxed_signal_2sigma` | relaxed spread > 1.27 (2σ). **This is the one to annotate figures with.** |
+| `verdict_differs_from_subs_only` | true only at 1IC8 pos 5 |
+| `n_substitutions` | 3 everywhere, a reminder that the fourth base is the native |
+| `any_clash_as_built` | whether any build at this position carried an atom overlap | The table's `*_subs_only` columns hold the older three-base spread, and the
 only position whose verdict depends on the difference is 1IC8 pos 5 (0.410 over the substitutions,
 **1.525** over all four), where all three alternatives sit about 1.2-1.5 kcal/mol below the native while
 barely differing from each other. Thanks to Member 4 for catching this.
@@ -77,10 +92,14 @@ re-minimization" describes the relaxed set only, so do not put that label on an 
 1. **Keep the as-built set as the primary PFM input.** This is D8 and Farrel's protocol; the minimized
    set is not a second candidate matrix, and the "don't mix sets" rule below still holds.
 2. **Use it to annotate.** When a figure shows per-position information content, mark which positions
-   clear the 2σ floor. Five of sixteen is the honest denominator for "positions where the H-bond term
-   carries base-specific information", and a reader will ask.
-3. **Use it to bound claims.** A per-position claim at 1B8I 1, 5–8 or 1IC8 1–5, 8 is below the noise
-   floor in both sets; those positions are not evidence either way.
+   clear the 2σ floor. **Six of sixteen** is the honest denominator for "positions where the H-bond term
+   carries base-specific information" in the relaxed set, and a reader will ask. If the figure is built
+   from the as-built scores, its own denominator is five of sixteen — quote the one that matches the
+   numbers in the figure, and say which set it came from.
+3. **Use it to bound claims.** A per-position claim at 1B8I 1, 5–8 or 1IC8 1–4, 8 is below the noise
+   floor in both sets; those positions are not evidence either way. (1IC8 5 was in this list until the
+   native was counted as the fourth base; it now clears 2σ in the relaxed set at 1.525, though it is
+   still flat as built.)
 4. **If you want a sensitivity arm**, the relaxed matrix is the natural one, declared as such — not
    swapped in for the headline.
 
