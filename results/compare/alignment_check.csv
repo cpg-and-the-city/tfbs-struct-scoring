@@ -1,0 +1,5 @@
+protein,model,matrix_id,release,free_strand,free_offset,register_strand,register_offset,agrees,free_score
+1B8I_B,baseline,MA0222.1,JASPAR2014,-,4,+,2,False,1.3615804601592272
+1B8I_B,baseline_hbond,MA0222.1,JASPAR2014,+,2,+,2,True,3.012267733160653
+1IC8_A,baseline,MA0046.1,JASPAR2014,+,-2,+,-3,False,3.049319807146437
+1IC8_A,baseline_hbond,MA0046.1,JASPAR2014,+,-2,+,-3,False,3.208159308435349

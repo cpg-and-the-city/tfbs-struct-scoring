@@ -1,0 +1,37 @@
+{
+  "lock_tag": "design-lock-v1",
+  "lock_commit": "6aa47f554e31858b474647ba50fa3531f0e19b7e",
+  "git_commit": "6aa47f554e31858b474647ba50fa3531f0e19b7e",
+  "config_hash": "283ee37abdc7",
+  "settings": {
+    "lock_tag": "design-lock-v1",
+    "matrices": {
+      "1B8I_B": {
+        "matrix_id": "MA0222.1",
+        "release": "JASPAR2014"
+      },
+      "1IC8_A": {
+        "matrix_id": "MA0046.1",
+        "release": "JASPAR2014"
+      },
+      "5EF6_A": {
+        "matrix_id": "MA0901.1",
+        "release": "JASPAR2016"
+      }
+    },
+    "register": "position_map",
+    "position_map": "results/member1/position_map.csv",
+    "alignment_check": true,
+    "pseudocount": 0.25,
+    "kl": "symmetric",
+    "kl_secondary": "jaspar_vs_predicted",
+    "log_base": "e",
+    "ic_trim": null,
+    "pcc_threshold": 0.25,
+    "core_columns": "top_ic",
+    "core_n": 4
+  },
+  "primary_metric": "akl_symmetric over scope 'aligned', change baseline -> baseline_hbond per protein",
+  "secondary_metric": "IC-weighted PCC >= pcc_threshold over scope 'core' (D6)",
+  "core_columns_note": null
+}
