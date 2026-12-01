@@ -87,7 +87,7 @@ term detecting specificity at position 7.
    far better behaved, so compare within a set, never across. Comparing two bases at one position
    cancels the shared native, so Part 1 discrimination is readable down to **1.27** kcal/mol (2σ) —
    `make discrimination` reports it.
-2. **Don't treat the relaxed rank agreements (0.87 for 1B8I, 0.75 for 1IC8) as a physical result.**
+2. **Don't treat the relaxed rank agreements (0.83 for 1B8I, 0.75 for 1IC8) as a physical result.**
    They are single-shot, so part of the 1IC8 disagreement is the relaxation's own noise rather than the
    substitution. Replicate before drawing a conclusion about 1IC8.
 3. **Don't let the methyl be scored twice.** `hdmotif/baseline.py` already excludes `C5A`
