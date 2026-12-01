@@ -21,19 +21,49 @@ def add_methyl(residue, templates):
     """Turn DC into 5CM by placing C5A from 3DNA's standard 5CM fitted on the crystal ring; return fit RMSD.
 
     The fit puts C5A in the ring plane at the template's C5-C5A bond length (fallback from SPEC section 6).
+
+    Exact mirror of remove_methyl: the methyl replaces C5's hydrogen, so a protonated cytosine loses H5
+    and gains METHYL_H from the same fitted template. Leaving H5 in place puts a hydrogen 0.48 A from C5A,
+    which tleap rejects (5CM has no H5 atom type) and which perturbs ProFlex's hydrogen-bond network.
     """
     if residue.get_resname() != "DC":
         raise ValueError(f"add_methyl needs DC, got {residue.get_resname()} at {residue.get_full_id()}")
     tmpl = templates["5CM"]
-    names = [n for n in tmpl if n != "C5A" and n in residue]  # cytosine ring + C1'
+    names = [n for n in tmpl if n != "C5A" and n not in METHYL_H and n in residue]  # cytosine ring + C1'
     sup = SVDSuperimposer()
     sup.set(np.array([residue[n].coord for n in names], float), np.array([tmpl[n] for n in names]))
     sup.run()
     rot, tran = sup.get_rotran()
-    residue.add(Atom("C5A", (tmpl["C5A"] @ rot + tran).astype("f"), 0.0, 1.0, " ", " C5A", None, element="C"))
+    protonated = "H5" in residue
+    if protonated:
+        residue.detach_child("H5")
+    for name in ("C5A",) + (METHYL_H if protonated else ()):
+        residue.add(Atom(name, (tmpl[name] @ rot + tran).astype("f"), 0.0, 1.0, " ", f"{name:>4}", None,
+                         element="C" if name == "C5A" else "H"))
     residue.resname = "5CM"
     residue.id = ("H_5CM", residue.id[1], residue.id[2])
     return sup.get_rms()
+
+
+def methyl_problems(residue, protonated=True):
+    """Why this residue is not the 5CM that amber/5CM.lib parameterizes; empty list when it is sound.
+
+    5CM is DC with H5 replaced by thymine's methyl (amber/build_5cm.py), and C5's charge is derived as
+    q(C5) + q(H5) - (q(C5A) + 3 q(H5A)). So H5 must be gone and the methyl complete, or the residue is one
+    the force field does not describe: tleap has no atom type for H5, and the net charge is wrong by
+    q(H5) - 3 q(H5A) = -0.0447 e. Pass protonated=False for a united-atom model with no hydrogens at all.
+    """
+    if residue.get_resname() != "5CM":
+        return [f"not 5CM: {residue.get_resname()}"]
+    ids = {a.get_id() for a in residue}
+    problems = []
+    if "C5A" not in ids:
+        problems.append("missing C5A")
+    if "H5" in ids:
+        problems.append("H5 still present; the methyl replaces it")
+    if protonated and (missing := [h for h in METHYL_H if h not in ids]):
+        problems.append(f"missing methyl hydrogens {missing}")
+    return problems
 
 
 def remove_methyl(residue):

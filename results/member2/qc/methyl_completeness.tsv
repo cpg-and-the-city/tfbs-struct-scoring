@@ -1,0 +1,16 @@
+build_id	residue	n_atoms	closest_pair	d_closest_pair	sound	problems
+5EF6_A_decoy_C14_meth	C14	33	N4-H42	1.005	True	
+5EF6_A_decoy_C8_meth	C8	33	N4-H42	1.005	True	
+5EF6_A_decoy_F11_meth	F11	33	N4-H42	1.005	True	
+5EF6_A_decoy_F5_meth	F5	33	N4-H42	0.991	True	
+5EF6_A_full	F7	33	N4-H42	0.993	True	
+5EF6_A_full	C11	33	N4-H42	0.996	True	
+5EF6_A_hemiBot	C11	33	N4-H42	0.996	True	
+5EF6_A_hemiTop	F7	33	N4-H42	0.993	True	
+5EGO_B_decoy_D28_meth	D28	33	N4-H42	1.005	True	
+5EGO_B_decoy_D34_meth	D34	33	N4-H42	1.006	True	
+5EGO_B_decoy_E8_meth	E8	33	N4-H42	1.005	True	
+5EGO_B_full	D33	33	N4-H42	0.994	True	
+5EGO_B_full	E4	33	N4-H42	0.997	True	
+5EGO_B_hemiBot	D33	33	N4-H42	0.994	True	
+5EGO_B_hemiTop	E4	33	N4-H42	0.997	True	

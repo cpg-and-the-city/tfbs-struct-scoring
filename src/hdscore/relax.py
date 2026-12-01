@@ -121,12 +121,19 @@ def main(config_path, only=None, force=False):
     builds = df.drop_duplicates("build_id")[["build_id", "pdb_id", "chain"]].sort_values("build_id")
     if only:
         builds = builds[builds["build_id"].isin(only)]
+    # The free region is defined on the template's native build. Part 1 names it {name}_native; Part 2's
+    # native is the fully methylated state ({name}_full), so take the name from the manifest's is_native flag.
+    native_by_template = {}
+    for row in df[df["is_native"].fillna(False)].drop_duplicates("build_id").itertuples(index=False):
+        native_by_template.setdefault(f"{row.pdb_id}_{row.chain}", row.build_id)
+
     rows, free_by_template = [], {}
     for b in builds.itertuples(index=False):
         name = f"{b.pdb_id}_{b.chain}"
         if name not in free_by_template:
             window = json.loads((project_path(cfg, "windows") / f"{name}.json").read_text())
-            free_by_template[name] = free_residues(read(src_dir / f"{name}_native.pdb"), window, b.chain,
+            native = native_by_template.get(name, f"{name}_native")
+            free_by_template[name] = free_residues(read(src_dir / f"{native}.pdb"), window, b.chain,
                                                    rc["free_radius"])
             log.info("%s: free region %d residues: %s", name, len(free_by_template[name]),
                      sorted(free_by_template[name]))
@@ -137,7 +144,9 @@ def main(config_path, only=None, force=False):
             pos = df[df["build_id"] == b.build_id].iloc[0]
             model = read(out)
             window = json.loads((project_path(cfg, "windows") / f"{name}.json").read_text())
-            if pos["is_native"]:
+            # Part 2 rows carry no position (the methyl state, not one substituted pair), so inspect the
+            # whole window as for a native; only a Part 1 substitution narrows it to its own base pair.
+            if pos["is_native"] or pd.isna(pos["position"]):
                 inspect = [(p[f"{s}_chain"], p[f"{s}_resnum"]) for p in window["positions"] for s in ("ref", "comp")]
             else:
                 p = window["positions"][int(pos["position"]) - 1]

@@ -12,6 +12,7 @@ from Bio.PDB import NeighborSearch
 from Bio.PDB.Polypeptide import is_aa
 
 from hdprep import load_config, manifest, project_path, start_log, structures
+from hdprep.methylate import methyl_problems
 from hdprep.pdbio import DNA_BACKBONE, SUGAR_H, get_residue, read_cif
 from hdprep.variants import closest_contacts, read_pdb
 
@@ -84,6 +85,32 @@ def clash_geometry(cfg, name, window, df):
     return rows
 
 
+def methyl_completeness(cfg, name, df):
+    """Every 5CM in every build of this template: methyl complete, H5 gone, no atoms sitting on each other.
+
+    Part 1 and the `hydrogens` table read the prepared template, so nothing here used to open a Part 2 or
+    decoy build. `make decoys` is the first stage that *adds* a methyl rather than deleting one, which is
+    where an incomplete 5CM can appear (see hdprep.methylate.methyl_problems).
+    """
+    rows = []
+    for bid in sorted(df[df["pdb_id"] + "_" + df["chain"] == name]["build_id"].unique()):
+        path = project_path(cfg, "mutants") / f"{bid}.pdb"
+        if not path.exists():
+            continue
+        model = read_pdb(path)
+        protonated = any(a.element == "H" for a in model.get_atoms())
+        for r in [r for r in model.get_residues() if r.get_resname() == "5CM"]:
+            atoms = list(r)
+            closest = min((float(np.linalg.norm(a.coord - b.coord)), f"{a.get_id()}-{b.get_id()}")
+                          for i, a in enumerate(atoms) for b in atoms[i + 1:])
+            problems = methyl_problems(r, protonated)
+            rows.append({"build_id": bid, "residue": f"{r.get_parent().id}{r.id[1]}",
+                         "n_atoms": len(atoms), "closest_pair": closest[1],
+                         "d_closest_pair": round(closest[0], 3), "sound": not problems,
+                         "problems": "; ".join(problems)})
+    return rows
+
+
 def hydrogens(cfg, name, entry, window, cutoff):
     """His tautomer from the H atoms present; Asn/Gln/His polar atoms near base N/O, labelled complementary or not."""
     model = read_pdb(project_path(cfg, "prepared") / f"{name}.pdb")
@@ -121,7 +148,7 @@ def main(config_path):
     log = start_log("qc", cfg)
     cutoff = cfg["qc"]["polar_contact_angstrom"]
     df = manifest.read(project_path(cfg, "manifest"))
-    out = {"contact_survival": [], "clash_geometry": [], "hydrogens": []}
+    out = {"contact_survival": [], "clash_geometry": [], "hydrogens": [], "methyl_completeness": []}
     for entry in structures(cfg):
         name = f"{entry['pdb_id']}_{entry['chain']}"
         window = json.loads((project_path(cfg, "windows") / f"{name}.json").read_text())
@@ -129,11 +156,20 @@ def main(config_path):
         if entry["part"] == "part1":
             out["contact_survival"] += contact_survival(cfg, name, entry, window, cutoff)
             out["clash_geometry"] += clash_geometry(cfg, name, window, df)
+        else:
+            out["methyl_completeness"] += methyl_completeness(cfg, name, df)
     qc_dir = project_path(cfg, "results") / "qc"
     qc_dir.mkdir(parents=True, exist_ok=True)
     for stem, rows in out.items():
         pd.DataFrame(rows).to_csv(qc_dir / f"{stem}.tsv", sep="\t", index=False)
         log.info("%s: %d rows -> %s", stem, len(rows), qc_dir / f"{stem}.tsv")
+    mc = out["methyl_completeness"]
+    for r in [r for r in mc if not r["sound"]]:
+        log.error("unsound 5CM %s %s: %s (closest pair %s %.2f A)", r["build_id"], r["residue"],
+                  r["problems"], r["closest_pair"], r["d_closest_pair"])
+    log.info("methyl_completeness: %d 5CM residues checked, %d unsound",
+             len(mc), sum(not r["sound"] for r in mc))
+
     cs = pd.DataFrame(out["contact_survival"])
     for _, r in cs[cs["key_contact"]].iterrows():
         log.info("key contact %s %s %s.%s-%s: crystal %s, minimized %s, native %s", r["template"], r["residue"],

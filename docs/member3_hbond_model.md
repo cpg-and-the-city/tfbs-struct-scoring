@@ -25,6 +25,46 @@ donor–H···acceptor angle ≥ 110° (ProFlex defaults; the paper states no o
   `hb_total_minus_native` is the substitution minus the native structure.
 - No energy cutoff is applied to the sums.
 
+## What is not scored: Farrel's π term
+
+Farrel's function has three terms — multibody (weight 1), hydrogen bond (weight 1), π (weight 0.5).
+This project implements the first two, the multibody one as a documented stand-in
+(`hdmotif/baseline.py`), and drops the π term. `DECISIONS.md` D2 records the drop; the reasons are:
+
+- **The functional form is not recoverable.** The paper and the first author's dissertation do not give
+  enough detail to rebuild it — the same obstacle that made the multibody potential unrecoverable.
+  Writing a plausible substitute and calling it Farrel's π term would make the reproduction claim
+  wrong rather than merely incomplete.
+- **It cannot bias what we report.** The research question compares `baseline` against
+  `baseline + hbond`. The π term is absent from both arms, so it is held at zero on each side.
+- **No aromatic stacking exists in these structures.** No Phe/Tyr/Trp/His ring comes within 5.5 Å of a
+  window base in any of the four templates, in the crystal, the minimized template or the native build
+  (`scripts/pi_survey.py` → `results/member3/pi_survey.tsv`).
+- **Part 2 is unaffected.** Neither HOXB13 template has a π-type face-on contact to its window in the
+  crystal, and a methyl is sp³ with no π system of its own, so the methyl term is independent of this.
+
+**The cost, for Limitations.** Three cation–π contacts do exist, all in the Part 1 templates and all
+present in the deposited crystals, so they are not artifacts of `make prepare`:
+
+| contact | crystal | minimized | native |
+|---|---|---|---|
+| 1IC8 Lys273 NZ – E303 T | 3.46 Å / 30° | 3.77 Å / 37° | 3.80 Å / 37° |
+| 1B8I Arg258 gdm – D19 T | 4.47 Å / 38° | 4.42 Å / 33° | 4.42 Å / 33° |
+| 1B8I Arg205 gdm – D20 G | 4.70 Å / 38° | 4.44 Å / 37° | 4.44 Å / 36° |
+
+Distance is centroid-to-centroid, angle is between the cation direction and the base-ring normal; a
+small angle means the cation sits over the ring *face*, which the two-term model does not represent,
+while a large angle means it approaches the ring *edge*, which is a hydrogen bond ProFlex already
+scores. The 5.5 Å / 40° limits are reporting conventions, not published cutoffs.
+
+Two of the three involve the residues the paper singles out, and Lys273 is the sharpest case: ProFlex
+scores its two hydrogen bonds to G304 weakly (−0.6 and −0.5 kcal/mol, 6th and 8th of 8) because of the
+ring-nitrogen angle rule, while the same NZ sits 3.46 Å over T303's face in the crystal — an
+interaction the two-term model does not capture at all. So Part 1's ceiling sits structurally below
+Farrel's 93%-of-columns figure, and the improvement we measure for the hydrogen-bond term reproduces
+part of his 86% → 93% margin, not all of it. (A fourth candidate, 5EGO Arg220 – D31 T, appears only
+after `make prepare` and at exactly the 5.5 Å limit, so it is excluded as a preparation artifact.)
+
 ## Running it
 ```
 make proflex   # once: clones github.com/psa-lab/ProFlex into tools/, pins commit 5808636, builds it (needs gfortran)

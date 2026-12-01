@@ -3,7 +3,7 @@ PY := .venv/bin/python
 PYTHON ?= $(shell command -v python3.12 || command -v python3.11 || echo python3)
 CONFIG ?= config/config.yaml
 
-.PHONY: setup x3dna amber gate fetch contacts prepare mutate methylate qc proflex score score-geometry relax score-relaxed baseline motif part2 compare all test clean
+.PHONY: setup x3dna amber gate fetch contacts prepare mutate methylate decoys qc proflex score score-geometry pi-survey replicate-null discrimination relax score-relaxed baseline motif part2 compare all test clean
 
 setup:
 	$(PYTHON) -m venv .venv
@@ -43,6 +43,10 @@ prepare:
 methylate:
 	$(PY) scripts/methylate.py --config $(CONFIG)
 
+# Member 2: D12 decoy controls -> data/mutants/, manifest
+decoys:
+	$(PY) scripts/decoys.py --config $(CONFIG)
+
 # Member 2 geometry QC -> results/member2/qc/
 qc:
 	$(PY) scripts/qc.py --config $(CONFIG)
@@ -58,6 +62,21 @@ proflex:
 
 score:
 	$(PY) scripts/score_proflex.py --config $(CONFIG)
+
+# geometry survey behind DECISIONS D2: are there pi-type contacts at the window at all?
+pi-survey:
+	$(PY) scripts/pi_survey.py --config $(CONFIG)
+
+# how much the H-bond term tells the bases apart, as built vs relaxed (needs make score score-relaxed)
+discrimination:
+	$(PY) scripts/discrimination.py --config $(CONFIG)
+
+# noise floor of a relaxed dHB: 8 re-minimizations per build from jittered starts; needs AmberTools.
+# PAIRS=null (default) the distant decoys and the two pockets; proximal the three cases under test;
+# part1 the native/substitution pairs behind the 1.27 discrimination threshold; all of them.
+PAIRS ?= null
+replicate-null:
+	$(PY) scripts/replicate_null.py --config $(CONFIG) --replicates 8 --matched --pairs $(PAIRS)
 
 # secondary: our re-implementation with per-bond angles (results/member3/geometry)
 score-geometry:
@@ -90,7 +109,7 @@ compare:
 
 # Raw PDB files to predicted motifs, in order (run serially, not with -j).
 # Needs `make setup x3dna amber proflex` once first. Stops before `compare` (lock-before-look).
-all: fetch contacts prepare mutate methylate qc score baseline motif part2
+all: fetch contacts prepare mutate methylate decoys qc score baseline motif part2
 
 test:
 	$(PY) -m pytest -q
