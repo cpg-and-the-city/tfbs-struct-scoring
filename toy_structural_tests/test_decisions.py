@@ -181,3 +181,25 @@ def test_lock_status_requires_the_tag_to_be_an_ancestor_of_head(tmp_path):
     git(tmp_path, "commit", "-q", "--allow-empty", "-m", "c")
     ok, _, _ = compare_mod.lock_status(tmp_path, "design-lock-v1")
     assert not ok                                        # HEAD does not contain the tag
+
+
+# ---- C3: the IC ceiling and the flat reference ---------------------------------------------------
+
+def test_pcc_ic_ceiling_is_ic_over_two_and_a_perfect_match_reaches_it():
+    """C3: pcc_ic = r * ic/2, so a perfectly shaped prediction scores exactly ic/2."""
+    exp = np.array([[96.0, 1.0, 1.0, 1.0]])
+    rows, _ = mc.compare_fixed(exp, exp.copy(), [{"window_pos": 1, "jaspar_col": 1}])
+    r = rows[0]
+    assert r["pcc_ic"] == pytest.approx(r["pcc_ic_ceiling"])
+    assert r["pcc_ic_fraction_of_max"] == pytest.approx(1.0)
+    assert r["pcc_ic_ceiling"] == pytest.approx(r["ic_jaspar"] / 2.0)
+
+
+def test_a_flat_prediction_scores_zero_and_is_never_correct():
+    """C3: a flat predicted column has zero variance, so pcc_ic is 0 by construction, not by luck."""
+    exp = np.array([[96.0, 1.0, 1.0, 1.0]])
+    flat = np.ones((1, 4))
+    rows, stats = mc.compare_fixed(exp, flat, [{"window_pos": 1, "jaspar_col": 1}])
+    assert rows[0]["pcc_ic"] == 0.0
+    assert not rows[0]["correct"]
+    assert stats["n_correct"] == 0

@@ -61,6 +61,7 @@ Main sources:
 | D5 | JASPAR release and matrices | JASPAR2014 MA0222.1 (1B8I:B), MA0046.1 (1IC8:A); JASPAR2016 MA0901.1 (HOXB13) | DECIDED (M5) |
 | C1 | Fixed register vs free alignment; which columns | Position map's fixed register; primary KL over all aligned columns, contacted columns as a supporting scope; `align()` as a check only | DECIDED (M5) |
 | C2 | Two IC implementations | One IC function (`motif_compare.ic`) on pseudocounted frequencies; no end-trimming for the primary metrics | DECIDED (M5) |
+| C3 | Reading the comparison metrics | `flat` scores 0 columns correct everywhere, so "worse than flat on AKL" is about calibration; the H-bond term saturates 4 of the 5 columns it moves | DECIDED (M3) |
 | D7 | Amide flips | Ratify 1B8I_B Asn254 and 5EGO_B Asn266 flips | DECIDED (M5) |
 | D13 | Part 2 experimental target | Yin 2017 ITC ΔΔG −0.81 kcal/mol, full vs unmethylated, as the only Part 2 check; Zuo 2017 Methyl-Spec-seq deferred | DECIDED (M5) |
 | D11 | Part 2 scale | Methyl term in its own units; compare the direction (sign) only; decoys as null | DECIDED (M5) |
@@ -290,7 +291,12 @@ directly; the entries below supersede them.
   Single-substitution builds plus the additive (independence) model replace Farrel's 65,536 built
   structures. Owner: Member 2.
 
-## PENDING (team)
+## DECIDED (M3)
+
+Settled by Member 3 on 2026-12-01 under the team's standing agreement that pipeline and
+implementation decisions do not need to wait on a vote. The authors of Farrel et al. were
+contacted and did not reply, so anything the paper leaves unspecified is ours to fix and defend
+rather than to wait on.
 
 ### D1. Baseline stand-in
 
@@ -349,6 +355,45 @@ directly; the entries below supersede them.
 - **Config.** `compare.core_columns`: `null` (pending; secondary metric not reported yet), `top_ic`
   (chosen, size `compare.core_n`), or an explicit `{protein: [JASPAR columns]}` mapping.
   `make compare` then reports a `core` scope beside `aligned` and `contacted`.
+
+### C3. Reading the comparison metrics: the flat reference and the IC ceiling
+
+- **Issue.** The first `make compare` run (2026-12-01) is easy to read backwards. Two properties of the
+  metrics, both recorded here so nobody re-derives them under deadline.
+- **The `flat` reference scores 0 columns correct in all six protein x scope combinations, and its
+  `mean_pcc_ic` is exactly 0.** This is structural, not empirical: `pcc_ic` is a Pearson correlation, a
+  flat predicted column has zero variance, so the denominator is 0 and `pcc_ic` returns 0.0. The flat
+  matrix therefore identifies nothing anywhere. It nonetheless wins on AKL against some of our
+  predictions (1B8I_B 1.295, 1IC8_A 1.179), because symmetric KL is lenient toward a distribution that
+  makes no claim and harsh toward a confident wrong one.
+- **Consequence: "worse than flat on AKL" is a statement about calibration, not information.** 1IC8_A's
+  models stay above the flat AKL, yet score 2/5 columns correct in `aligned` and **2/3 in `contacted`**
+  against flat's 0/3. Report it as the predictions being overconfident relative to their accuracy --
+  expected from a sharp two-term model -- and **not** as the predictions being uninformative. Quoting
+  the AKL comparison alone would misstate the result.
+- **The IC ceiling.** `pcc_ic = r * ic/2`, so a column's score is capped at `ic/2`. Reporting a raw
+  `pcc_ic` without its ceiling understates columns drawn from low-IC JASPAR positions. `make compare`
+  writes `pcc_ic_ceiling` and `pcc_ic_fraction_of_max` per column so this is auditable.
+- **Saturation (the main substantive finding of the run).** The H-bond term changes only 5 of the 11
+  aligned columns; at the other 6 it returns identical values for all four bases, so those columns can
+  neither improve nor worsen. Of the 5 it does move, **4 reach essentially the theoretical maximum**:
+  1B8I_B cols 4, 5 and 6 at 0.8420 against a 0.842 ceiling (implied r = 1.000) and 1IC8_A col 3 at
+  0.7532 against 0.754 (r = 0.999). Two of those (cols 4 and 6) came from **-0.2807**, i.e. actively
+  anti-correlated, to perfect. At 1B8I_B window 3 the predicted column is G 0.992 against JASPAR's
+  G 0.958.
+- **So the honest framing is coverage, not accuracy:** where the H-bond term speaks it is right, and it
+  is silent more often than it is wrong. All 6 protein x scope combinations improved on both AKL and
+  mean `pcc_ic`, and none got worse. Of the 5 live columns, 4 improved and 1 worsened.
+- **The single failure is specific and worth chasing, not averaging away.** 1B8I_B col 7 is r = -0.910:
+  JASPAR prefers **C 0.681** and the model predicts **C 0.003**, so its only claim at that column is
+  "not C" and C is the right answer. It is the lowest-IC contacted column in 1B8I_B (IC 0.932). Treat it
+  as a lead, not as noise.
+- **What this does not fix.** The 1IC8_A secondary metric still rests on one live column (D6), the pi
+  term is still unimplemented (D2), the baseline is still a stand-in (D1), and two chains are still two
+  chains against Farrel's eleven. The saturation finding raises the quality of the claim that can be
+  made, not its scope.
+
+## PENDING (team)
 
 ### P2. How Part 2 is reported
 

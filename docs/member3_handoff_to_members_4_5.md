@@ -124,6 +124,49 @@ term detecting specificity at position 7.
    (`EXCLUDED_DNA_ATOMS`) on purpose, so methyl packing is counted once, in Member 3's term. Keep it
    that way in any combined Part 2 model. This closes the fourth old question.
 
+### How to state the comparison result (added 2026-12-01, after the first `make compare`)
+
+The run is easy to read backwards, so here is the framing the numbers support. Full reasoning in
+`docs/DECISIONS.md` C3; every figure below comes from `results/compare/`.
+
+**1. Lead with coverage, not accuracy.** The H-bond term changes only **5 of the 11** aligned columns;
+at the other 6 it returns identical values for all four bases, so they can neither improve nor worsen.
+Of the 5 it moves, **4 reach essentially the theoretical maximum**:
+
+| protein | JASPAR col | pcc_ic | ceiling | % of max |
+|---|---|---|---|---|
+| 1B8I_B | 4 | 0.8420 | 0.8420 | **100.0%** |
+| 1B8I_B | 5 | 0.8420 | 0.8420 | **100.0%** |
+| 1B8I_B | 6 | 0.8420 | 0.8420 | **100.0%** |
+| 1IC8_A | 3 | 0.7532 | 0.7540 | **99.9%** |
+| 1B8I_B | 7 | −0.4241 | 0.4661 | −91.0% |
+
+Cols 4 and 6 came from **−0.2807** — actively anti-correlated — to perfect. At 1B8I_B window 3 the
+predicted column is G 0.992 against JASPAR's G 0.958. So the claim is: **where the H-bond term speaks
+it is right, and it is silent more often than it is wrong.** `pcc_ic_fraction_of_max` in
+`per_position.csv` is the column to quote; a raw `pcc_ic` understates a low-IC column.
+
+**2. Do not quote the AKL-vs-flat comparison on its own.** The `flat` reference beats some of our
+predictions on AKL (1B8I_B 1.295, 1IC8_A 1.179) but scores **0 columns correct in all six protein ×
+scope combinations** — `pcc_ic` is exactly 0 for all 27 of its columns, by construction, because a flat
+column has zero variance. Flat identifies nothing anywhere; symmetric KL simply rewards a distribution
+that makes no claim. 1IC8_A stays above the flat AKL yet gets 2/5 columns right in `aligned` and
+**2/3 in `contacted`** against flat's 0/3. Report that as the predictions being **overconfident
+relative to their accuracy**, which is what a sharp two-term model should do — not as their being
+uninformative.
+
+**3. The consistency is worth stating.** All **6 of 6** protein × scope combinations improved on both
+AKL and mean `pcc_ic`, and **none got worse**. Of the 5 live columns, 4 improved and 1 worsened.
+
+**4. One failure, and it is specific.** 1B8I_B col 7 is r = −0.910: JASPAR prefers **C 0.681** while the
+model predicts **C 0.003**, so its only claim there is "not C" and C is the right answer. It is the
+lowest-IC contacted column in 1B8I_B. Present it as a lead to chase, not as noise, and do not average
+it into a summary that hides it.
+
+**5. What this does not buy.** The 1IC8_A secondary metric still rests on a single live column, the π
+term is still missing, the baseline is still a stand-in, and two chains are still two chains against
+Farrel's eleven. This raises the quality of the claim, not its scope.
+
 ### The ceiling you are working against
 
 Farrel's function has three terms; this project implements two, and the multibody one as a documented
@@ -195,6 +238,9 @@ fake the signal, and this says the opposite happened here.
 - That 5EGO's relaxed ΔHB of −0.035 is an effect — it is inside the noise (p = 0.53).
 - That the methyl term is an energy. D11 fixed it to sign-only comparison; it is a contact count with
   a steric penalty, in its own units.
+- That the predictions are uninformative because a flat matrix beats them on AKL. The flat matrix gets
+  **0 of 27** columns correct; see C3 and point 2 above. The converse overclaim is just as wrong: do not
+  say the H-bond term improves the motif *generally* when it leaves 6 of 11 aligned columns untouched.
 
 ### Settled 2026-11-29: the proximal effects are real
 
