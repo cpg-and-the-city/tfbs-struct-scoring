@@ -1,17 +1,17 @@
-template	position	spread_as_built	spread_relaxed	as_built_signal	relaxed_signal	relaxed_signal_2sigma	any_clash_as_built
-1B8I_B	1	0.0	0.326	False	False	False	True
-1B8I_B	2	5.868	6.467	True	True	True	True
-1B8I_B	3	77.91	7.204	True	True	True	True
-1B8I_B	4	6.785	1.917	True	True	True	True
-1B8I_B	5	0.0	0.362	False	False	False	True
-1B8I_B	6	0.0	0.161	False	False	False	True
-1B8I_B	7	0.0	0.224	False	False	False	True
-1B8I_B	8	0.0	0.121	False	False	False	False
-1IC8_A	1	0.0	0.094	False	False	False	False
-1IC8_A	2	0.0	0.264	False	False	False	True
-1IC8_A	3	0.0	0.424	False	False	False	True
-1IC8_A	4	0.598	0.308	True	False	False	True
-1IC8_A	5	0.0	0.41	False	False	False	True
-1IC8_A	6	81.238	1.417	True	True	True	True
-1IC8_A	7	0.0	1.972	False	True	True	False
-1IC8_A	8	0.0	0.28	False	False	False	True
+template	position	spread_as_built	spread_as_built_subs_only	spread_relaxed	spread_relaxed_subs_only	n_substitutions	as_built_signal	relaxed_signal	relaxed_signal_2sigma	verdict_differs_from_subs_only	any_clash_as_built
+1B8I_B	1	0.0	0.0	0.327	0.327	3	False	False	False	False	True
+1B8I_B	2	5.943	5.868	7.375	6.467	3	True	True	True	False	True
+1B8I_B	3	82.394	77.91	13.897	7.204	3	True	True	True	False	True
+1B8I_B	4	15.086	6.785	4.476	1.917	3	True	True	True	False	True
+1B8I_B	5	0.0	0.0	0.361	0.361	3	False	False	False	False	True
+1B8I_B	6	0.0	0.0	0.161	0.161	3	False	False	False	False	True
+1B8I_B	7	0.0	0.0	0.224	0.224	3	False	False	False	False	True
+1B8I_B	8	0.0	0.0	0.121	0.121	3	False	False	False	False	False
+1IC8_A	1	0.0	0.0	0.326	0.094	3	False	False	False	False	False
+1IC8_A	2	0.0	0.0	0.264	0.264	3	False	False	False	False	True
+1IC8_A	3	0.0	0.0	0.424	0.424	3	False	False	False	False	True
+1IC8_A	4	1.119	0.598	0.817	0.308	3	True	True	False	False	True
+1IC8_A	5	0.0	0.0	1.525	0.41	3	False	True	True	True	True
+1IC8_A	6	86.191	81.238	5.071	1.417	3	True	True	True	False	True
+1IC8_A	7	0.0	0.0	1.972	1.972	3	False	True	True	False	False
+1IC8_A	8	0.0	0.0	0.28	0.28	3	False	False	False	False	True

@@ -1,5 +1,7 @@
 # How hydrogen bonds are scored (tasks 3.1–3.2)
 
+*Abbreviations used here: **FIRST** Floppy Inclusion and Rigid Substructure Topography (the algorithm ProFlex implements). Full list: [glossary](GLOSSARY.md).*
+
 **Summary:** we score with **ProFlex 5.1**, the open-source current release of FIRST, the tool the
 paper used. Each bond gets an energy from its distance and angles; we add up the bonds between the
 protein and the 8 bp DNA window.
@@ -71,10 +73,21 @@ make proflex   # once: clones github.com/psa-lab/ProFlex into tools/, pins commi
 make score     # writes results/member3/scores.csv, contacts.csv, run_metadata.json
 ```
 
-## Our own re-implementation (audit only)
-Before ProFlex was running we coded the same equation ourselves (`make score-geometry` →
-`results/member3/geometry/`). It is kept because it reports every bond's angles, which ProFlex does
-not. Reading ProFlex's source showed where the two differ:
+## Our own re-implementation (withdrawn 2026-12-01)
+
+**ProFlex 5.1 is now the only hydrogen-bond scorer.** Before ProFlex was running we coded the same
+equation ourselves and kept it as an audit, because it reports every bond's angles, which ProFlex does
+not. It has been withdrawn: `make score-geometry`, `scripts/score.py` and `results/member3/geometry/`
+are gone, and `make score-relaxed` now runs ProFlex alone. Nothing in the reported results came from
+it. Recover it from git history (before commit `member3-lock-d1-d6`) if the angle detail is ever
+needed.
+
+Some functions still live in `src/hdscore/hbond.py` and `src/hdscore/score.py` because ProFlex and the
+methyl term import shared plumbing from those same files (`Bonding`, `dna_map_from_window`,
+`builds_from_manifest`, `read_pdb`, `sha256`, and all of `chem.py`). Splitting the two concerns apart
+is deferred; the scorer is unreachable either way, since its command-line entry point is deleted.
+
+Reading ProFlex's source showed where the two differed:
 
 | | ProFlex (used) | Our re-implementation |
 |---|---|---|

@@ -1,5 +1,7 @@
 # Member 2: structure preparation, builds and QC
 
+*Abbreviations used here: **QC** quality control; **HIE** histidine, epsilon tautomer (neutral, hydrogen on NE2); **RCSB** Research Collaboratory for Structural Bioinformatics, which hosts the Protein Data Bank; **3DNA** three-dimensional nucleic acid structure analysis. Full list: [glossary](GLOSSARY.md).*
+
 Answers the Member 2 items in the 2026-11-25 repo audit. Every number below comes from files in the repo
 (`results/member2/`) or from `make qc`.
 

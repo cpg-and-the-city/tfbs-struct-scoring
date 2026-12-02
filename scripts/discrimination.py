@@ -21,6 +21,16 @@ sd = 0.449 * sqrt(2) = 0.635. So a spread between bases is read at 0.64 (1 sigma
 The as-built set is read at 0.5 because nothing was re-minimized there and the native shares its
 coordinates exactly, so its only noise is the substitution itself.
 
+ALL FOUR BASES, including the native (changed 2026-12-01, found by Member 4). Only the three
+non-native bases are built as mutants, so the scores carry three rows per position; the native's own
+`hb_total_minus_native` is 0 by definition. Earlier versions spread over those three rows alone, which
+was not a decision -- the native build has no `position` or `base`, so `load` dropped it. That
+under-reports a position where all three alternatives shift the same way relative to the native: the
+spread among them is small while every one of them differs from the native. The floor is unchanged by
+including it, because (base A - native) - 0 is still a difference of two independently minimized
+builds, so the same sqrt(2) applies. Both spreads are reported; `*_subs_only` is the old definition,
+kept so the change is auditable, and the verdicts come from the four-base spread.
+
 Borrowing Part 2's floor of 1.5 would have been wrong in the strict direction: it put 1IC8 pos6 and
 pos7 below noise when the measured Part 1 floor clears both.
 
@@ -48,6 +58,18 @@ def load(path, label):
     return x
 
 
+def four_base_spread(values):
+    """(spread over all four bases, spread over the built substitutions only).
+
+    ``values`` holds ``hb_total_minus_native`` for the three non-native bases at one position. The
+    native is the fourth base and sits at exactly 0, so the four-base spread includes it.
+    """
+    v = pd.Series(values).astype(float)
+    subs_only = float(v.max() - v.min())
+    with_native = float(max(v.max(), 0.0) - min(v.min(), 0.0))
+    return with_native, subs_only
+
+
 def rank_agreement(a, b):
     ra, rb = pd.Series(a).rank(), pd.Series(b).rank()
     return float(np.corrcoef(ra, rb)[0, 1]) if len(a) > 2 else np.nan
@@ -68,13 +90,21 @@ def main(config_path):
 
     rows = []
     for (t, pos), g in m.groupby(["template", "position"]):
-        sa = g["hb_total_minus_native_ab"].max() - g["hb_total_minus_native_ab"].min()
-        sr = g["hb_total_minus_native_rx"].max() - g["hb_total_minus_native_rx"].min()
-        rows.append({"template": t, "position": int(pos), "spread_as_built": round(sa, 3),
+        # the native is the fourth base at this position; it is not built as a mutant, and its
+        # hb_total_minus_native is 0 by definition. See the module docstring.
+        sa, sa_subs = four_base_spread(g["hb_total_minus_native_ab"])
+        sr, sr_subs = four_base_spread(g["hb_total_minus_native_rx"])
+        rows.append({"template": t, "position": int(pos),
+                     "spread_as_built": round(sa, 3),
+                     "spread_as_built_subs_only": round(sa_subs, 3),
                      "spread_relaxed": round(sr, 3),
+                     "spread_relaxed_subs_only": round(sr_subs, 3),
+                     "n_substitutions": int(len(g)),
                      "as_built_signal": bool(sa > AS_BUILT_FLOOR),
                      "relaxed_signal": bool(sr > RELAXED_FLOOR),
                      "relaxed_signal_2sigma": bool(sr > RELAXED_2SIGMA),
+                     "verdict_differs_from_subs_only":
+                         bool((sr > RELAXED_2SIGMA) != (sr_subs > RELAXED_2SIGMA)),
                      "any_clash_as_built": bool((g["build_status_ab"] == "clash").any())})
     per_pos = pd.DataFrame(rows).sort_values(["template", "position"])
     per_pos.to_csv(out_dir / "discrimination_by_position.tsv", sep="\t", index=False)
@@ -92,6 +122,12 @@ def main(config_path):
     for t, g in per_pos.groupby("template"):
         keep = g[g["relaxed_signal"]]["position"].tolist()
         log.info("  %s: positions surviving relaxation above %.1f: %s", t, RELAXED_FLOOR, keep or "none")
+    changed = per_pos[per_pos["verdict_differs_from_subs_only"]]
+    if len(changed):
+        log.info("including the native changes the 2-sigma verdict at %d position(s):", len(changed))
+        for r in changed.itertuples():
+            log.info("  %s pos%d: %.3f over the 3 substitutions -> %.3f over all four bases",
+                     r.template, r.position, r.spread_relaxed_subs_only, r.spread_relaxed)
     nc = m[m["build_status_ab"] != "clash"]
     log.info("never-clash builds: %d; as built above %.1f: %d; relaxed above %.1f: %d",
              len(nc), AS_BUILT_FLOOR, int((nc["hb_total_minus_native_ab"].abs() > AS_BUILT_FLOOR).sum()),

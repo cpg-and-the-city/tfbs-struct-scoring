@@ -1,5 +1,7 @@
 # Comparison: minimizing every substituted structure
 
+*Abbreviations used here: **SD** steepest descent; **CG** conjugate gradient; **sd** standard deviation (lowercase, to stay distinct from **SD**, steepest descent). Full list: [glossary](GLOSSARY.md).*
+
 **Summary:** if each substituted structure is briefly minimized (a deviation from the paper), every
 atom overlap disappears and the two huge outliers shrink from about +100 to about +10 kcal/mol. The
 ranking of the other substitutions changes only modestly. The main result stays the paper's protocol;
@@ -31,7 +33,7 @@ and the instructions for using it are in
 
 | | 1B8I (Ubx) | 1IC8 (HNF1α) |
 |---|---|---|
-| Rank agreement with the main scores (24 substitutions) | 0.87 | 0.75 |
+| Rank agreement with the main scores (24 substitutions) | 0.83 | 0.75 |
 | Largest substitution penalty, main → minimized | +103 → +14 | +86 → +5 |
 | Native total, main → minimized | −25.4 → −25.2 | −21.9 → −18.8 |
 | Structures flagged `clash`, main → minimized | 13 → 0 | 11 → 0 |
@@ -79,7 +81,7 @@ event. Report `n_hbonds` for both members alongside any relaxed ΔHB.
 ## Takeaways
 1. The overlaps mainly inflate a few penalties; the overall pattern of which positions matter holds.
 2. Member 4 can build motifs from both sets. If the 1IC8 motif changes a lot, report it as a limitation.
-   Note the rank agreements above (0.87 and 0.75) are single-shot: part of the disagreement with the
+   Note the rank agreements above (0.83 and 0.75) are single-shot: part of the disagreement with the
    main scores is the relaxation's own noise, not the substitution, so do not read 0.75 as a physical
    result about 1IC8 without replicating it.
 3. Keep the paper's protocol as the main result. Longer minimization makes structures drift (see

@@ -1,5 +1,7 @@
 # Design decision log
 
+*Abbreviations used here: **KL** Kullback–Leibler divergence; **AKL** average symmetric Kullback–Leibler divergence; **ITC** isothermal titration calorimetry; **FIRST** Floppy Inclusion and Rigid Substructure Topography (the algorithm ProFlex implements); **QC** quality control; **5mC** 5-methylcytosine; **HIE** histidine, epsilon tautomer (neutral, hydrogen on NE2); **SD** steepest descent; **CG** conjugate gradient; **3DNA** three-dimensional nucleic acid structure analysis; **OL21** the AMBER DNA force field, bsc0 plus OL corrections; **MB** multibody, Farrel's unpublished residue-level potential. Full list: [glossary](GLOSSARY.md).*
+
 Started 2026-11-27 by Sriya Veeramachaneni (Member 5, integration). This file is the single record of
 how each open design question (D1-D14 in `docs/ROADMAP.md`, plus conflicts found while merging) was
 settled. Every value the pipeline reads for these decisions lives in `config/config.yaml`; the
@@ -61,6 +63,7 @@ Main sources:
 | D5 | JASPAR release and matrices | JASPAR2014 MA0222.1 (1B8I:B), MA0046.1 (1IC8:A); JASPAR2016 MA0901.1 (HOXB13) | DECIDED (M5) |
 | C1 | Fixed register vs free alignment; which columns | Position map's fixed register; primary KL over all aligned columns, contacted columns as a supporting scope; `align()` as a check only | DECIDED (M5) |
 | C2 | Two IC implementations | One IC function (`motif_compare.ic`) on pseudocounted frequencies; no end-trimming for the primary metrics | DECIDED (M5) |
+| C3 | Reading the comparison metrics | `flat` scores 0 columns correct everywhere, so "worse than flat on AKL" is about calibration; the H-bond term is base-specific at 4 of the 5 columns where base-specific bonds exist | DECIDED (M3) |
 | D7 | Amide flips | Ratify 1B8I_B Asn254 and 5EGO_B Asn266 flips | DECIDED (M5) |
 | D13 | Part 2 experimental target | Yin 2017 ITC ΔΔG −0.81 kcal/mol, full vs unmethylated, as the only Part 2 check; Zuo 2017 Methyl-Spec-seq deferred | DECIDED (M5) |
 | D11 | Part 2 scale | Methyl term in its own units; compare the direction (sign) only; decoys as null | DECIDED (M5) |
@@ -68,8 +71,8 @@ Main sources:
 | D9 | H-bond implementation | ProFlex 5.1 (FIRST), Farrel Eq. 2 parameters | INHERITED |
 | D10 | Methyl-contact term | Frozen 2026-11-27 before the Methyl-Spec-seq comparison | INHERITED |
 | - | Structure preparation | Amber minimize once (100 SD + 100 CG), 3.9 Å contacts, 8-bp window, single-substitution builds | INHERITED |
-| D1 | Baseline stand-in | Accept the untrained contact score, labeled as a stand-in | PENDING (team) |
-| D6 | Core columns | Must be chosen (the secondary metric needs them); proposal in the entry | PENDING (team) |
+| D1 | Baseline stand-in | Accept the untrained contact score, labeled as a stand-in everywhere | DECIDED (M3) |
+| D6 | Core columns | `top_ic`: the 4 highest-IC aligned JASPAR columns per chain (1B8I_B 3-6, 1IC8_A 2-5) | DECIDED (M3) |
 | P2 | How Part 2 is reported | Proposal: frozen term's sign vs Yin, with the contributing methyl contacts | PENDING (team) |
 | D12 | Part 2 decoy CpGs | Required (roadmap R2); needs builds from Member 2 | PENDING (team) |
 | A3 | Yin's assayed duplex vs the 5EF6 template | Verify sequence and that both strands were methylated (assumption 3; Excel task 1.6) | PENDING (Member 1) |
@@ -290,34 +293,127 @@ directly; the entries below supersede them.
   Single-substitution builds plus the additive (independence) model replace Farrel's 65,536 built
   structures. Owner: Member 2.
 
-## PENDING (team)
+## DECIDED (M3)
+
+Settled by Member 3 on 2026-12-01 under the team's standing agreement that pipeline and
+implementation decisions do not need to wait on a vote. The authors of Farrel et al. were
+contacted and did not reply, so anything the paper leaves unspecified is ours to fix and defend
+rather than to wait on.
 
 ### D1. Baseline stand-in
 
 - **Issue.** The Farrel MB potential is not available; Member 4's baseline is an untrained
   side-chain/base contact score with a clash penalty.
-- **Proposal.** Accept it, label it everywhere as a stand-in, and state that the project tests "does an
-  explicit H-bond term add value to a crude contact baseline", not Farrel's exact comparison (roadmap
-  R3). No training set exists, so there is no homolog leakage to control.
+- **Decision (2026-12-01, M3).** Accept it as proposed. The baseline is labeled a stand-in everywhere it
+  appears, and the claim the project makes is "does an explicit H-bond term add value to a crude contact
+  baseline", **not** Farrel's exact comparison (roadmap R3). No training set exists, so there is no
+  homolog leakage to control.
+- **Why it can be settled rather than waited on.** The Farrel MB potential is not published and the
+  authors did not answer our enquiry, so no amount of waiting makes the real potential available. The
+  honest route is to name the substitution rather than imply equivalence.
+- **What must not be claimed.** That the project reproduces Farrel's scoring function, or that the
+  `baseline -> baseline_hbond` improvement is comparable in size to his 86% -> 93%. Two of three terms
+  are implemented and one of those is a stand-in, so our ceiling sits below his.
 
 ### D6. Core columns
 
 - **Issue.** Assumption 2 makes IC-weighted PCC ≥ 0.25 "on the four core positions" the secondary
   metric, so a core set must be chosen; it cannot be left out. Farrel reports "44 columns" of core
   positions over 11 homeodomain chains (p. i311), i.e. four per chain, but does not list them.
-- **Proposal.** Fix a rule before any comparison: the four JASPAR columns inside the mapped window with
-  the highest IC, plus any contacted column outside that set reported separately. This uses only the
-  JASPAR matrix, not the predictions. Variant to consider: the same rule, but always including the
-  column of the H-bond-contacted G:C (see below).
+- **Decision (2026-12-01, M3).** `compare.core_columns: top_ic` with `core_n: 4` — the four JASPAR
+  columns inside the mapped window with the highest IC, ties broken toward the lower column number.
+  Uses only the JASPAR matrix, never the predictions. The documented variant (force in the
+  H-bond-contacted G:C) was **considered and rejected**: see the sensitivity note below, which shows it
+  would not have improved the metric's sensitivity, only its appearance.
+- **Why `top_ic` and not a contacted-only pool.** Farrel reports 44 core columns over 11 chains (p. i311)
+  but never lists them, and the authors did not answer our enquiry, so the rule is ours to fix and
+  defend. `top_ic` is prediction-blind, reproduces Farrel's four-per-chain count exactly, and selects the
+  columns where the IC weighting makes the 0.25 threshold most achievable (see the ceiling table below),
+  so a pass there carries the most meaning.
 - **What the proposal selects** (computed 2026-11-27 from JASPAR and the position map only; no
   prediction involved): 1B8I:B → JASPAR columns 3-6 (window positions 1-4, all contacted).
   1IC8:A → JASPAR columns 2-5 (window positions 5-8; positions 7 and 8 are not contacted), which
   **leaves out column 1, the Lys273-contacted position** (IC 0.69 bits). That column is still scored
   in the primary `aligned` scope, but the team should decide whether the core set must include the
   contacted G:C position (roadmap R4).
+- **Limitation this rule does not fix (recorded 2026-12-01, M3).** On **1IC8 the secondary metric rests
+  on a single column that the H-bond term can affect**, and no choice of core rule changes that. The term
+  moves predicted window positions 2, 3 and 6; windows 2 and 3 carry **no JASPAR column at all** in the
+  register, so they can never enter any scope, and of the core set only window 6 (col 3) is live. The
+  contacted-only variant would have given one live column out of three instead of one out of four — no
+  real gain. Windows 4 and 5 are protein-contacted yet still inert, so contact is not a reliable proxy
+  for "the term can move this column". 1B8I is healthy by comparison: the term moves windows 2, 3, 4, 5
+  and three of those sit inside its core set. **Report the 1IC8 secondary metric with this caveat
+  attached, or not at all.**
+- **A selection rule must not use this.** "Which columns the term moved" is derived from the predictions,
+  so choosing the core set by it would defeat `compare.lock_tag` and D6's own prediction-blind
+  requirement. Contactedness is prediction-independent and would have been legitimate; column-moved-ness
+  is not. The limitation is therefore documented, not optimized against.
+- **IC ceilings (JASPAR only).** `pcc_ic` is `r x ic/2`, so each column's score is capped at `ic/2` and
+  the 0.25 threshold is a different hurdle per column: 1B8I cols 3-6 (IC 1.68) cap at 0.84 and need
+  r >= 0.30; 1IC8 cols 2-5 (IC 1.51) cap at 0.75 and need r >= 0.33; 1IC8 col 1 (IC 0.69) caps at 0.35
+  and needs **r >= 0.72**. Every mapped column can clear 0.25 in principle, but not at the same cost.
+  Dropping 1IC8 col 1 from the core set drops the column where a pass would have meant least.
 - **Config.** `compare.core_columns`: `null` (pending; secondary metric not reported yet), `top_ic`
-  (this proposal, size `compare.core_n`), or an explicit `{protein: [JASPAR columns]}` mapping.
+  (chosen, size `compare.core_n`), or an explicit `{protein: [JASPAR columns]}` mapping.
   `make compare` then reports a `core` scope beside `aligned` and `contacted`.
+
+### C3. Reading the comparison metrics: the flat reference and the IC ceiling
+
+- **Issue.** The first `make compare` run (2026-12-01) is easy to read backwards. Two properties of the
+  metrics, both recorded here so nobody re-derives them under deadline.
+- **The `flat` reference scores 0 columns correct in all six protein x scope combinations, and its
+  `mean_pcc_ic` is exactly 0.** This is structural, not empirical: `pcc_ic` is a Pearson correlation, a
+  flat predicted column has zero variance, so the denominator is 0 and `pcc_ic` returns 0.0. The flat
+  matrix therefore identifies nothing anywhere. It nonetheless wins on AKL against some of our
+  predictions (1B8I_B 1.295, 1IC8_A 1.179), because symmetric KL is lenient toward a distribution that
+  makes no claim and harsh toward a confident wrong one.
+- **Consequence: "worse than flat on AKL" is a statement about calibration, not information.** 1IC8_A's
+  models stay above the flat AKL, yet score 2/5 columns correct in `aligned` and **2/3 in `contacted`**
+  against flat's 0/3. Report it as the predictions being overconfident relative to their accuracy --
+  expected from a sharp two-term model -- and **not** as the predictions being uninformative. Quoting
+  the AKL comparison alone would misstate the result.
+- **The IC ceiling.** `pcc_ic = r * ic/2`, so a column's score is capped at `ic/2`. Reporting a raw
+  `pcc_ic` without its ceiling understates columns drawn from low-IC JASPAR positions. `make compare`
+  writes `pcc_ic_ceiling` and `pcc_ic_fraction_of_max` per column so this is auditable.
+- **Saturation (the main substantive finding of the run).** Of the 5 columns the H-bond term moves,
+  **4 reach essentially the theoretical maximum**: 1B8I_B cols 4, 5 and 6 at 0.8420 against a 0.842
+  ceiling (implied r = 1.000) and 1IC8_A col 3 at 0.7532 against 0.754 (r = 0.999). Two of those
+  (cols 4 and 6) came from **-0.2807**, i.e. actively anti-correlated, to perfect. At 1B8I_B window 3
+  the predicted column is G 0.992 against JASPAR's G 0.958.
+- **The denominator is 5, not 11 (corrected 2026-12-01).** An earlier version of this entry reported
+  "5 of 11 aligned columns" as a coverage weakness. That is the wrong denominator and it understates
+  the result. Counting the base-contacting hydrogen bonds in each native (`results/member3/contacts.csv`,
+  `dna_class == "base"`):
+
+  | columns among the 11 aligned | count | term moved it |
+  |---|---|---|
+  | with a base-contacting hydrogen bond | **5** | **4** |
+  | backbone-only bonds (base-independent by chemistry) | 3 | 0 |
+  | no hydrogen bond at all | 3 | 1 |
+
+  A bond to the phosphate or sugar cannot change when the base changes, and a position with no bond has
+  nothing for a hydrogen-bond term to say. **Silence at those 6 columns is the term behaving correctly,
+  not a coverage failure.** The supportable statement is that the term is base-specific at **4 of the 5
+  columns where base-specific hydrogen bonds exist**. All 6 protein x scope combinations improved on
+  both AKL and mean `pcc_ic`, and none got worse.
+- **The one genuine coverage miss** is 1IC8_A col 1 (window 4), which has 2 base-contacting bonds in the
+  native -- the Lys273-G304 pair the paper highlights -- yet produced no change in the predicted column.
+- **The single wrong column is not an H-bond failure (corrected 2026-12-01).** 1B8I_B col 7 is
+  r = -0.910, and an earlier version of this entry called it a lead to chase in the H-bond term. It is
+  not: window 5 has **no hydrogen bond of any kind** in any build, and as built the term returns exactly
+  -38.098 with 14 bonds for all three substitutions and the native, i.e. it is identically flat there.
+  The column changed only because improving positions 2-4 reshuffles which sequences enter the top
+  fraction that builds the matrix (D3), shifting the marginal base composition at a position the term
+  never touched. The wrong preference is the **baseline's**: it ranks C worst of the three (+0.9547 vs
+  native) while JASPAR prefers C at 0.681. So this is an artifact of matrix assembly plus the D1
+  stand-in, and the fix lies there, not in the hydrogen-bond term.
+- **What this does not fix.** The 1IC8_A secondary metric still rests on one live column (D6), the pi
+  term is still unimplemented (D2), the baseline is still a stand-in (D1), and two chains are still two
+  chains against Farrel's eleven. The saturation finding raises the quality of the claim that can be
+  made, not its scope.
+
+## PENDING (team)
 
 ### P2. How Part 2 is reported
 

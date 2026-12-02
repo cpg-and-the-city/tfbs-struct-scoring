@@ -3,6 +3,8 @@
 *Member 3, 2026-11-27. The closing section was revised 2026-11-30: D13 retired the
 Methyl-Spec-seq comparison it was written against.*
 
+*Abbreviations used here: **ITC** isothermal titration calorimetry; **RMSD** root-mean-square deviation; **5mC** 5-methylcytosine. Full list: [glossary](GLOSSARY.md).*
+
 ## What this answers
 
 Part 2 scores four methylation states built from the methylated crystals 5EF6 and 5EGO. The `unmeth`

@@ -3,7 +3,7 @@ PY := .venv/bin/python
 PYTHON ?= $(shell command -v python3.12 || command -v python3.11 || echo python3)
 CONFIG ?= config/config.yaml
 
-.PHONY: setup x3dna amber gate fetch contacts prepare mutate methylate decoys qc proflex score score-geometry pi-survey replicate-null discrimination relax score-relaxed baseline motif part2 compare figures all test clean
+.PHONY: setup x3dna amber gate fetch contacts prepare mutate methylate decoys qc proflex score pi-survey replicate-null discrimination relax score-relaxed baseline motif part2 compare figures all test clean
 
 setup:
 	$(PYTHON) -m venv .venv
@@ -78,17 +78,12 @@ PAIRS ?= null
 replicate-null:
 	$(PY) scripts/replicate_null.py --config $(CONFIG) --replicates 8 --matched --pairs $(PAIRS)
 
-# secondary: our re-implementation with per-bond angles (results/member3/geometry)
-score-geometry:
-	$(PY) scripts/score.py --config $(CONFIG)
-
 # comparison only (not the paper protocol): minimize every build, then score; set AMBERHOME if not in config
 relax:
 	$(PY) scripts/relax.py --config $(CONFIG)
 
 score-relaxed:
 	$(PY) scripts/score_proflex.py --config $(CONFIG) --relaxed
-	$(PY) scripts/score.py --config $(CONFIG) --relaxed
 
 # Member 4: stand-in baseline (task 4.2) and motif construction (task 4.3)
 baseline:
