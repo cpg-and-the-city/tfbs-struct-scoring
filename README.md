@@ -155,7 +155,7 @@ before anyone sees the comparison.
 ```
 make test
 ```
-The last line should say `82 passed`.
+The last line should say `123 passed, 1 skipped`.
 
 **To redo the minimization** (`prepare` skips structures that are already done):
 ```
