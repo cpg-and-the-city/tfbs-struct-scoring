@@ -17,6 +17,14 @@ Figure 2 (`member4_part2.png`)
     because it cannot see methylation -- re-minimized builds do register it, see Member 3's handoff).
     Needs results/part2/part2_table.csv from `make part2`.
 
+Figure 3 (`member4_compare.png`)
+    The JASPAR comparison itself, from results/compare/ (`make compare`, after the design lock).
+    Left: average symmetric KL to JASPAR per protein and scope, baseline vs baseline + H-bond
+    (lower is closer). Right: IC-weighted PCC per aligned column for both models, with the
+    best value that column can reach (`pcc_ic_ceiling`). The flat reference is not drawn: it
+    scores 0 columns correct by construction, and AKL against it alone is misleading (C3).
+    Skipped with a message until results/compare/ exists.
+
 Conventions, so the figures agree with the pipeline:
   * Counts, not frequencies, carry the 0.25 pseudocount (D4) before anything is normalised.
   * Letter heights are p * IC with IC = 2 + sum p log2 p, on the same pseudocounted frequencies
@@ -24,11 +32,12 @@ Conventions, so the figures agree with the pipeline:
   * The JASPAR row draws every window position the position map gives a JASPAR column, the same
     `aligned` scope that carries the primary KL in `make compare` (C1); a window position with no
     JASPAR column is left blank rather than guessed at. Dashed outlines mark contacted positions.
-  * A triangle under a column marks a position where Member 3's H-bond score still tells the bases
-    apart after every build is re-minimized (`relaxed_signal_2sigma` in
-    results/member3/discrimination_by_position.tsv, 2-sigma floor 1.27 kcal/mol). A dagger marks
-    such a position the protein does not contact: there the change comes from DNA shape, not a
-    protein-base hydrogen bond (docs/member3_handoff_to_members_4_5.md).
+  * A triangle under a column marks a position where Member 3's H-bond score separates the bases
+    in the as-built set (`as_built_signal` in results/member3/discrimination_by_position.tsv,
+    spread > 0.5 kcal/mol): the same as-built scores the logos are built from (D8). The relaxed
+    set's 2-sigma column is deliberately not used here: "survives re-minimization" describes the
+    relaxed set only and must not label an as-built figure (docs/member3_handoff_to_members_4_5.md).
+    A dagger marks such a position the protein does not contact.
   * No prediction is used to choose what is drawn.
 
 Colours follow scripts/make_figures.py so the Member 3 and Member 4 figures read as one set.
@@ -68,8 +77,9 @@ BOLD = FontProperties(family="DejaVu Sans", weight="bold")
 
 # ---------------------------------------------------------------- data
 
-def load_config():
-    cfg = yaml.safe_load((ROOT / "config/config.yaml").read_text())
+def load_config(path="config/config.yaml"):
+    path = Path(path)
+    cfg = yaml.safe_load((path if path.is_absolute() else ROOT / path).read_text())
     cfg["_root"] = ROOT
     return cfg
 
@@ -132,12 +142,12 @@ def register(position_map, pdb_id, chain):
 
 
 def discriminating_positions(name):
-    """Window positions where the H-bond score separates bases after re-minimization (2 sigma)."""
+    """Window positions where the as-built H-bond score separates the bases (as_built_signal)."""
     if not DISCRIMINATION.exists():
         return set()
     df = pd.read_csv(DISCRIMINATION, sep="\t")
     df = df[df["template"] == name]
-    keep = df["relaxed_signal_2sigma"].astype(str).str.lower() == "true"
+    keep = df["as_built_signal"].astype(str).str.lower() == "true"
     return {int(p) for p in df.loc[keep, "position"]}
 
 
@@ -240,8 +250,8 @@ def figure_motifs(name, pdb_id, chain, spec, position_map, out):
         "window position / JASPAR column\n"
         "dashed outline: contacted position     grey: no JASPAR column"
         "     red PCC: below the 0.25 threshold\n"
-        "\u25b2 H-bond score still discriminates bases after re-minimizing (2\u03c3)"
-        "     \u2020 not contacted by the protein: DNA-shape effect, not a protein\u2013base H-bond",
+        "\u25b2 as-built H-bond score separates the bases here (spread > 0.5 kcal/mol)"
+        "     \u2020 not contacted by the protein",
         fontsize=8, color=INK2, labelpad=10)
     axes[-1].set_xlim(0, width)
     fig.suptitle(f"{pdb_id}:{chain} predicted motifs vs {spec['matrix_id']} ({spec['release']})",
@@ -318,12 +328,116 @@ def figure_part2(out):
     print(f"wrote {out.relative_to(ROOT)}")
 
 
+def figure_compare(out):
+    """The JASPAR comparison: AKL per protein/scope, and per-column PCC against its ceiling."""
+    deltas_path, per_path = COMPARE / "deltas.csv", COMPARE / "per_position.csv"
+    if not deltas_path.exists() or not per_path.exists():
+        print(f"skipped {out.name}: results/compare/ not there yet (make compare, after the lock)")
+        return
+    deltas = pd.read_csv(deltas_path)
+    per = pd.read_csv(per_path)
+    base_c, hb_c = "#7a7975", BLUE
+    scopes = [s for s in ("aligned", "contacted", "core") if s in set(deltas["scope"])]
+    proteins = list(dict.fromkeys(deltas["protein"]))
+
+    fig, axes = plt.subplots(1, 2, figsize=(11.0, 4.4), facecolor=SURFACE,
+                             gridspec_kw={"width_ratios": [1.0, 1.35], "wspace": 0.22})
+
+    # left: AKL, lower is closer to JASPAR
+    ax = axes[0]
+    ax.set_facecolor(SURFACE)
+    labels, x = [], 0.0
+    for protein in proteins:
+        for scope in scopes:
+            r = deltas[(deltas["protein"] == protein) & (deltas["scope"] == scope)].iloc[0]
+            b, h = r["akl_symmetric_baseline"], r["akl_symmetric_baseline_hbond"]
+            ax.bar(x - 0.21, b, 0.40, color=base_c)
+            ax.bar(x + 0.21, h, 0.40, color=hb_c)
+            ax.text(x, max(b, h) + 0.06, f"{h - b:+.2f}", ha="center", va="bottom",
+                    fontsize=7, color=INK)
+            labels.append((x, f"{scope}\n(n={int(r['n_columns'])})"))
+            x += 1.0
+        x += 0.5
+    ax.set_xticks([p for p, _ in labels])
+    ax.set_xticklabels([l for _, l in labels], fontsize=7, color=INK2)
+    step = len(scopes) + 0.5
+    for k, protein in enumerate(proteins):
+        ax.text(k * step + (len(scopes) - 1) / 2, -0.15, protein.replace("_", ":"),
+                transform=ax.get_xaxis_transform(), ha="center", va="top", fontsize=8, color=INK)
+    ax.set_ylabel("average symmetric KL to JASPAR (lower = closer)", fontsize=8, color=INK2)
+    ax.set_ylim(0, ax.get_ylim()[1] * 1.06)
+    ax.set_title("A  distance to JASPAR by scope (change above each pair)",
+                 fontsize=9, color=INK, loc="left")
+
+    # right: per-column IC-weighted PCC, aligned scope, with each column's ceiling
+    ax = axes[1]
+    ax.set_facecolor(SURFACE)
+    al = per[per["scope"] == "aligned"]
+    cols = (al[al["model"] == "baseline_hbond"]
+            .sort_values(["protein", "jaspar_col"])[["protein", "window_pos", "jaspar_col",
+                                                    "contacted", "pcc_ic_ceiling"]])
+    xs, ticks = [], []
+    pos, last = 0.0, None
+    for r in cols.itertuples():
+        if last is not None and r.protein != last:
+            pos += 0.6
+        last = r.protein
+        get = lambda m: float(al[(al["protein"] == r.protein) & (al["model"] == m)
+                                 & (al["window_pos"] == r.window_pos)]["pcc_ic"].iloc[0])
+        b, h = get("baseline"), get("baseline_hbond")
+        ax.plot([pos - 0.32, pos + 0.32], [r.pcc_ic_ceiling] * 2, color=INK2, linewidth=1.0,
+                linestyle=(0, (2, 2)), zorder=1)
+        if abs(h - b) > 1e-9:
+            ax.annotate("", xy=(pos, h), xytext=(pos, b), zorder=2,
+                        arrowprops=dict(arrowstyle="-|>", color=GRID, linewidth=1.4,
+                                        shrinkA=4, shrinkB=4))
+        ax.scatter([pos], [b], s=34, color=base_c, edgecolor=SURFACE, linewidth=1.5, zorder=3)
+        ax.scatter([pos], [h], s=34, color=hb_c, edgecolor=SURFACE, linewidth=1.5, zorder=4)
+        xs.append(pos)
+        ticks.append(f"J{r.jaspar_col}\nw{r.window_pos}{'' if r.contacted else chr(0x2020)}")
+        pos += 1.0
+    ax.axhline(0, color=GRID, linewidth=1)
+    ax.axhline(0.25, color=RED, linewidth=0.8, linestyle=(0, (1, 2)))
+    ax.text(xs[0] - 0.45, 0.27, "0.25 threshold", va="bottom", fontsize=7, color=INK2)
+    ax.set_xticks(xs)
+    ax.set_xticklabels(ticks, fontsize=7, color=INK2)
+    for k, protein in enumerate(dict.fromkeys(cols["protein"])):
+        members = [p for p, pr in zip(xs, cols["protein"]) if pr == protein]
+        ax.text(np.mean(members), -0.15, protein.replace("_", ":"),
+                transform=ax.get_xaxis_transform(), ha="center", va="top", fontsize=8, color=INK)
+    ax.set_ylabel("IC-weighted PCC with JASPAR", fontsize=8, color=INK2)
+    ax.set_title("B  per aligned column (J = JASPAR column, w = window position, "
+                 "\u2020 not contacted)", fontsize=9, color=INK, loc="left")
+
+    for ax in axes:
+        for side in ("top", "right"):
+            ax.spines[side].set_visible(False)
+        ax.spines["left"].set_color(GRID)
+        ax.spines["bottom"].set_color(GRID)
+        ax.tick_params(length=0)
+        ax.yaxis.grid(True, color=GRID, linewidth=0.6)
+        ax.set_axisbelow(True)
+    from matplotlib.lines import Line2D
+    from matplotlib.patches import Patch
+    handles = [Patch(color=base_c, label="baseline (stand-in)"),
+               Patch(color=hb_c, label="baseline + H-bond"),
+               Line2D([], [], color=INK2, linewidth=1.0, linestyle=(0, (2, 2)),
+                      label="best PCC the column can reach (B)")]
+    fig.legend(handles=handles, loc="upper center", bbox_to_anchor=(0.5, 1.04), ncol=3,
+               frameon=False, fontsize=8)
+    fig.text(0.5, -0.06, "B: where the two models agree, the blue point covers the grey one.",
+             ha="center", fontsize=7, color=INK2)
+    fig.savefig(out, dpi=200, bbox_inches="tight", facecolor=SURFACE)
+    plt.close(fig)
+    print(f"wrote {out.relative_to(ROOT)}")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--config", default="config/config.yaml")
-    parser.parse_args()
+    args = parser.parse_args()
     FIG.mkdir(parents=True, exist_ok=True)
-    cfg = load_config()
+    cfg = load_config(args.config)
     position_map = pd.read_csv(ROOT / cfg["compare"]["position_map"])
     for structure in cfg["structures"]["part1"]:
         pdb_id, chain = structure["pdb_id"], structure["chain"]
@@ -332,6 +446,7 @@ def main():
         figure_motifs(name, pdb_id, chain, spec, position_map,
                       FIG / f"member4_motifs_{name}.png")
     figure_part2(FIG / "member4_part2.png")
+    figure_compare(FIG / "member4_compare.png")
 
 
 if __name__ == "__main__":
