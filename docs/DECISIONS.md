@@ -73,9 +73,10 @@ Main sources:
 | - | Structure preparation | Amber minimize once (100 SD + 100 CG), 3.9 Å contacts, 8-bp window, single-substitution builds | INHERITED |
 | D1 | Baseline stand-in | Accept the untrained contact score, labeled as a stand-in everywhere | DECIDED (M3) |
 | D6 | Core columns | `top_ic`: the 4 highest-IC aligned JASPAR columns per chain (1B8I_B 3-6, 1IC8_A 2-5) | DECIDED (M3) |
-| P2 | How Part 2 is reported | Proposal: frozen term's sign vs Yin, with the contributing methyl contacts | PENDING (team) |
-| D12 | Part 2 decoy CpGs | Required (roadmap R2); needs builds from Member 2 | PENDING (team) |
-| A3 | Yin's assayed duplex vs the 5EF6 template | Verify sequence and that both strands were methylated (assumption 3; Excel task 1.6) | PENDING (Member 1) |
+| P2 | How Part 2 is reported | Frozen term's direction vs Yin, with the contributing contacts and the decoy floor; any revised term is exploratory | DECIDED (M5) |
+| D12 | Part 2 decoy CpGs | Done: 14 decoys, mean 0.021, max abs 0.290 against a −4.88 signal | DONE |
+| M1 | Methyl-Spec-seq measurement table | Built and verified (tasks 1.4–1.6); not read by the pipeline, reported as the deferred-reference comparison | DECIDED (M5) |
+| A3 | Yin's assayed ITC duplex vs 5EF6 | Substantially satisfied: 5EF6 *is* Yin's own structure and carries 5mC on both strands. Only the titration oligo's exact length is unconfirmed, and it does not gate | MOSTLY DONE |
 
 ## Corrections to earlier recommendations
 
@@ -421,28 +422,89 @@ rather than to wait on.
   ΔS(full − unmeth) = −4.88 for 5EF6 (−4.87 for 5EGO): stronger binding, the same direction as Yin's
   ΔΔG of −0.81 kcal/mol. The baseline and H-bond terms give 0. The contribution splits between the
   bottom-strand 5mC packing on Ile262 (3.88) and the top-strand 5mC on Val269 (1.00).
-- **Proposal.** Report the frozen term's direction against Yin as the Part 2 finding, with the
-  contributing contacts, and state what one pair can and cannot show (a case study; the baseline
-  cannot see the methyl, so the sign comes entirely from the new term, roadmap R2). Any revised term
-  is labeled exploratory.
+- **Decision (2026-12-02, M5).** Report the frozen term's direction against Yin as the Part 2
+  finding, with the contributing contacts and the decoy floor, and state what one pair can and
+  cannot show (a case study; the baseline cannot see the methyl, so the sign comes entirely from the
+  new term, roadmap R2). Any revised term is labeled exploratory.
+- **Verified before deciding (2026-12-02).** Nothing in the repository contradicts this:
+  - `scoring.methyl` is byte-identical to the 2026-11-27 freeze (`7bf78e2`). The parameters that
+    changed since are the *baseline* block and a reporting-only `methylation.contact_angstrom`.
+  - No competing or revised methyl term exists; `src/hdscore/methyl.py` is the only one.
+  - The three corrected results claims in `ed809a4` are all Part 1 (bond denominators, 1B8I col 7,
+    relaxed discrimination), none touches Part 2.
+  - The decoy control now exists and passes (D12), which the proposal assumed but could not cite.
+- **One refinement, not a contradiction.** `docs/member3_methyl_term.md` adds a *relaxed* ΔHB arm:
+  −0.232 ± 0.086 for 5EF6, about 2.5× the replicate noise floor and in Yin's direction, but −0.035
+  for 5EGO, inside the noise (p = 0.53). Report the 5EF6 value with its error bar and treat 5EGO's
+  as nil. This concerns the relaxed hydrogen-bond arm, not the primary ΔS, where both templates
+  agree with Yin's direction. The 0.000 in `part2_table.csv` is zero *by construction* on a fixed
+  pose, not a measured absence.
 - **Deferred note (not part of the result).** The term splits the effect toward the bottom strand,
-  whereas Zuo 2017's mouse Methyl-Spec-seq finds the top strand drives it. If the panel is used later
-  (cross-species), this is the first thing to examine.
+  whereas the Methyl-Spec-seq panel finds the top strand drives it; see M1 for the measured values
+  now in the repository.
 
 ### D12. Part 2 decoy CpGs
 
 - **Issue.** Decoys are required by roadmap R2 but not built.
-- **Proposal.** Member 2 builds methylated cytosines whose C5 does not touch the protein; Member 3
-  scores them with the frozen term; expected ΔS ≈ 0.
+- **Done (PR #12, #13).** `make decoys` builds 7 decoy controls per pair (14 builds, 86 manifest
+  rows): methylated cytosines whose C5 contacts no protein atom. Scored with the frozen term:
+  **mean 0.021, max |ΔS| 0.290**, against a −4.88 signal on the real pair. The control does what it
+  was meant to: the term is not simply reporting "a methyl is present".
 
-### A3. Yin's assayed duplex vs the 5EF6 template
+### M1. The Methyl-Spec-seq measurement table
+
+- **What exists (PR #17, tasks 1.4-1.6).** `results/member1/hoxb13_four_state_measurements.csv`,
+  `hoxb13_all_100_variants.csv` and `member1_methylation_data_note.md`: the GSE102703 panel
+  re-referenced per replicate to unmethylated TCGTAAA = 0, with both replicates kept.
+  For the primary site **TCGTAAA**, in kT (negative = tighter):
+
+  | State | rep1 | rep2 | mean |
+  |---|---|---|---|
+  | top-strand hemimethylated | −0.75 | −0.81 | **−0.78** |
+  | bottom-strand hemimethylated | +0.03 | +0.13 | **+0.08** |
+  | duplex methylated | −0.95 | −1.01 | **−0.98** |
+
+  Replicates correlate at r = 0.998; the note sets an error floor of about ±0.25 kT. Member 1 also
+  confirmed the assayed construct (mouse HOXB13 202-286) is identical to the 5EF6 crystallised
+  region across the homeodomain, and that 5EF6's `CTCGTAAAA` is an exact match to the assay's
+  reference site, with a strand mapping (F7 top, C11 bottom) that agrees with `methylation.sites`.
+- **Decision (2026-12-02, M5).** Keep it out of the pass/fail check and report it as the
+  **deferred-reference comparison**. D13 makes Yin's ITC the only Part 2 criterion, that was fixed
+  before any of these numbers were seen, and the lock discipline is worth more than the upgrade.
+  Nothing in the pipeline reads these files, and that stays true.
+- **Why it still matters.** It converts the strand disagreement from a remark into a measured,
+  replicated, species- and site-matched result: measurement puts essentially the whole effect on
+  the top-strand methyl (−0.78) with the bottom strand doing nothing (+0.08), while the frozen term
+  puts it the other way round (top −1.00, bottom −3.88). Both also agree that duplex methylation is
+  favourable, which is the direction P2 reports. Report it beside Part 2, labelled cross-species
+  and outside the locked check.
+- **Caveat to carry.** The duplex-methylated measurement (−0.98 kT ≈ −0.58 kcal/mol) is close to
+  Yin's ΔΔG (−0.81 kcal/mol) but is a different assay on a different species; do not merge them.
+
+### A3. Yin's assayed ITC duplex vs the 5EF6 template
 
 - **Issue.** Assumption 3 asks to "verify the exact assayed duplex and strand methylation against the
   template" before using Yin's ITC value; the Excel plan lists the same check as task 1.6. The ΔG
   values are verified (D13); the duplex is not.
-- **To do (Member 1).** From Yin 2017's supplementary methods for the HOXB13 ITC (fig. S17): record the
-  duplex sequence, confirm the CpG is methylated on both strands, and check that the sequence matches
-  the 5EF6 crystal DNA around the CTCGTAAA site (5EF6 reference strand GGACCTCGTAAAACACAA). If it
-  differs, Part 2 still stands but must say so in Methods and Limitations.
-- **Already checked.** Zuo 2017's reference site C[TCG]TAAAA appears in the 5EF6 reference strand, but
-  that panel is deferred (D13).
+- **Status 2026-12-02: substantially satisfied; not a gap in the Part 2 chain.** Checked against the
+  deposited entry and the team's own docs:
+  - **5EF6's primary citation *is* Yin et al. 2017** — `_citation.title` "Impact of cytosine
+    methylation on DNA binding specificities of human transcription factors", *Science* 2017,
+    PMID 28473536, DOI 10.1126/science.aaj2239, authors Yin, Morgunova, Jolma et al. The crystal and
+    the ITC come from the same paper, so "the template" in this entry is Yin's own structure. There
+    is no cross-paper mapping to make.
+  - **The methylation state is verified twice, independently.** The deposited file carries `5CM` on
+    both strands of the CpG (Member 3: "crystals *of the methylated complex*"), and Member 1 records
+    `CTCGTAAAA` with 5mC on both strands, mapping to F7 (top) and C11 (bottom) — which matches
+    `methylation.sites` in the config. That is the "both strands methylated" half of this entry, done.
+  - **The sequence half does not gate the result.** Member 3 already documented why
+    (`member3_methyl_term.md`): the ΔΔG is a single whole-duplex number compared by direction only
+    (D11), so it needs no strand assignment and no base-for-base duplex match.
+- **What is actually left (optional, cosmetic).** Confirm from Yin's supplementary methods whether the
+  ITC titration used the identical 18-mer to the crystallised duplex or a related construct, and cite
+  the oligo in Methods. Worth a line if someone has the time; it changes no result.
+- **Correction.** An earlier version of this entry (and a chat summary on 2026-12-02) called A3 "the
+  last gap in the Part 2 chain" on the grounds that Member 1's note does not mention Yin. The note
+  indeed covers the Methyl-Spec-seq site, but that reasoning missed that 5EF6 is Yin's own deposition
+  and that the methylation state was verified by Members 1 and 3 independently. Member 1's work on
+  this was not deficient.
