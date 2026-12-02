@@ -66,8 +66,13 @@ PART2 = ROOT / "results/part2"
 DISCRIMINATION = ROOT / "results/member3/discrimination_by_position.tsv"
 
 BASES = ("A", "C", "G", "T")
-SURFACE, INK, INK2, GRID = "#fcfcfb", "#0b0b0b", "#52514e", "#e4e3df"
-BLUE, ORANGE, AQUA, RED, GRAY = "#2a78d6", "#eb6834", "#1baf7a", "#e34948", "#f0efec"
+# Slide-deck theme (final presentation, 2026-12-02): Tailwind slate + indigo, sampled from the PDF.
+# Change these five and every figure in this file follows.
+SURFACE, INK, INK2, GRID = "#fbfbfb", "#0f172a", "#475569", "#e2e8f0"
+BLUE = "#4f46e5"        # indigo-600: the deck's accent, used for "baseline + H-bond" and the signal
+NEUTRAL = "#94a3b8"     # slate-400: the comparison series (baseline, decoys, measured)
+NEUTRAL_SOFT = "#cbd5e1"  # slate-300: the flat reference
+ORANGE, AQUA, RED, GRAY = "#ea580c", "#0d9488", "#dc2626", "#f1f5f9"
 BASE_COLOR = {"A": AQUA, "C": BLUE, "G": ORANGE, "T": RED}
 MODELS = ("baseline", "baseline_hbond")
 ROW_LABEL = {"jaspar": "JASPAR", "baseline": "baseline", "baseline_hbond": "baseline + H-bond"}
@@ -336,7 +341,7 @@ def figure_compare(out):
         return
     deltas = pd.read_csv(deltas_path)
     per = pd.read_csv(per_path)
-    base_c, hb_c = "#7a7975", BLUE
+    base_c, hb_c = NEUTRAL, BLUE
     scopes = [s for s in ("aligned", "contacted", "core") if s in set(deltas["scope"])]
     proteins = list(dict.fromkeys(deltas["protein"]))
 
@@ -432,6 +437,251 @@ def figure_compare(out):
     print(f"wrote {out.relative_to(ROOT)}")
 
 
+# ---------------------------------------------------------------- F4-F6 and the calibration backup
+
+CONTACTS = ROOT / "results/member3/contacts.csv"
+MEASUREMENTS = ROOT / "results/member1/hoxb13_four_state_measurements.csv"
+SCORES = ROOT / "results/member3/scores.csv"
+
+
+def figure_bond_strength(out):
+    """F4: why 1B8I improves and 1IC8 barely does -- the base-contacting bonds in each native.
+
+    Every hydrogen bond to a base in the two native builds, grouped by protein. The conserved-guanine
+    contact the paper rests on is Arg258-G20 in 1B8I and Lys273-G304 in 1IC8; the first is worth about
+    ten times the second, which is the mechanism behind the asymmetry in the JASPAR comparison (C3).
+    Backbone-only and bondless positions are not drawn: a hydrogen-bond term has nothing to say there.
+    """
+    if not CONTACTS.exists():
+        print(f"skipped {out.name}: {CONTACTS} not there")
+        return
+    c = pd.read_csv(CONTACTS)
+    c = c[c["build_id"].str.endswith("_native") & (c["dna_class"] == "base")]
+    if c.empty:
+        print(f"skipped {out.name}: no base-contacting bonds in the natives")
+        return
+    proteins = list(dict.fromkeys(c["build_id"]))
+    fig, axes = plt.subplots(1, len(proteins), figsize=(10.6, 4.3), facecolor=SURFACE,
+                             gridspec_kw={"wspace": 0.42})
+    axes = np.atleast_1d(axes)
+    hero = {"1B8I_B_native": 258, "1IC8_A_native": 273}
+    # one x-scale across both panels: the contrast between the two is the point of the figure
+    span = float(c["energy"].min()) * 1.30
+    for ax, build in zip(axes, proteins):
+        ax.set_facecolor(SURFACE)
+        rows = c[c["build_id"] == build].sort_values("energy")
+        key = hero.get(build)
+        # the conserved-guanine contact only: this residue's bonds to a G, not its other bonds
+        is_hero = (rows["prot_resnum"] == key) & (rows["dna_resname"].str.upper().str.endswith("G"))
+        labels, values, colours = [], [], []
+        for r, flag in zip(rows.itertuples(), is_hero):
+            labels.append(f"{r.prot_resname}{r.prot_resnum} {r.prot_atom}\u2192{r.dna_resname}{r.dna_resnum} {r.dna_atom}")
+            values.append(r.energy)
+            colours.append(BLUE if flag else NEUTRAL)
+        y = np.arange(len(values))
+        ax.barh(y, values, color=colours, height=0.68)
+        ax.set_yticks(y)
+        ax.set_yticklabels(labels, fontsize=7.5, color=INK)
+        ax.invert_yaxis()
+        for i, v in enumerate(values):
+            ax.text(v - 0.18, i, f"{v:.2f}", va="center", ha="right", fontsize=7, color=INK2)
+        total = float(rows.loc[is_hero, "energy"].sum())
+        name = build.replace("_native", "").replace("_", ":")
+        res = f"{rows.loc[is_hero, 'prot_resname'].iloc[0].title()}{key}" if is_hero.any() else f"residue {key}"
+        ax.set_title(f"{name}   {res} to the conserved G: {total:.2f} kcal/mol",
+                     fontsize=9.5, color=INK, loc="left", pad=8)
+        ax.set_xlabel("hydrogen-bond energy (kcal/mol, more negative = stronger)", fontsize=8, color=INK2)
+        ax.set_xlim(span, 0)
+        ax.tick_params(labelsize=7.5, colors=INK2)
+        for side in ("top", "right"):
+            ax.spines[side].set_visible(False)
+        ax.grid(axis="x", color=GRID, lw=0.6)
+        ax.set_axisbelow(True)
+    fig.suptitle("Base-contacting hydrogen bonds in the native structures (blue: the conserved-guanine contact)",
+                 fontsize=10.5, color=INK, x=0.012, ha="left", y=0.99)
+    fig.savefig(out, dpi=200, bbox_inches="tight", facecolor=SURFACE)
+    plt.close(fig)
+    print(f"wrote {out}")
+
+
+def figure_decoy_floor(out):
+    """F5: the Part 2 signal against the decoy noise floor (D12).
+
+    Left: dS(full - unmeth) for the two real pairs. Right: the same quantity for every decoy CpG,
+    a methylated cytosine whose C5 contacts no protein atom. The decoys are what make the real
+    number mean something: without them a favourable dS could just be "a methyl is present".
+    """
+    t_path = PART2 / "part2_table.csv"
+    if not t_path.exists() or not SCORES.exists():
+        print(f"skipped {out.name}: Part 2 results not there yet (make part2)")
+        return
+    table = pd.read_csv(t_path)
+    scores = pd.read_csv(SCORES)
+    dec = scores[scores["build_id"].str.contains("decoy", case=False, na=False)].copy()
+    # a decoy pair is <template>_decoy_<site>{,_meth}; dS = methylated - unmethylated
+    dec["site"] = dec["build_id"].str.replace("_meth$", "", regex=True)
+    pairs = []
+    for site, grp in dec.groupby("site"):
+        meth = grp[grp["build_id"].str.endswith("_meth")]["methyl_score"]
+        un = grp[~grp["build_id"].str.endswith("_meth")]["methyl_score"]
+        if len(meth) and len(un):
+            pairs.append((site.split("decoy_")[-1], float(meth.iloc[0]) - float(un.iloc[0])))
+    fig, ax = plt.subplots(figsize=(9.2, 4.0), facecolor=SURFACE)
+    ax.set_facecolor(SURFACE)
+    xs, labels = [], []
+    for i, r in enumerate(table.itertuples()):
+        ax.bar(i, r.dS_full_methyl_term, 0.52, color=BLUE)
+        ax.text(i, r.dS_full_methyl_term + 0.18, f"{r.dS_full_methyl_term:.2f}",
+                ha="center", va="bottom", fontsize=9, color="#ffffff", fontweight="bold")
+        xs.append(i)
+        labels.append(f"{r.template.replace('_', ':')}\n{r.role}")
+    gap = len(table) + 0.6
+    floor = max(abs(v) for _, v in pairs) if pairs else 0.0
+    ax.axhspan(-floor, floor, color=GRID, zorder=0)
+    for j, (site, dS) in enumerate(sorted(pairs, key=lambda kv: kv[0])):
+        ax.bar(gap + j, dS, 0.52, color=NEUTRAL)
+        if abs(dS) < 1e-9:   # exactly zero draws no bar: mark it so it does not read as missing
+            ax.plot([gap + j], [0], marker="_", ms=13, mew=2.2, color=NEUTRAL)
+        xs.append(gap + j)
+        labels.append(f"decoy\n{site}")
+    n_zero = sum(1 for _, v in pairs if abs(v) < 1e-9)
+    ax.text(gap + len(pairs) - 0.5, min(table["dS_full_methyl_term"]) * 0.42,
+            f"{n_zero} of {len(pairs)} decoys score exactly 0", ha="right", va="center",
+            fontsize=8, color=INK2)
+    ax.axhline(0, color=INK2, lw=0.8)
+    ax.text(gap + len(pairs) - 0.5, floor + 0.12,
+            f"decoy floor \u00b1{floor:.2f} (n={len(pairs)}, mean {np.mean([v for _, v in pairs]):+.3f})",
+            ha="right", va="bottom", fontsize=8, color=INK2)
+    ax.set_xticks(xs)
+    ax.set_xticklabels(labels, fontsize=8, color=INK)
+    ax.set_ylabel("\u0394S (full \u2212 unmethylated), methyl-term units\nnegative = more favourable", fontsize=8.5, color=INK2)
+    ax.set_title("Part 2: the methylation signal against its decoy controls",
+                 fontsize=10.5, color=INK, loc="left", pad=10)
+    for side in ("top", "right"):
+        ax.spines[side].set_visible(False)
+    ax.grid(axis="y", color=GRID, lw=0.6)
+    ax.set_axisbelow(True)
+    ax.tick_params(labelsize=8, colors=INK2)
+    fig.savefig(out, dpi=200, bbox_inches="tight", facecolor=SURFACE)
+    plt.close(fig)
+    print(f"wrote {out}")
+
+
+def figure_strand_split(out):
+    """F6: measured against predicted, per methylated strand (the deferred-reference comparison, M1).
+
+    Two panels because the units differ and must not be merged: Methyl-Spec-seq binding energy in kT
+    (Member 1, GSE102703, two replicates) and the frozen methyl term in its own units. Both agree that
+    duplex methylation is favourable; they disagree about which strand carries it.
+    """
+    if not MEASUREMENTS.exists() or not (PART2 / "part2_contacts.csv").exists():
+        print(f"skipped {out.name}: measurement table or Part 2 contacts not there")
+        return
+    m = pd.read_csv(MEASUREMENTS)
+    m = m[m["pair_id"].str.contains("TCG")].set_index("state")
+    con = pd.read_csv(PART2 / "part2_contacts.csv")
+    con = con[con["template"] == "5EF6_A"].set_index("site")
+    table = pd.read_csv(PART2 / "part2_table.csv").set_index("template")
+
+    states = [("tH", "top", "top strand\n(Val269 side)"),
+              ("bH", "bot", "bottom strand\n(Ile262 side)"),
+              ("dM", None, "both strands")]
+    measured = [float(m.loc[s, "dE_mean_kT"]) for s, _, _ in states]
+    err = [float(m.loc[s, "dE_half_range_kT"]) for s, _, _ in states]
+    predicted = [float(con.loc["top", "methyl_score"]), float(con.loc["bot", "methyl_score"]),
+                 float(table.loc["5EF6_A", "dS_full_methyl_term"])]
+    labels = [lab for _, _, lab in states]
+
+    fig, axes = plt.subplots(1, 2, figsize=(9.6, 4.0), facecolor=SURFACE, gridspec_kw={"wspace": 0.30})
+    x = np.arange(len(labels))
+    for ax, vals, errs, title, unit, colour in (
+            (axes[0], measured, err, "Measured: Methyl-Spec-seq (GSE102703)", "binding energy (kT)", NEUTRAL),
+            (axes[1], predicted, None, "Predicted: frozen methyl term", "methyl-term units", BLUE)):
+        ax.set_facecolor(SURFACE)
+        ax.bar(x, vals, 0.55, color=colour, yerr=errs, capsize=3 if errs else 0,
+               error_kw={"ecolor": INK2, "lw": 0.9})
+        for i, v in enumerate(vals):
+            off = -0.04 * max(1.0, max(abs(min(vals)), abs(max(vals))))
+            ax.text(i, v + (off if v < 0 else -off), f"{v:+.2f}",
+                    ha="center", va="top" if v < 0 else "bottom", fontsize=8.5, color=INK)
+        ax.axhline(0, color=INK2, lw=0.8)
+        lo, hi = min(vals + [0.0]), max(vals + [0.0])
+        pad = 0.16 * max(abs(lo), abs(hi), 1e-9)
+        ax.set_ylim(lo - pad, hi + pad)   # room for the value labels
+        ax.set_xticks(x)
+        ax.set_xticklabels(labels, fontsize=8, color=INK)
+        ax.set_ylabel(unit + "\nnegative = tighter binding", fontsize=8.5, color=INK2)
+        ax.set_title(title, fontsize=9.5, color=INK, loc="left", pad=8)
+        for side in ("top", "right"):
+            ax.spines[side].set_visible(False)
+        ax.grid(axis="y", color=GRID, lw=0.6)
+        ax.set_axisbelow(True)
+        ax.tick_params(labelsize=8, colors=INK2)
+    fig.suptitle("Both agree duplex methylation helps; they disagree on which strand carries it",
+                 fontsize=10.5, color=INK, x=0.012, ha="left", y=1.00)
+    fig.text(0.012, -0.03,
+             "Cross-species and outside the locked check (D13): mouse HOXB13 assay against a human "
+             "crystal. Axes are different units and are not comparable in size, only in sign and order.",
+             fontsize=7.5, color=INK2, ha="left")
+    fig.savefig(out, dpi=200, bbox_inches="tight", facecolor=SURFACE)
+    plt.close(fig)
+    print(f"wrote {out}")
+
+
+def figure_calibration(out):
+    """Backup (option C): AKL and columns-correct side by side, so neither can be read alone.
+
+    C3: the flat reference wins on AKL against some predictions because symmetric KL is lenient to a
+    distribution that claims nothing, yet flat identifies nothing anywhere (0 columns correct, by
+    construction). Drawing the two together is the only honest way to show the flat line at all.
+    Not part of the main figure set; generated for the paper if the calibration point is made.
+    """
+    path = COMPARE / "summary.csv"
+    if not path.exists():
+        print(f"skipped {out.name}: results/compare/ not there yet")
+        return
+    s = pd.read_csv(path)
+    s = s[s["scope"] == "aligned"]
+    proteins = list(dict.fromkeys(s["protein"]))
+    order = [("baseline", "baseline (stand-in)", NEUTRAL),
+             ("baseline_hbond", "baseline + H-bond", BLUE),
+             ("flat", "flat motif (claims nothing)", NEUTRAL_SOFT)]
+    fig, axes = plt.subplots(1, 2, figsize=(10.0, 4.0), facecolor=SURFACE, gridspec_kw={"wspace": 0.26})
+    width, xs = 0.26, np.arange(len(proteins))
+    for ax, col, ylab, title, better in (
+            (axes[0], "akl_symmetric", "average symmetric KL to JASPAR",
+             "A  distance to JASPAR (lower = closer)", None),
+            (axes[1], "n_correct", "aligned columns with PCC \u2265 0.25",
+             "B  columns actually identified (higher = better)", None)):
+        ax.set_facecolor(SURFACE)
+        for k, (model, label, colour) in enumerate(order):
+            vals = [float(s[(s["protein"] == p) & (s["model"] == model)][col].iloc[0]) for p in proteins]
+            ax.bar(xs + (k - 1) * width, vals, width, color=colour, label=label if ax is axes[0] else None)
+            for i, v in enumerate(vals):
+                ax.text(xs[i] + (k - 1) * width, v + (0.04 if col == "n_correct" else 0.05),
+                        f"{v:.0f}" if col == "n_correct" else f"{v:.2f}",
+                        ha="center", va="bottom", fontsize=7.5, color=INK)
+        ax.set_xticks(xs)
+        ax.set_xticklabels([p.replace("_", ":") for p in proteins], fontsize=9, color=INK)
+        ax.set_ylabel(ylab, fontsize=8.5, color=INK2)
+        ax.set_title(title, fontsize=9.5, color=INK, loc="left", pad=8)
+        for side in ("top", "right"):
+            ax.spines[side].set_visible(False)
+        ax.grid(axis="y", color=GRID, lw=0.6)
+        ax.set_axisbelow(True)
+        ax.tick_params(labelsize=8, colors=INK2)
+    axes[0].set_ylim(0, max(s["akl_symmetric"]) * 1.30)   # room for the legend above the bars
+    axes[0].legend(frameon=False, fontsize=8, ncol=3, loc="upper left",
+                   bbox_to_anchor=(0.0, 1.14), columnspacing=1.2, handlelength=1.3)
+    fig.text(0.012, -0.04,
+             "Flat beats some predictions on A and none on B: symmetric KL is lenient to a distribution "
+             "that makes no claim. Above the flat line in A means overconfident, not uninformative (C3).",
+             fontsize=7.5, color=INK2, ha="left")
+    fig.savefig(out, dpi=200, bbox_inches="tight", facecolor=SURFACE)
+    plt.close(fig)
+    print(f"wrote {out}")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--config", default="config/config.yaml")
@@ -447,6 +697,10 @@ def main():
                       FIG / f"member4_motifs_{name}.png")
     figure_part2(FIG / "member4_part2.png")
     figure_compare(FIG / "member4_compare.png")
+    figure_bond_strength(FIG / "member4_bond_strength.png")
+    figure_decoy_floor(FIG / "member4_decoy_floor.png")
+    figure_strand_split(FIG / "member4_strand_split.png")
+    figure_calibration(FIG / "member4_calibration_backup.png")
 
 
 if __name__ == "__main__":
