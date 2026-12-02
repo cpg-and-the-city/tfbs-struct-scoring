@@ -1,5 +1,7 @@
 # Member 3: energy terms (hydrogen bonds and 5mC), overview
 
+*Abbreviations used here: **ITC** isothermal titration calorimetry; **FIRST** Floppy Inclusion and Rigid Substructure Topography (the algorithm ProFlex implements); **5mC** 5-methylcytosine; **5CM** the residue name for 5-methylcytosine in Protein Data Bank and AMBER files; **3DNA** three-dimensional nucleic acid structure analysis. Full list: [glossary](GLOSSARY.md).*
+
 **Start here.** This page summarizes what Member 3 produces, how, and what we found. Each section
 links to a detail page.
 
@@ -92,7 +94,6 @@ that position; only positions 2–4 (1B8I) and 4 and 6 (1IC8) matter.*
 | `results/member3/methyl_contacts.csv` | One row per 5mC methyl: contact, clash, score and the protein atoms involved |
 | `results/member3/contacts.csv` | Every hydrogen bond behind each score (atoms, energy) |
 | `results/member3/run_metadata.json` | Tool version, filters, input file hashes |
-| `results/member3/geometry/` | Same scores from our own re-implementation, with bond angles (audit only) |
 | `results/member3/chimera_full/` | The same tables for the Chimera 1.8 full-crystal set (paper's exact setup), plus its `manifest.csv` |
 | `results/member3/relaxed/` | All 72 builds re-minimized after substitution and rescored — the clash control for Part 1 and the relaxed arm for Part 2 and the decoys. A comparison set, never the primary |
 | `results/member3/part2_relaxed/relaxed/` | The eight Part 2 states on their own, written through the `part2_relaxed` coordinate set so a partial re-score cannot touch the set above. Every scored value is identical to the Part 2 rows there; only `config_hash` differs |

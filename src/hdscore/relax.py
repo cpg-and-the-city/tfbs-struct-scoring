@@ -28,6 +28,7 @@ from hdprep import manifest as manifest_io
 from hdprep.prepare import energies, leap_script, restore_ids, run
 from hdprep.variants import closest_contacts
 from hdprep.pdbio import DNA_BACKBONE
+from hdscore.score import sha256
 
 
 def read(path):
@@ -76,10 +77,30 @@ def max_shift(before, after, keys=None):
     return max(d) if d else np.nan
 
 
+class StaleRelaxation(RuntimeError):
+    """A minimized structure on disk was produced by different settings or a different input."""
+
+
+def cache_state(cfg, src):
+    """What a cached minimization must match to be reusable: the config and the input coordinates."""
+    return {"config_hash": cfg["_hash"], "src_sha256": sha256(src)}
+
+
 def relax_one(cfg, build_id, src, out, free, env, log, force):
     work = out.parent / "amber" / build_id
+    want = cache_state(cfg, src)
     if out.exists() and (work / "qc.json").exists() and not force:
-        return json.loads((work / "qc.json").read_text())
+        have = json.loads((work / "qc.json").read_text())
+        # A cache keyed only on "the output exists" silently keeps a structure minimized under an
+        # earlier protocol -- which is how the Part 1 relaxed set came to predate its own config.
+        # Refuse rather than regenerate, so no committed number changes without being asked.
+        bad = [k for k, v in want.items() if have.get(k) != v]
+        if bad:
+            raise StaleRelaxation(
+                f"{build_id}: {out} was minimized with a different {' and '.join(bad)} "
+                f"({ {k: have.get(k) for k in bad} } on disk, { {k: want[k] for k in bad} } now). "
+                f"Re-run with --force to re-minimize it, which will change its scores.")
+        return have
     if work.exists():
         shutil.rmtree(work)
     work.mkdir(parents=True)
@@ -97,7 +118,8 @@ def relax_one(cfg, build_id, src, out, free, env, log, force):
     (work / "min_amber.pdb").write_text(run(["ambpdb", "-p", f"{build_id}.prmtop", "-c", "min.rst7"], work, env, log))
     relaxed = restore_ids(work / "min_amber.pdb", model, out)
     e0, e1 = energies(work / "min.out")
-    row = {"build_id": build_id, "energy_initial": e0, "energy_final": e1, "rms_gradient_final": final_gradient(work / "min.out"),
+    row = {"build_id": build_id, **want,
+           "energy_initial": e0, "energy_final": e1, "rms_gradient_final": final_gradient(work / "min.out"),
            "n_heavy_added_by_leap": len(added), "max_shift_free": round(max_shift(model, relaxed, free), 3),
            "max_shift_restrained": round(max_shift(model, relaxed, {(c.id, r.id[1]) for c in model for r in c} - free), 3)}
     (work / "qc.json").write_text(json.dumps(row, indent=1))
@@ -159,7 +181,17 @@ def main(config_path, only=None, force=False):
             row = {"build_id": b.build_id, "status": "failed", "error": f"{type(e).__name__}: {e}"}
         log.info("%s: %s", b.build_id, row)
         rows.append(row)
-    pd.DataFrame(rows).to_csv(qc_dir / "relax_qc.tsv", sep="\t", index=False)
+    # Merge, never overwrite: `make relax --builds ...` used to replace the whole table with just the
+    # builds of that run, which is how QC for the 50 Part 1 builds was lost to a 14-build decoy run.
+    fresh = pd.DataFrame(rows)
+    qc_path = qc_dir / "relax_qc.tsv"
+    if qc_path.exists():
+        kept = pd.read_csv(qc_path, sep="\t")
+        kept = kept[~kept["build_id"].isin(fresh["build_id"])]
+        if len(kept):
+            log.info("keeping relax_qc.tsv rows for %d build(s) not in this run", len(kept))
+        fresh = pd.concat([kept, fresh], ignore_index=True)
+    fresh.sort_values("build_id").to_csv(qc_path, sep="\t", index=False)
     (qc_dir / "free_regions.json").write_text(json.dumps(
         {k: sorted(f"{c}:{n}" for c, n in v) for k, v in free_by_template.items()}, indent=1) + "\n")
     log.info("wrote %s", qc_dir / "relax_qc.tsv")

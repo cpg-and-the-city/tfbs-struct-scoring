@@ -341,9 +341,14 @@ def compare_fixed(experimental_counts, predicted_counts, pairs, pseudocount=0.25
         elif pair.get("strand", "ref") != "ref":
             raise ValueError(f"strand must be 'ref' or 'comp', got {pair['strand']!r}")
         score = pcc_ic(e, p)
+        # pcc_ic = r * ic/2, so ic/2 is the most this column can score. Reported because a raw
+        # pcc_ic understates a column drawn from a low-IC JASPAR position (docs/DECISIONS.md C3).
+        ceiling = ic(e) / 2.0
         rows.append({**pair,
                      "ic_jaspar": ic(e),
                      "pcc_ic": score,
+                     "pcc_ic_ceiling": ceiling,
+                     "pcc_ic_fraction_of_max": (score / ceiling) if ceiling > 0 else float("nan"),
                      "correct": bool(score >= pcc_threshold),
                      "kl_symmetric": symmetric_kl_column(e, p),
                      "kl_jaspar_vs_predicted": kl_column(e, p)})

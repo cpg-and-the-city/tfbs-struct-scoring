@@ -1,5 +1,7 @@
 # Methyl-contact term for 5-methylcytosine (task 3.5)
 
+*Abbreviations used here: **ITC** isothermal titration calorimetry; **RMSD** root-mean-square deviation; **MD** molecular dynamics; **SD** steepest descent; **CG** conjugate gradient; **sd** standard deviation (lowercase, to stay distinct from **SD**, steepest descent). Full list: [glossary](GLOSSARY.md).*
+
 **Summary:** the term is built, frozen (2026-11-27) and used. On the real HOXB13 structures it finds
 the two contacts Yin et al. 2017 describe: one methyl packs against **Ile262** (score −3.9) and the
 other against **Val269** (−1.0). The controls behave as required. The eight methylation-state builds

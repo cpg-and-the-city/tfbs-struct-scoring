@@ -3,6 +3,8 @@
 *As of 2026-11-30. Replaces the Member 3 side of the retired
 [Members 1 & 2 → 3 & 4 checklist](member3_handoff_checklist.md).*
 
+*Abbreviations used here: **KL** Kullback–Leibler divergence; **AKL** average symmetric Kullback–Leibler divergence; **PFM** position frequency matrix; **5mC** 5-methylcytosine; **5CM** the residue name for 5-methylcytosine in Protein Data Bank and AMBER files; **sd** standard deviation (lowercase, to stay distinct from **SD**, steepest descent). Full list: [glossary](GLOSSARY.md).*
+
 Part 1 and Part 2 scoring are finished and committed. This page is what Members 4 and 5 need from them:
 which numbers to use, which not to, and the limitations Member 3 is handing over with their values
 already filled in.
@@ -51,14 +53,57 @@ and `discrimination_by_build.tsv`. The result Members 4 and 5 need:
 
 | | as built | relaxed |
 |---|---|---|
-| Positions with a between-base spread above noise | 5 of 16 | **5 of 16** (2σ) |
-| Which ones | 1B8I 2, 3, 4 · 1IC8 **4**, 6 | 1B8I 2, 3, 4 · 1IC8 6, **7** |
+| Positions with a between-base spread above noise | 5 of 16 | **6 of 16** (2σ) |
+| Which ones | 1B8I 2, 3, 4 · 1IC8 **4**, 6 | 1B8I 2, 3, 4 · 1IC8 **5**, 6, **7** |
+| … of which point at the base JASPAR prefers | — | **4 of 6** |
 | Of the 24 builds that never clashed, how many carry signal | **1** | **5** |
 
-The counts match, but the membership does not, and the last row is the point. Restricted to builds with
-no overlap at all, the as-built protocol finds signal in **1** build; after relaxation it finds **5**.
-So the fixed pose was hiding real discrimination, and some of what it did report (1IC8 position 4, which
-drops from 0.598 to 0.308) was the clash talking. Rank agreement between the two sets is 0.80 overall —
+**Discriminating is not the same as discriminating correctly, and the split is mechanistic.** Checked
+against JASPAR (which at all six positions prefers the native base, so the bar is low):
+
+| relaxed 2σ position | bond count changes on relaxation | JASPAR's base | term's pick | |
+|---|---|---|---|---|
+| 1B8I 2, 3, 4 · 1IC8 6 | yes (clash relief) | T, G, A, T | same | ✓ |
+| **1IC8 5** | **no** | G (0.920) | **C** | ✗ native ranked **last** |
+| **1IC8 7** | **no** | T (0.920) | **A** | ✗ |
+
+Every position whose relaxed signal comes from **clash relief** gets the right answer; both positions
+whose signal comes from **pure geometric refinement** get it wrong, and 1IC8 5 ranks a base that is 92%
+conserved *in vivo* as the worst of four. Both are reproducible (8/8 replicates for 1IC8 7), so they are
+artifacts rather than noise — reproducibility rules out noise, not error. **Report 4 of 6, and use the
+rule: trust a relaxed signal that came with a bond-count change, not one that did not.** 1IC8 5 joins
+1IC8 7 under "interpret, do not report" below.
+
+The spread is over **all four bases at a position, the native included**. Only the three non-native
+bases are built as mutants, so the native contributes its own 0; see `four_base_spread` in
+`scripts/discrimination.py`. This is the same convention `src/hdmotif/matrix.py` already used for the
+PFM, where the native cell is filled with 0.0, so the motifs and `make compare` were never affected —
+`discrimination.py` was the one module that diverged from it.
+
+Columns in `discrimination_by_position.tsv`:
+
+| column | meaning |
+|---|---|
+| `spread_as_built`, `spread_relaxed` | the spread over all four bases. **Use these.** |
+| `spread_*_subs_only` | the older three-base spread, kept so the change is auditable. Do not report. |
+| `as_built_signal` | as-built spread > 0.5 |
+| `relaxed_signal` | relaxed spread > 0.64 (1σ) |
+| `relaxed_signal_2sigma` | relaxed spread > 1.27 (2σ). **This is the one to annotate figures with.** |
+| `verdict_differs_from_subs_only` | true only at 1IC8 pos 5 |
+| `n_substitutions` | 3 everywhere, a reminder that the fourth base is the native |
+| `any_clash_as_built` | whether any build at this position carried an atom overlap | The table's `*_subs_only` columns hold the older three-base spread, and the
+only position whose verdict depends on the difference is 1IC8 pos 5 (0.410 over the substitutions,
+**1.525** over all four), where all three alternatives sit about 1.2-1.5 kcal/mol below the native while
+barely differing from each other. Thanks to Member 4 for catching this.
+
+The last row is the point. Restricted to builds with no overlap at all, the as-built protocol finds
+signal in **1** build; after relaxation it finds **5**. So the fixed pose was hiding real discrimination,
+and some of what it did report (1IC8 position 4, which drops from 0.598 to 0.308 over the substitutions)
+was the clash talking.
+
+**Highlighting positions on a logo:** use the column that matches the scores the logo was built from.
+The as-built set is `1B8I 2, 3, 4 · 1IC8 4, 6` and is unchanged by the native fix; "survives
+re-minimization" describes the relaxed set only, so do not put that label on an as-built figure. Rank agreement between the two sets is 0.80 overall —
 0.83 for 1B8I, 0.75 for 1IC8 — so they mostly agree on ordering, and where they disagree it is 1IC8.
 
 **What to actually do with it:**
@@ -66,10 +111,14 @@ drops from 0.598 to 0.308) was the clash talking. Rank agreement between the two
 1. **Keep the as-built set as the primary PFM input.** This is D8 and Farrel's protocol; the minimized
    set is not a second candidate matrix, and the "don't mix sets" rule below still holds.
 2. **Use it to annotate.** When a figure shows per-position information content, mark which positions
-   clear the 2σ floor. Five of sixteen is the honest denominator for "positions where the H-bond term
-   carries base-specific information", and a reader will ask.
-3. **Use it to bound claims.** A per-position claim at 1B8I 1, 5–8 or 1IC8 1–5, 8 is below the noise
-   floor in both sets; those positions are not evidence either way.
+   clear the 2σ floor. **Six of sixteen** is the honest denominator for "positions where the H-bond term
+   carries base-specific information" in the relaxed set, and a reader will ask. If the figure is built
+   from the as-built scores, its own denominator is five of sixteen — quote the one that matches the
+   numbers in the figure, and say which set it came from.
+3. **Use it to bound claims.** A per-position claim at 1B8I 1, 5–8 or 1IC8 1–4, 8 is below the noise
+   floor in both sets; those positions are not evidence either way. (1IC8 5 was in this list until the
+   native was counted as the fourth base; it now clears 2σ in the relaxed set at 1.525, though it is
+   still flat as built.)
 4. **If you want a sensitivity arm**, the relaxed matrix is the natural one, declared as such — not
    swapped in for the headline.
 
@@ -87,12 +136,63 @@ term detecting specificity at position 7.
    far better behaved, so compare within a set, never across. Comparing two bases at one position
    cancels the shared native, so Part 1 discrimination is readable down to **1.27** kcal/mol (2σ) —
    `make discrimination` reports it.
-2. **Don't treat the relaxed rank agreements (0.87 for 1B8I, 0.75 for 1IC8) as a physical result.**
+2. **Don't treat the relaxed rank agreements (0.83 for 1B8I, 0.75 for 1IC8) as a physical result.**
    They are single-shot, so part of the 1IC8 disagreement is the relaxation's own noise rather than the
    substitution. Replicate before drawing a conclusion about 1IC8.
 3. **Don't let the methyl be scored twice.** `hdmotif/baseline.py` already excludes `C5A`
    (`EXCLUDED_DNA_ATOMS`) on purpose, so methyl packing is counted once, in Member 3's term. Keep it
    that way in any combined Part 2 model. This closes the fourth old question.
+
+### How to state the comparison result (added 2026-12-01, after the first `make compare`)
+
+The run is easy to read backwards, so here is the framing the numbers support. Full reasoning in
+`docs/DECISIONS.md` C3; every figure below comes from `results/compare/`.
+
+**1. Lead with "right where it applies", not with coverage.** Of the 11 aligned columns, only **5 have
+a base-contacting hydrogen bond** in the native -- the only columns where a hydrogen-bond term can be
+base-specific at all. Three have backbone-only bonds (a bond to phosphate or sugar cannot change when
+the base changes) and three have no bond at all. **The term moved 4 of those 5.** Silence at the other
+six is correct behaviour, not a gap. Of the 5 columns it moves, **4 reach essentially the theoretical
+maximum**:
+
+| protein | JASPAR col | pcc_ic | ceiling | % of max |
+|---|---|---|---|---|
+| 1B8I_B | 4 | 0.8420 | 0.8420 | **100.0%** |
+| 1B8I_B | 5 | 0.8420 | 0.8420 | **100.0%** |
+| 1B8I_B | 6 | 0.8420 | 0.8420 | **100.0%** |
+| 1IC8_A | 3 | 0.7532 | 0.7540 | **99.9%** |
+| 1B8I_B | 7 | −0.4241 | 0.4661 | −91.0% |
+
+Cols 4 and 6 came from **−0.2807** — actively anti-correlated — to perfect. At 1B8I_B window 3 the
+predicted column is G 0.992 against JASPAR's G 0.958. So the claim is: **wherever a base-specific
+hydrogen bond exists and the term engages, it is essentially exactly right.**
+`pcc_ic_fraction_of_max` in `per_position.csv` is the column to quote; a raw `pcc_ic` understates a
+low-IC column. The one real miss is 1IC8_A col 1 (window 4): 2 base bonds in the native, no change
+predicted.
+
+**2. Do not quote the AKL-vs-flat comparison on its own.** The `flat` reference beats some of our
+predictions on AKL (1B8I_B 1.295, 1IC8_A 1.179) but scores **0 columns correct in all six protein ×
+scope combinations** — `pcc_ic` is exactly 0 for all 27 of its columns, by construction, because a flat
+column has zero variance. Flat identifies nothing anywhere; symmetric KL simply rewards a distribution
+that makes no claim. 1IC8_A stays above the flat AKL yet gets 2/5 columns right in `aligned` and
+**2/3 in `contacted`** against flat's 0/3. Report that as the predictions being **overconfident
+relative to their accuracy**, which is what a sharp two-term model should do — not as their being
+uninformative.
+
+**3. The consistency is worth stating.** All **6 of 6** protein × scope combinations improved on both
+AKL and mean `pcc_ic`, and **none got worse**. Of the 5 live columns, 4 improved and 1 worsened.
+
+**4. One wrong column, and it is not the H-bond term's.** 1B8I_B col 7 is r = −0.910: JASPAR prefers
+**C 0.681** while the model predicts **C 0.003**. But window 5 has **no hydrogen bond of any kind**, and
+the term is identically flat there (all three substitutions exactly −38.098, 14 bonds, same as native).
+The column changed only because improving positions 2–4 reshuffles which sequences enter the top
+fraction that builds the matrix, moving the marginal composition at a position the term never touched.
+The wrong preference belongs to the **baseline**, which ranks C worst (+0.9547 vs native). Attribute it
+to matrix assembly plus the stand-in baseline — not to the hydrogen-bond term.
+
+**5. What this does not buy.** The 1IC8_A secondary metric still rests on a single live column, the π
+term is still missing, the baseline is still a stand-in, and two chains are still two chains against
+Farrel's eleven. This raises the quality of the claim, not its scope.
 
 ### The ceiling you are working against
 
@@ -116,7 +216,7 @@ plainly wherever the comparison to the paper appears.
 ### The minimized arm belongs in the report
 
 It was added mid-project and is not in the plan, so the write-up has no natural slot for it — but leaving
-it out would mean reporting that 5 of 16 positions discriminate without saying that 24 of 50 builds
+it out would mean reporting that 6 of 16 positions discriminate without saying that 24 of 50 builds
 contained an atom overlap. The one-sentence version for the results text:
 
 > Because the fixed-pose protocol leaves atom overlaps in 24 of 50 substituted builds, every build was
@@ -152,7 +252,20 @@ fake the signal, and this says the opposite happened here.
    crystal *of the methylated complex*, so the pocket is already shaped around the methyl and a
    favourable ΔS is partly built in. The comparison is a consistency check against Yin's direction, not
    a prediction.
-6. **The methyl term is blind to methylation outside the pocket, by construction.** Its hard 5 Å cutoff
+6. **The relaxed structures in `data/relaxed/` predate their own config (found 2026-12-01).** They are
+   dated 2026-11-18 and carry no provenance stamp, and `relax_one` used to cache on "the output exists",
+   so no later run regenerated them. `1B8I_B_native` has a cached `energy_final` of −1487.2 against
+   −1450.3 for fresh minimizations of the same build — 37 kcal/mol deeper, so a different protocol. The
+   noise floor was measured with fresh minimizations (`make replicate-null`) and applied to these older
+   ones, so **every relaxed threshold rests on a floor measured on different coordinates.** `make relax`
+   now refuses a stale build by name instead of reusing it; re-running with `--force` would change every
+   relaxed number, so it is a deliberate decision, not a cleanup. Treat relaxed magnitudes as
+   provisional until that is resolved. The as-built primary result is unaffected.
+7. **There is no committed convergence QC for the Part 1 relaxed builds.** `relax_qc.tsv` held only the
+   14 decoy rows, because `make relax --builds …` overwrote the table rather than merging. Fixed going
+   forward, but the record for the 50 Part 1 builds and 8 Part 2 states is gone and would need a re-run
+   to restore.
+8. **The methyl term is blind to methylation outside the pocket, by construction.** Its hard 5 Å cutoff
    means it cannot see affinity changes transmitted through DNA shape or flexibility — a real effect it
    would miss. A zero at a decoy is a statement about the model's locality, not about affinity there.
 
@@ -165,6 +278,9 @@ fake the signal, and this says the opposite happened here.
 - That 5EGO's relaxed ΔHB of −0.035 is an effect — it is inside the noise (p = 0.53).
 - That the methyl term is an energy. D11 fixed it to sign-only comparison; it is a contact count with
   a steric penalty, in its own units.
+- That the predictions are uninformative because a flat matrix beats them on AKL. The flat matrix gets
+  **0 of 27** columns correct; see C3 and point 2 above. The converse overclaim is just as wrong: do not
+  say the H-bond term improves the motif *generally* when it leaves 6 of 11 aligned columns untouched.
 
 ### Settled 2026-11-29: the proximal effects are real
 
