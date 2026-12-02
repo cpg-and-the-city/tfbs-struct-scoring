@@ -55,7 +55,24 @@ and `discrimination_by_build.tsv`. The result Members 4 and 5 need:
 |---|---|---|
 | Positions with a between-base spread above noise | 5 of 16 | **6 of 16** (2σ) |
 | Which ones | 1B8I 2, 3, 4 · 1IC8 **4**, 6 | 1B8I 2, 3, 4 · 1IC8 **5**, 6, **7** |
+| … of which point at the base JASPAR prefers | — | **4 of 6** |
 | Of the 24 builds that never clashed, how many carry signal | **1** | **5** |
+
+**Discriminating is not the same as discriminating correctly, and the split is mechanistic.** Checked
+against JASPAR (which at all six positions prefers the native base, so the bar is low):
+
+| relaxed 2σ position | bond count changes on relaxation | JASPAR's base | term's pick | |
+|---|---|---|---|---|
+| 1B8I 2, 3, 4 · 1IC8 6 | yes (clash relief) | T, G, A, T | same | ✓ |
+| **1IC8 5** | **no** | G (0.920) | **C** | ✗ native ranked **last** |
+| **1IC8 7** | **no** | T (0.920) | **A** | ✗ |
+
+Every position whose relaxed signal comes from **clash relief** gets the right answer; both positions
+whose signal comes from **pure geometric refinement** get it wrong, and 1IC8 5 ranks a base that is 92%
+conserved *in vivo* as the worst of four. Both are reproducible (8/8 replicates for 1IC8 7), so they are
+artifacts rather than noise — reproducibility rules out noise, not error. **Report 4 of 6, and use the
+rule: trust a relaxed signal that came with a bond-count change, not one that did not.** 1IC8 5 joins
+1IC8 7 under "interpret, do not report" below.
 
 The spread is over **all four bases at a position, the native included**. Only the three non-native
 bases are built as mutants, so the native contributes its own 0; see `four_base_spread` in
@@ -131,9 +148,12 @@ term detecting specificity at position 7.
 The run is easy to read backwards, so here is the framing the numbers support. Full reasoning in
 `docs/DECISIONS.md` C3; every figure below comes from `results/compare/`.
 
-**1. Lead with coverage, not accuracy.** The H-bond term changes only **5 of the 11** aligned columns;
-at the other 6 it returns identical values for all four bases, so they can neither improve nor worsen.
-Of the 5 it moves, **4 reach essentially the theoretical maximum**:
+**1. Lead with "right where it applies", not with coverage.** Of the 11 aligned columns, only **5 have
+a base-contacting hydrogen bond** in the native -- the only columns where a hydrogen-bond term can be
+base-specific at all. Three have backbone-only bonds (a bond to phosphate or sugar cannot change when
+the base changes) and three have no bond at all. **The term moved 4 of those 5.** Silence at the other
+six is correct behaviour, not a gap. Of the 5 columns it moves, **4 reach essentially the theoretical
+maximum**:
 
 | protein | JASPAR col | pcc_ic | ceiling | % of max |
 |---|---|---|---|---|
@@ -144,9 +164,11 @@ Of the 5 it moves, **4 reach essentially the theoretical maximum**:
 | 1B8I_B | 7 | −0.4241 | 0.4661 | −91.0% |
 
 Cols 4 and 6 came from **−0.2807** — actively anti-correlated — to perfect. At 1B8I_B window 3 the
-predicted column is G 0.992 against JASPAR's G 0.958. So the claim is: **where the H-bond term speaks
-it is right, and it is silent more often than it is wrong.** `pcc_ic_fraction_of_max` in
-`per_position.csv` is the column to quote; a raw `pcc_ic` understates a low-IC column.
+predicted column is G 0.992 against JASPAR's G 0.958. So the claim is: **wherever a base-specific
+hydrogen bond exists and the term engages, it is essentially exactly right.**
+`pcc_ic_fraction_of_max` in `per_position.csv` is the column to quote; a raw `pcc_ic` understates a
+low-IC column. The one real miss is 1IC8_A col 1 (window 4): 2 base bonds in the native, no change
+predicted.
 
 **2. Do not quote the AKL-vs-flat comparison on its own.** The `flat` reference beats some of our
 predictions on AKL (1B8I_B 1.295, 1IC8_A 1.179) but scores **0 columns correct in all six protein ×
@@ -160,10 +182,13 @@ uninformative.
 **3. The consistency is worth stating.** All **6 of 6** protein × scope combinations improved on both
 AKL and mean `pcc_ic`, and **none got worse**. Of the 5 live columns, 4 improved and 1 worsened.
 
-**4. One failure, and it is specific.** 1B8I_B col 7 is r = −0.910: JASPAR prefers **C 0.681** while the
-model predicts **C 0.003**, so its only claim there is "not C" and C is the right answer. It is the
-lowest-IC contacted column in 1B8I_B. Present it as a lead to chase, not as noise, and do not average
-it into a summary that hides it.
+**4. One wrong column, and it is not the H-bond term's.** 1B8I_B col 7 is r = −0.910: JASPAR prefers
+**C 0.681** while the model predicts **C 0.003**. But window 5 has **no hydrogen bond of any kind**, and
+the term is identically flat there (all three substitutions exactly −38.098, 14 bonds, same as native).
+The column changed only because improving positions 2–4 reshuffles which sequences enter the top
+fraction that builds the matrix, moving the marginal composition at a position the term never touched.
+The wrong preference belongs to the **baseline**, which ranks C worst (+0.9547 vs native). Attribute it
+to matrix assembly plus the stand-in baseline — not to the hydrogen-bond term.
 
 **5. What this does not buy.** The 1IC8_A secondary metric still rests on a single live column, the π
 term is still missing, the baseline is still a stand-in, and two chains are still two chains against
@@ -227,7 +252,20 @@ fake the signal, and this says the opposite happened here.
    crystal *of the methylated complex*, so the pocket is already shaped around the methyl and a
    favourable ΔS is partly built in. The comparison is a consistency check against Yin's direction, not
    a prediction.
-6. **The methyl term is blind to methylation outside the pocket, by construction.** Its hard 5 Å cutoff
+6. **The relaxed structures in `data/relaxed/` predate their own config (found 2026-12-01).** They are
+   dated 2026-11-18 and carry no provenance stamp, and `relax_one` used to cache on "the output exists",
+   so no later run regenerated them. `1B8I_B_native` has a cached `energy_final` of −1487.2 against
+   −1450.3 for fresh minimizations of the same build — 37 kcal/mol deeper, so a different protocol. The
+   noise floor was measured with fresh minimizations (`make replicate-null`) and applied to these older
+   ones, so **every relaxed threshold rests on a floor measured on different coordinates.** `make relax`
+   now refuses a stale build by name instead of reusing it; re-running with `--force` would change every
+   relaxed number, so it is a deliberate decision, not a cleanup. Treat relaxed magnitudes as
+   provisional until that is resolved. The as-built primary result is unaffected.
+7. **There is no committed convergence QC for the Part 1 relaxed builds.** `relax_qc.tsv` held only the
+   14 decoy rows, because `make relax --builds …` overwrote the table rather than merging. Fixed going
+   forward, but the record for the 50 Part 1 builds and 8 Part 2 states is gone and would need a re-run
+   to restore.
+8. **The methyl term is blind to methylation outside the pocket, by construction.** Its hard 5 Å cutoff
    means it cannot see affinity changes transmitted through DNA shape or flexibility — a real effect it
    would miss. A zero at a decoy is a statement about the model's locality, not about affinity there.
 

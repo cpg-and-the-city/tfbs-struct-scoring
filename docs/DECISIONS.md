@@ -63,7 +63,7 @@ Main sources:
 | D5 | JASPAR release and matrices | JASPAR2014 MA0222.1 (1B8I:B), MA0046.1 (1IC8:A); JASPAR2016 MA0901.1 (HOXB13) | DECIDED (M5) |
 | C1 | Fixed register vs free alignment; which columns | Position map's fixed register; primary KL over all aligned columns, contacted columns as a supporting scope; `align()` as a check only | DECIDED (M5) |
 | C2 | Two IC implementations | One IC function (`motif_compare.ic`) on pseudocounted frequencies; no end-trimming for the primary metrics | DECIDED (M5) |
-| C3 | Reading the comparison metrics | `flat` scores 0 columns correct everywhere, so "worse than flat on AKL" is about calibration; the H-bond term saturates 4 of the 5 columns it moves | DECIDED (M3) |
+| C3 | Reading the comparison metrics | `flat` scores 0 columns correct everywhere, so "worse than flat on AKL" is about calibration; the H-bond term is base-specific at 4 of the 5 columns where base-specific bonds exist | DECIDED (M3) |
 | D7 | Amide flips | Ratify 1B8I_B Asn254 and 5EGO_B Asn266 flips | DECIDED (M5) |
 | D13 | Part 2 experimental target | Yin 2017 ITC ΔΔG −0.81 kcal/mol, full vs unmethylated, as the only Part 2 check; Zuo 2017 Methyl-Spec-seq deferred | DECIDED (M5) |
 | D11 | Part 2 scale | Methyl term in its own units; compare the direction (sign) only; decoys as null | DECIDED (M5) |
@@ -376,20 +376,38 @@ rather than to wait on.
 - **The IC ceiling.** `pcc_ic = r * ic/2`, so a column's score is capped at `ic/2`. Reporting a raw
   `pcc_ic` without its ceiling understates columns drawn from low-IC JASPAR positions. `make compare`
   writes `pcc_ic_ceiling` and `pcc_ic_fraction_of_max` per column so this is auditable.
-- **Saturation (the main substantive finding of the run).** The H-bond term changes only 5 of the 11
-  aligned columns; at the other 6 it returns identical values for all four bases, so those columns can
-  neither improve nor worsen. Of the 5 it does move, **4 reach essentially the theoretical maximum**:
-  1B8I_B cols 4, 5 and 6 at 0.8420 against a 0.842 ceiling (implied r = 1.000) and 1IC8_A col 3 at
-  0.7532 against 0.754 (r = 0.999). Two of those (cols 4 and 6) came from **-0.2807**, i.e. actively
-  anti-correlated, to perfect. At 1B8I_B window 3 the predicted column is G 0.992 against JASPAR's
-  G 0.958.
-- **So the honest framing is coverage, not accuracy:** where the H-bond term speaks it is right, and it
-  is silent more often than it is wrong. All 6 protein x scope combinations improved on both AKL and
-  mean `pcc_ic`, and none got worse. Of the 5 live columns, 4 improved and 1 worsened.
-- **The single failure is specific and worth chasing, not averaging away.** 1B8I_B col 7 is r = -0.910:
-  JASPAR prefers **C 0.681** and the model predicts **C 0.003**, so its only claim at that column is
-  "not C" and C is the right answer. It is the lowest-IC contacted column in 1B8I_B (IC 0.932). Treat it
-  as a lead, not as noise.
+- **Saturation (the main substantive finding of the run).** Of the 5 columns the H-bond term moves,
+  **4 reach essentially the theoretical maximum**: 1B8I_B cols 4, 5 and 6 at 0.8420 against a 0.842
+  ceiling (implied r = 1.000) and 1IC8_A col 3 at 0.7532 against 0.754 (r = 0.999). Two of those
+  (cols 4 and 6) came from **-0.2807**, i.e. actively anti-correlated, to perfect. At 1B8I_B window 3
+  the predicted column is G 0.992 against JASPAR's G 0.958.
+- **The denominator is 5, not 11 (corrected 2026-12-01).** An earlier version of this entry reported
+  "5 of 11 aligned columns" as a coverage weakness. That is the wrong denominator and it understates
+  the result. Counting the base-contacting hydrogen bonds in each native (`results/member3/contacts.csv`,
+  `dna_class == "base"`):
+
+  | columns among the 11 aligned | count | term moved it |
+  |---|---|---|
+  | with a base-contacting hydrogen bond | **5** | **4** |
+  | backbone-only bonds (base-independent by chemistry) | 3 | 0 |
+  | no hydrogen bond at all | 3 | 1 |
+
+  A bond to the phosphate or sugar cannot change when the base changes, and a position with no bond has
+  nothing for a hydrogen-bond term to say. **Silence at those 6 columns is the term behaving correctly,
+  not a coverage failure.** The supportable statement is that the term is base-specific at **4 of the 5
+  columns where base-specific hydrogen bonds exist**. All 6 protein x scope combinations improved on
+  both AKL and mean `pcc_ic`, and none got worse.
+- **The one genuine coverage miss** is 1IC8_A col 1 (window 4), which has 2 base-contacting bonds in the
+  native -- the Lys273-G304 pair the paper highlights -- yet produced no change in the predicted column.
+- **The single wrong column is not an H-bond failure (corrected 2026-12-01).** 1B8I_B col 7 is
+  r = -0.910, and an earlier version of this entry called it a lead to chase in the H-bond term. It is
+  not: window 5 has **no hydrogen bond of any kind** in any build, and as built the term returns exactly
+  -38.098 with 14 bonds for all three substitutions and the native, i.e. it is identically flat there.
+  The column changed only because improving positions 2-4 reshuffles which sequences enter the top
+  fraction that builds the matrix (D3), shifting the marginal base composition at a position the term
+  never touched. The wrong preference is the **baseline's**: it ranks C worst of the three (+0.9547 vs
+  native) while JASPAR prefers C at 0.681. So this is an artifact of matrix assembly plus the D1
+  stand-in, and the fix lies there, not in the hydrogen-bond term.
 - **What this does not fix.** The 1IC8_A secondary metric still rests on one live column (D6), the pi
   term is still unimplemented (D2), the baseline is still a stand-in (D1), and two chains are still two
   chains against Farrel's eleven. The saturation finding raises the quality of the claim that can be
