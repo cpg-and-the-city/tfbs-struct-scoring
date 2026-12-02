@@ -59,6 +59,8 @@ Main sources:
 | D2 | Term weights and normalization | Weights 1:1; each term min-max normalized by Farrel Eq. 5 over all 65,536 sequences | DECIDED (M5) |
 | D3 | Which sequences build the motif | Top α = 0.01 / (contacted nucleotides) of the normalized total; ties at the cutoff kept | DECIDED (M5) |
 | D8 | Clash handling for fixed-pose substitutions | As built (no cap, no exclusion) for the primary result; cap and exclude as sensitivity | DECIDED (M5) |
+| D2a | Farrel's π term | Not implemented, and the geometry says it would score nothing: no aromatic ring within 5.5 Å of any window base | DECIDED (M5) |
+| D15 | The minimized comparison arm | A control on D8, not a second result. As-built stays the only PFM input; the relaxed set is reported as the clash control | DECIDED (M5) |
 | D4 | KL convention and pseudocount | Symmetric KL averaged over the aligned columns, change per protein (primary); KL(JASPAR ‖ predicted) reported too; 0.25 pseudocount per base on counts, both matrices; natural log | DECIDED (M5) |
 | D5 | JASPAR release and matrices | JASPAR2014 MA0222.1 (1B8I:B), MA0046.1 (1IC8:A); JASPAR2016 MA0901.1 (HOXB13) | DECIDED (M5) |
 | C1 | Fixed register vs free alignment; which columns | Position map's fixed register; primary KL over all aligned columns, contacted columns as a supporting scope; `align()` as a check only | DECIDED (M5) |
@@ -107,8 +109,80 @@ directly; the entries below supersede them.
   (independence) model the 65,536 extremes are simply the sums of the per-position column extremes,
   so no enumeration is needed to find them. Normalization does not change the ranking of a
   single-term model (it is a monotone rescaling), so it only affects `baseline_hbond`. Farrel's π
-  term (weight 0.5) is out of scope for this project.
+  term (weight 0.5) is not implemented; the reason is now its own entry, D2a.
 - **Config.** `motif.normalize: eq5_minmax`, `motif.weights`.
+
+### D2a. Farrel's π-interaction term
+
+- **Issue.** D2 dropped Farrel's third term (Eq. 3-4, weight 0.5) with a one-line "out of scope"
+  clause inside the normalization rationale. Member 3 asked for a real entry, since the geometry
+  survey now answers it on evidence rather than on effort (`make pi-survey`,
+  `results/member3/pi_survey.tsv`).
+- **Decision (2026-12-02, M5).** Leave it unimplemented, and report that the geometry says it would
+  contribute nothing at these windows rather than that we ran out of time.
+- **Evidence.** Across all four templates, crystal, minimized and native stages: **no aromatic side
+  chain (Phe, Tyr, Trp) comes within 5.5 Å of any window base.** Farrel's π term is defined between
+  the electron cloud of an aromatic residue and the base edge (Eq. 3-4, charges in his Tables 1-2),
+  so with no aromatic ring in range the term evaluates to zero at every position we score. Omitting
+  it changes no number.
+- **What the survey did find, and why it is not the same thing.** Three cation-π contacts in the
+  deposited crystals: 1B8I Arg205-G20 face-on at 4.7 Å, 1B8I Arg258-T19 face-on at 4.47 Å, and 1IC8
+  Lys273-T303 face-on at 3.46 Å, plus edge-on contacts in 5EF6 and 5EGO. Farrel's Eq. 3 covers
+  aromatic-cloud interactions; these are a cation over a base ring, a different interaction his
+  function does not model with these parameters. They are worth a sentence in Limitations — the two
+  residues the paper's claim rests on, Arg258 and Lys273, each stack over a base as well as
+  hydrogen-bonding to it — but they are not an argument that the π term was needed.
+- **Consequence for the claim.** We implement two of Farrel's three terms, so our ceiling sits below
+  his. That belongs in Limitations alongside D1.
+- **Config.** None; `make pi-survey` regenerates the evidence.
+
+### D15. The minimized comparison arm
+
+- **Issue.** Every build was re-minimized mid-project (`make relax score-relaxed discrimination`).
+  It was not in the plan, so it has no entry, and without one it reads as a competing version of the
+  matrix.
+- **Decision (2026-12-02, M5).** It is a **control on D8**, not a second result. The as-built scores
+  remain the only input to the PFM, as D8 and Farrel's order require. The relaxed set is reported as
+  the clash control, with its 2σ floor of **1.27 kcal/mol** named wherever a relaxed number appears.
+- **Why it has to be in the report at all.** The fixed-pose protocol leaves atom overlaps in 24 of 50
+  substituted builds. Reporting that positions discriminate without reporting that half the builds
+  contain an overlap would be incomplete. Member 3's sentence for the results text:
+
+  > Because the fixed-pose protocol leaves atom overlaps in 24 of 50 substituted builds, every build
+  > was also re-minimized as a control. Restricted to builds with no overlap, the as-built protocol
+  > finds base-specific signal at 1 build against 5 after relaxation, so the fixed pose suppresses
+  > rather than manufactures discrimination; the two sets rank substitutions consistently (ρ = 0.80).
+
+  That direction is the point: the obvious objection to Farrel's order is that clashes fabricate
+  signal, and here the opposite happened.
+- **Reporting rule for relaxed signals.** Of the 6 relaxed 2σ positions only **4** point at the base
+  JASPAR prefers. The split is mechanistic: all four clash-relief positions are right, and both
+  pure-geometry positions (1IC8 5 and 7, no bond-count change, smallest RMSDs) are wrong — 1IC8 5
+  ranks a 92%-conserved base last. **Report 4 of 6, and trust a relaxed signal only when it came with
+  a bond-count change.**
+- **Do not report 1IC8 position 7 as specificity.** It scores 0.000 as built and 1.972 relaxed at a
+  position the protein does not contact; eight replicate minimizations make it reproducible, but the
+  cause is the minimization bending the DNA, not a hydrogen bond. Reproducibility rules out noise,
+  not error.
+- **Figures.** Per-position marks use `as_built_signal`, never the relaxed column: the logos are built
+  from as-built scores, and "survives re-minimization" describes the relaxed set only.
+- **A handoff message to disregard on one point.** Member 3's note asking Member 4 to mark the
+  discriminating positions listed them as "2, 3, 4 in 1B8I and 6, 7 in 1IC8". That list does not match
+  either column of `discrimination_by_position.tsv`:
+
+  | set | positions | n |
+  |---|---|---|
+  | `as_built_signal` (what the figures mark) | 1B8I 2, 3, 4 · 1IC8 **4, 6** | 5 |
+  | `relaxed_signal_2sigma` | 1B8I 2, 3, 4 · 1IC8 **5, 6, 7** | 6 |
+  | the message's list | 1B8I 2, 3, 4 · 1IC8 **6, 7** | 5 |
+
+  The message omits 1IC8 4, which is as-built true, and includes 1IC8 7, which is relaxed-only and the
+  artifact the same message says to keep off a slide. It predates the `ed809a4` correction that
+  introduced the 4-of-6 rule. **`scripts/results_figures.py` already marks the `as_built_signal` set
+  and is correct as written; do not change it to match the message.** Verified against the table
+  2026-12-02.
+- **Config.** None; `results/member3/discrimination_by_position.tsv`, regenerated by
+  `make relax score-relaxed discrimination`.
 
 ### D3. Which sequences build the predicted motif
 
