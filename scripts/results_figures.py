@@ -66,8 +66,13 @@ PART2 = ROOT / "results/part2"
 DISCRIMINATION = ROOT / "results/member3/discrimination_by_position.tsv"
 
 BASES = ("A", "C", "G", "T")
-SURFACE, INK, INK2, GRID = "#fcfcfb", "#0b0b0b", "#52514e", "#e4e3df"
-BLUE, ORANGE, AQUA, RED, GRAY = "#2a78d6", "#eb6834", "#1baf7a", "#e34948", "#f0efec"
+# Slide-deck theme (final presentation, 2026-12-02): Tailwind slate + indigo, sampled from the PDF.
+# Change these five and every figure in this file follows.
+SURFACE, INK, INK2, GRID = "#fbfbfb", "#0f172a", "#475569", "#e2e8f0"
+BLUE = "#4f46e5"        # indigo-600: the deck's accent, used for "baseline + H-bond" and the signal
+NEUTRAL = "#94a3b8"     # slate-400: the comparison series (baseline, decoys, measured)
+NEUTRAL_SOFT = "#cbd5e1"  # slate-300: the flat reference
+ORANGE, AQUA, RED, GRAY = "#ea580c", "#0d9488", "#dc2626", "#f1f5f9"
 BASE_COLOR = {"A": AQUA, "C": BLUE, "G": ORANGE, "T": RED}
 MODELS = ("baseline", "baseline_hbond")
 ROW_LABEL = {"jaspar": "JASPAR", "baseline": "baseline", "baseline_hbond": "baseline + H-bond"}
@@ -336,7 +341,7 @@ def figure_compare(out):
         return
     deltas = pd.read_csv(deltas_path)
     per = pd.read_csv(per_path)
-    base_c, hb_c = "#7a7975", BLUE
+    base_c, hb_c = NEUTRAL, BLUE
     scopes = [s for s in ("aligned", "contacted", "core") if s in set(deltas["scope"])]
     proteins = list(dict.fromkeys(deltas["protein"]))
 
@@ -472,7 +477,7 @@ def figure_bond_strength(out):
         for r, flag in zip(rows.itertuples(), is_hero):
             labels.append(f"{r.prot_resname}{r.prot_resnum} {r.prot_atom}\u2192{r.dna_resname}{r.dna_resnum} {r.dna_atom}")
             values.append(r.energy)
-            colours.append(BLUE if flag else "#9c9b97")
+            colours.append(BLUE if flag else NEUTRAL)
         y = np.arange(len(values))
         ax.barh(y, values, color=colours, height=0.68)
         ax.set_yticks(y)
@@ -534,9 +539,9 @@ def figure_decoy_floor(out):
     floor = max(abs(v) for _, v in pairs) if pairs else 0.0
     ax.axhspan(-floor, floor, color=GRID, zorder=0)
     for j, (site, dS) in enumerate(sorted(pairs, key=lambda kv: kv[0])):
-        ax.bar(gap + j, dS, 0.52, color="#9c9b97")
+        ax.bar(gap + j, dS, 0.52, color=NEUTRAL)
         if abs(dS) < 1e-9:   # exactly zero draws no bar: mark it so it does not read as missing
-            ax.plot([gap + j], [0], marker="_", ms=13, mew=2.2, color="#9c9b97")
+            ax.plot([gap + j], [0], marker="_", ms=13, mew=2.2, color=NEUTRAL)
         xs.append(gap + j)
         labels.append(f"decoy\n{site}")
     n_zero = sum(1 for _, v in pairs if abs(v) < 1e-9)
@@ -590,7 +595,7 @@ def figure_strand_split(out):
     fig, axes = plt.subplots(1, 2, figsize=(9.6, 4.0), facecolor=SURFACE, gridspec_kw={"wspace": 0.30})
     x = np.arange(len(labels))
     for ax, vals, errs, title, unit, colour in (
-            (axes[0], measured, err, "Measured: Methyl-Spec-seq (GSE102703)", "binding energy (kT)", "#5a5955"),
+            (axes[0], measured, err, "Measured: Methyl-Spec-seq (GSE102703)", "binding energy (kT)", NEUTRAL),
             (axes[1], predicted, None, "Predicted: frozen methyl term", "methyl-term units", BLUE)):
         ax.set_facecolor(SURFACE)
         ax.bar(x, vals, 0.55, color=colour, yerr=errs, capsize=3 if errs else 0,
@@ -638,9 +643,9 @@ def figure_calibration(out):
     s = pd.read_csv(path)
     s = s[s["scope"] == "aligned"]
     proteins = list(dict.fromkeys(s["protein"]))
-    order = [("baseline", "baseline (stand-in)", "#7a7975"),
+    order = [("baseline", "baseline (stand-in)", NEUTRAL),
              ("baseline_hbond", "baseline + H-bond", BLUE),
-             ("flat", "flat motif (claims nothing)", "#c6c5c1")]
+             ("flat", "flat motif (claims nothing)", NEUTRAL_SOFT)]
     fig, axes = plt.subplots(1, 2, figsize=(10.0, 4.0), facecolor=SURFACE, gridspec_kw={"wspace": 0.26})
     width, xs = 0.26, np.arange(len(proteins))
     for ax, col, ylab, title, better in (
