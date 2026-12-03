@@ -114,20 +114,5 @@ scoring:
     out: results/member3/relaxed
     free_radius: 6.0
     restraint_weight: 10.0
-  methyl:
-    sites:
-      5CM:
-      - C5A
-    r_on: 4.0
-    r_off: 5.0
-    methyl_radius: 2.0
-    radii:
-      C: 1.7
-      N: 1.55
-      O: 1.52
-      S: 1.8
-    allowed_overlap: 0.5
-    w_contact: 1.0
-    w_clash: 10.0
   proflex:
     home: tools/ProFlex/proflex/prog

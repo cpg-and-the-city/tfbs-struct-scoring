@@ -96,69 +96,58 @@ def test_position_deltas_marks_improved_positions():
 
 # ---- Part 2 (assumption 3; D11, D13) ------------------------------------------------------------
 
-REFERENCE = {"full_vs_unmeth": {"ddG": -0.81}, "compare": "sign",
-             "deferred_strands": {"units": "kT", "hemiTop": -0.8, "hemiBot": 0.1}}
-SITES = {"top": ["F", 7], "bot": ["C", 11]}
-
-
-def scores_for(template, methyl, hb=-30.0, status="ok"):
-    return pd.DataFrame([{"build_id": f"{template}_{state}", "meth_state": state, "methyl_score": value,
-                          "methyl_contact": -value, "methyl_clash": 0.0, "hb_total": hb, "status": status}
-                         for state, value in methyl.items()])
-
-
-FROZEN_5EF6 = {"unmeth": 0.0, "hemiTop": -1.0, "hemiBot": -3.8831, "full": -4.8831}
-
-
-def test_frozen_5ef6_direction_matches_yin_and_other_terms_see_nothing():
-    states = part2.state_scores(scores_for("5EF6_A", FROZEN_5EF6), "5EF6_A")
-    baseline = dict.fromkeys(part2.STATES, -20.8348)
-    row = part2.compare_template(states, REFERENCE, baseline)
-    assert row["sign_match"] is True
-    assert row["predicted_direction"] == row["measured_direction"] == "stronger"
-    assert row["dS_full_methyl_term"] == pytest.approx(-4.8831)
-    assert row["dS_full_baseline"] == 0.0 and row["dS_full_hbond"] == 0.0
-    assert row["additivity_gap"] == pytest.approx(0.0)
-
-
-def test_part2_does_not_use_the_deferred_strand_panel():
-    row = part2.compare_template(part2.state_scores(scores_for("T_A", FROZEN_5EF6), "T_A"), REFERENCE)
-    assert not any("zuo" in k or "strand" in k or "rank" in k for k in row)
-
-
-def test_weaker_or_no_change_is_not_a_match():
-    weaker = part2.compare_template(part2.state_scores(scores_for("T_A", {**FROZEN_5EF6, "full": 1.0}), "T_A"),
-                                    REFERENCE)
-    assert weaker["predicted_direction"] == "weaker" and not weaker["sign_match"]
-    flat = part2.compare_template(part2.state_scores(scores_for("T_A", dict.fromkeys(part2.STATES, 0.0)), "T_A"),
-                                  REFERENCE)
-    assert flat["predicted_direction"] == "no change" and not flat["sign_match"]
-
-
-def test_missing_or_unscored_states_are_errors():
+def test_part2_uses_base_hbonds_and_baseline_only():
+    hb = pd.DataFrame([dict(build_id="x", status="ok", hb_base=-2, hb_total=-9)])
+    base = pd.DataFrame([dict(build_id="x", status="ok", base_total=-4)])
+    assert part2.components(hb, base, ["x"]).loc["x"].to_dict() == {"base_total": -4, "hb_base": -2}
     with pytest.raises(ValueError):
-        part2.state_scores(scores_for("T_A", {"unmeth": 0.0, "full": -1.0}), "T_A")
-    with pytest.raises(ValueError):
-        part2.state_scores(scores_for("T_A", dict.fromkeys(part2.STATES, 0.0), status="failed"), "T_A")
+        part2.components(hb, base, ["missing"])
 
 
-def test_contact_rows_label_each_5mc_by_strand():
-    contacts = pd.DataFrame([
-        {"build_id": "5EF6_A_full", "dna_chain": "F", "dna_resnum": 7, "window_position": 3,
-         "contact": 1.0, "clash": 0.0, "score": -1.0, "partners": "VAL269.CG2 3.60"},
-        {"build_id": "5EF6_A_full", "dna_chain": "C", "dna_resnum": 11, "window_position": 4,
-         "contact": 3.88, "clash": 0.0, "score": -3.88, "partners": "ILE262.CG1 3.60"},
-        {"build_id": "5EF6_A_hemiTop", "dna_chain": "F", "dna_resnum": 7, "window_position": 3,
-         "contact": 1.0, "clash": 0.0, "score": -1.0, "partners": "VAL269.CG2 3.60"},
-    ])
-    rows = part2.contact_rows(contacts, "5EF6_A", SITES)
-    assert [(r["site"], r["dna"]) for r in rows] == [("top", "F7"), ("bot", "C11")]
-    assert "ILE262" in rows[1]["partners"]
+def test_part2_tables_use_same_terms_for_frozen_relaxed_and_decoy_builds(tmp_path, monkeypatch):
+    states = [f"T_A_{s}" for s in part2.STATES]
+    ids = states + ["T_A_decoy_F5", "T_A_decoy_F5_meth"]
+    cfg = {"_root": str(tmp_path), "_hash": "test",
+           "scoring": {"out": "hb", "baseline": {"out": "baseline"}},
+           "paths": {"manifest": "manifest.csv"},
+           "methylation": {"reference": {"full_vs_unmeth": {"ddG": -0.81}}}}
+    monkeypatch.setattr(part2, "load_config", lambda _: cfg)
+    monkeypatch.setattr(part2, "structures", lambda _: [{"part": "part2_primary", "pdb_id": "T", "chain": "A"}])
+    pd.DataFrame({"build_id": ids}).to_csv(tmp_path / "manifest.csv", index=False)
+    for relaxed in [False, True]:
+        arm = "relaxed" if relaxed else ""
+        for directory, term in [("baseline", "base_total"), ("hb", "hb_base")]:
+            dest = tmp_path / directory / arm
+            dest.mkdir(parents=True, exist_ok=True)
+            values = [0, 1, 2, -3, 5, 6] if relaxed else [4] * 6
+            pd.DataFrame({"build_id": ids, "status": "ok", term: values, "hb_total": 99}).to_csv(
+                dest / "scores.csv", index=False)
+        part2.main("unused", relaxed)
+        out = tmp_path / "results/part2" / arm
+        summary = pd.read_csv(out / "part2_table.csv").set_index("meth_state")
+        expected = -3 if relaxed else 0
+        assert summary.loc["full", ["base_total", "hb_base"]].tolist() == [expected, expected]
+        assert summary.loc["full", "yin_full_ddG_kcal_mol"] == -0.81
+        assert "hb_total" not in summary and len(summary) == 4
+        decoys = pd.read_csv(out / "part2_decoys.csv")
+        assert decoys.hb_base.tolist() == ([1] if relaxed else [0])
 
 
-def test_decoy_summary_reports_missing_decoys_then_their_scores():
-    assert part2.decoy_summary(scores_for("T_A", dict.fromkeys(part2.STATES, 0.0)))["n_decoys"] == 0
-    decoys = pd.DataFrame([{"build_id": "5EF6_A_decoy1", "methyl_score": -0.2},
-                           {"build_id": "5EF6_A_decoy2", "methyl_score": 0.0}])
-    out = part2.decoy_summary(decoys)
-    assert out["n_decoys"] == 2 and out["max_abs_methyl_score"] == pytest.approx(0.2)
+def test_paired_normalization_matches_part1_combination_and_handles_flat_term():
+    import part2_normalize as norm
+    from hdmotif import matrix
+    window = {"positions": [dict(position=i, ref_base="A") for i in range(1, 9)]}
+    rows = [dict(build_id="native", is_native=True, position=None, base=None, base_total=0, hb_base=0)]
+    for i in range(1, 9):
+        for j, base in enumerate("CGT", start=1):
+            rows.append(dict(build_id=f"{i}{base}", is_native=False, position=i, base=base,
+                             base_total=i*j, hb_base=-j))
+    panel = pd.DataFrame(rows)
+    weights = {"baseline": 1.0, "hbond": 1.0}
+    matrices = {t: matrix.term_matrix(panel, window, col, normalize="eq5_minmax")[0]
+                for t, col in norm.TERMS.items()}
+    total = matrix.combine(matrices, weights)
+    delta = pd.DataFrame([{"base_total": 9, "hb_base": -3}])
+    assert norm.score_delta(delta, norm.spans(panel, window), weights).iloc[0] == pytest.approx(
+        total.loc["T", 3] - total.loc["A", 3])
+    assert norm.score_delta(delta, {"baseline": 3, "hbond": 0}, weights).iloc[0] == 3

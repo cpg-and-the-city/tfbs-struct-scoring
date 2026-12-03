@@ -39,16 +39,23 @@ The crystallised region contains none of these. Lastly, the assay used a SUMO-ta
 
 **Reading:** almost all of the methylation gain comes from the top-strand methyl (position-2 C). The bottom-strand methyl alone has no effect within the assay's resolution, which agrees with the paper's own summary (−0.8 and about +0.1 kT). With n = 2, the half-range underestimates the true uncertainty, so please treat about ±0.25 kT as the error floor when judging direction.
 
-## Strand naming in 5EF6 (needs confirmation from Member 2)
+## Verified strand mapping in 5EF6
 
 Each asymmetric unit holds 4 complexes. In each one, a strand reading `GGACCTmGTAAAACACAA` pairs with a strand reading `TTGTGTTTTAmGAGGTCC`.
 
-- **Suggested complex:** protein chain A, with DNA chains F (assay top strand) and C (assay bottom strand).
+- **Scored complex:** protein chain A, with DNA chains F (assay top strand) and C (assay bottom strand).
 - **Assay positions 1–7 (TCGTAAA)** are chain F residues 6–12.
 - **tH methyl** is on chain F residue 7 (5CM); its methyl carbon is C5A.
 - **bH methyl** is on chain C residue 11 (5CM), which pairs with G F8.
 - **Building the four states:** keep both methyls for dM, remove C11's for tH, remove F7's for bH, and remove both for UN.
 - **Other complexes, same pattern:** B with E/D, G with I/H, J with L/K.
+
+The original GEO workbook fixes the assay orientation independently. All 16 top-hemi variants have C at sequence position 2. All 16 bottom-hemi variants have G at position 3 on the reported strand. In deposited author coordinates F8(G) N1 lies 3.02 Å from C11(5mC) N3. The four generated states retain exactly the methyl carbons listed above.
+
+
+Current component and normalized model comparisons are reported in [Part 2](../../docs/part2.md).
+
+All four deposited complexes show motif-strand methyl–Val269 and complementary methyl–Ile262 proximity. Yin et al.'s prose assigns these contacts in the reverse order. The strand assignment above follows the deposited sequence, base pairing and atom coordinates. Run `scripts/verify_5ef6_strands.py` after generating the four states. [Deposited structure](https://www.rcsb.org/structure/5EF6) · [Assay workbook](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE102703) · [Structural paper](https://doi.org/10.1126/science.aaj2239)
 
 ## Files
 

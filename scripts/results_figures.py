@@ -11,10 +11,7 @@ Figure 1 (one per Part 1 protein, `member4_motifs_{pdb}_{chain}.png`)
     and everything else in the figure is final.
 
 Figure 2 (`member4_part2.png`)
-    The Part 2 comparison: each 5mC's methyl-contact score on each strand, with the summed
-    difference against Yin 2017's measured direction, and the baseline and H-bond terms at zero
-    (the baseline excludes C5A by construction; the H-bond term is 0 because the pose is fixed, not
-    because it cannot see methylation -- re-minimized builds do register it, see Member 3's handoff).
+    Each implemented Part 1 component across the four DNA states.
     Needs results/part2/part2_table.csv from `make part2`.
 
 Figure 3 (`member4_compare.png`)
@@ -267,70 +264,25 @@ def figure_motifs(name, pdb_id, chain, spec, position_map, out):
           f"{'' if pcc else '  (PCC slots blank: run make compare after the lock)'}")
 
 
-def figure_part2(out):
-    """Part 2: the methylation-state ladder, and which term accounts for the difference."""
-    table_path, states_path = PART2 / "part2_table.csv", PART2 / "part2_states.csv"
-    if not table_path.exists() or not states_path.exists():
-        print(f"skipped {out.name}: results/part2/ incomplete (run make part2)")
-        return
-    table = pd.read_csv(table_path)
-    states = pd.read_csv(states_path)
-    order = ["unmeth", "hemiTop", "hemiBot", "full"]
-
-    fig, axes = plt.subplots(1, 2, figsize=(9.6, 3.8), facecolor=SURFACE,
-                             gridspec_kw={"width_ratios": [1.4, 1.0], "wspace": 0.38})
-
-    # left: the four states, per template. Negative is favourable, so bars drop as methyls are added.
-    ax = axes[0]
-    ax.set_facecolor(SURFACE)
-    pivot = (states.pivot_table(index="meth_state", columns="template", values="methyl_score",
-                                aggfunc="first").reindex(order))
-    x = np.arange(len(order))
-    span = 0.8 / max(len(pivot.columns), 1)
-    for k, template in enumerate(pivot.columns):
-        role = table.loc[table["template"] == template, "role"]
-        label = f"{template} ({role.iloc[0]})" if not role.empty else template
-        ax.bar(x + (k - (len(pivot.columns) - 1) / 2) * span, pivot[template], span * 0.9,
-               color=[BLUE, ORANGE][k % 2], label=label)
-    ax.axhline(0, color=GRID, linewidth=1)
-    ax.set_xticks(x)
-    ax.set_xticklabels(order, fontsize=8, color=INK2)
-    ax.set_ylabel("methyl-contact score", fontsize=8, color=INK2)
-    ax.set_title("methylation states (negative = favourable)", fontsize=9, color=INK)
-    ax.legend(frameon=False, fontsize=7)
-
-    # right: which term moves at all between full and unmethylated, for the primary template
-    ax = axes[1]
-    ax.set_facecolor(SURFACE)
-    primary = table[table["role"] == "primary"].iloc[0] if "role" in table.columns else table.iloc[0]
-    terms = [("methyl", "dS_full_methyl_term"), ("H-bond", "dS_full_hbond"),
-             ("baseline", "dS_full_baseline")]
-    values = [float(primary[column]) for _, column in terms]
-    ax.barh(range(len(terms)), values, 0.5, color=[BLUE if v else GRAY for v in values])
-    zero_label = {"H-bond": "  0 (fixed pose)", "baseline": "  0 (excludes the methyl carbon)"}
-    for i, v in enumerate(values):
-        ax.text(v, i, f" {v:.2f} " if v else zero_label.get(terms[i][0], "  0"),
-                va="center", ha="right" if v < 0 else "left", fontsize=7, color=INK2)
-    ax.axvline(0, color=GRID, linewidth=1)
-    ax.set_yticks(range(len(terms)))
-    ax.set_yticklabels([t for t, _ in terms], fontsize=8, color=INK2)
-    ax.invert_yaxis()
-    ax.set_xlim(min(values) * 1.6, abs(min(values)) * 0.45)
-    ax.set_xlabel("full - unmethylated (term units)", fontsize=8, color=INK2)
-    ax.set_title(f"{primary['template']} vs Yin 2017 ITC "
-                 f"({primary['yin_ddG_kcal_per_mol']} kcal/mol): "
-                 f"{'same direction' if primary['sign_match'] else 'opposite direction'}",
-                 fontsize=9, color=INK)
-
-    for ax in axes:
-        for side in ("top", "right"):
-            ax.spines[side].set_visible(False)
-        ax.spines["left"].set_color(GRID)
-        ax.spines["bottom"].set_color(GRID)
-        ax.tick_params(length=0)
-    fig.savefig(out, dpi=200, bbox_inches="tight", facecolor=SURFACE)
+def plot_components(frame, label_column, out, title):
+    """Plot each component on its own axis and preserve zero-valued comparisons."""
+    fig, axes = plt.subplots(1, 2, figsize=(10, 4), constrained_layout=True)
+    for ax, term, label in zip(axes, ["base_total", "hb_base"],
+                               ["Baseline contact score", "Base H-bonds (kcal/mol)"]):
+        ax.axvline(0, color=NEUTRAL, linewidth=1)
+        ax.scatter(frame[term], range(len(frame)), color=BLUE)
+        ax.set_yticks(range(len(frame)), frame[label_column])
+        ax.invert_yaxis()
+        ax.set_xlabel(label)
+    fig.suptitle(title)
+    fig.savefig(out, dpi=180)
     plt.close(fig)
-    print(f"wrote {out.relative_to(ROOT)}")
+
+
+def figure_part2(out):
+    frame = pd.read_csv(PART2 / "part2_table.csv")
+    frame["state"] = frame.template + " " + frame.meth_state
+    plot_components(frame, "state", out, "Fixed-pose scores relative to unmethylated DNA")
 
 
 def figure_compare(out):
@@ -505,127 +457,25 @@ def figure_bond_strength(out):
 
 
 def figure_decoy_floor(out):
-    """F5: the Part 2 signal against the decoy noise floor (D12).
-
-    Left: dS(full - unmeth) for the two real pairs. Right: the same quantity for every decoy CpG,
-    a methylated cytosine whose C5 contacts no protein atom. The decoys are what make the real
-    number mean something: without them a favourable dS could just be "a methyl is present".
-    """
-    t_path = PART2 / "part2_table.csv"
-    if not t_path.exists() or not SCORES.exists():
-        print(f"skipped {out.name}: Part 2 results not there yet (make part2)")
-        return
-    table = pd.read_csv(t_path)
-    scores = pd.read_csv(SCORES)
-    dec = scores[scores["build_id"].str.contains("decoy", case=False, na=False)].copy()
-    # a decoy pair is <template>_decoy_<site>{,_meth}; dS = methylated - unmethylated
-    dec["site"] = dec["build_id"].str.replace("_meth$", "", regex=True)
-    pairs = []
-    for site, grp in dec.groupby("site"):
-        meth = grp[grp["build_id"].str.endswith("_meth")]["methyl_score"]
-        un = grp[~grp["build_id"].str.endswith("_meth")]["methyl_score"]
-        if len(meth) and len(un):
-            pairs.append((site.split("decoy_")[-1], float(meth.iloc[0]) - float(un.iloc[0])))
-    fig, ax = plt.subplots(figsize=(9.2, 4.0), facecolor=SURFACE)
-    ax.set_facecolor(SURFACE)
-    xs, labels = [], []
-    for i, r in enumerate(table.itertuples()):
-        ax.bar(i, r.dS_full_methyl_term, 0.52, color=BLUE)
-        ax.text(i, r.dS_full_methyl_term + 0.18, f"{r.dS_full_methyl_term:.2f}",
-                ha="center", va="bottom", fontsize=9, color="#ffffff", fontweight="bold")
-        xs.append(i)
-        labels.append(f"{r.template.replace('_', ':')}\n{r.role}")
-    gap = len(table) + 0.6
-    floor = max(abs(v) for _, v in pairs) if pairs else 0.0
-    ax.axhspan(-floor, floor, color=GRID, zorder=0)
-    for j, (site, dS) in enumerate(sorted(pairs, key=lambda kv: kv[0])):
-        ax.bar(gap + j, dS, 0.52, color=NEUTRAL)
-        if abs(dS) < 1e-9:   # exactly zero draws no bar: mark it so it does not read as missing
-            ax.plot([gap + j], [0], marker="_", ms=13, mew=2.2, color=NEUTRAL)
-        xs.append(gap + j)
-        labels.append(f"decoy\n{site}")
-    n_zero = sum(1 for _, v in pairs if abs(v) < 1e-9)
-    ax.text(gap + len(pairs) - 0.5, min(table["dS_full_methyl_term"]) * 0.42,
-            f"{n_zero} of {len(pairs)} decoys score exactly 0", ha="right", va="center",
-            fontsize=8, color=INK2)
-    ax.axhline(0, color=INK2, lw=0.8)
-    ax.text(gap + len(pairs) - 0.5, floor + 0.12,
-            f"decoy floor \u00b1{floor:.2f} (n={len(pairs)}, mean {np.mean([v for _, v in pairs]):+.3f})",
-            ha="right", va="bottom", fontsize=8, color=INK2)
-    ax.set_xticks(xs)
-    ax.set_xticklabels(labels, fontsize=8, color=INK)
-    ax.set_ylabel("\u0394S (full \u2212 unmethylated), methyl-term units\nnegative = more favourable", fontsize=8.5, color=INK2)
-    ax.set_title("Part 2: the methylation signal against its decoy controls",
-                 fontsize=10.5, color=INK, loc="left", pad=10)
-    for side in ("top", "right"):
-        ax.spines[side].set_visible(False)
-    ax.grid(axis="y", color=GRID, lw=0.6)
-    ax.set_axisbelow(True)
-    ax.tick_params(labelsize=8, colors=INK2)
-    fig.savefig(out, dpi=200, bbox_inches="tight", facecolor=SURFACE)
-    plt.close(fig)
-    print(f"wrote {out}")
+    frame = pd.read_csv(PART2 / "part2_decoys.csv")
+    plot_components(frame, "build_id", out, "Paired decoys, methylated minus unmethylated")
 
 
 def figure_strand_split(out):
-    """F6: measured against predicted, per methylated strand (the deferred-reference comparison, M1).
-
-    Two panels because the units differ and must not be merged: Methyl-Spec-seq binding energy in kT
-    (Member 1, GSE102703, two replicates) and the frozen methyl term in its own units. Both agree that
-    duplex methylation is favourable; they disagree about which strand carries it.
-    """
-    if not MEASUREMENTS.exists() or not (PART2 / "part2_contacts.csv").exists():
-        print(f"skipped {out.name}: measurement table or Part 2 contacts not there")
-        return
-    m = pd.read_csv(MEASUREMENTS)
-    m = m[m["pair_id"].str.contains("TCG")].set_index("state")
-    con = pd.read_csv(PART2 / "part2_contacts.csv")
-    con = con[con["template"] == "5EF6_A"].set_index("site")
-    table = pd.read_csv(PART2 / "part2_table.csv").set_index("template")
-
-    states = [("tH", "top", "top strand\n(Val269 side)"),
-              ("bH", "bot", "bottom strand\n(Ile262 side)"),
-              ("dM", None, "both strands")]
-    measured = [float(m.loc[s, "dE_mean_kT"]) for s, _, _ in states]
-    err = [float(m.loc[s, "dE_half_range_kT"]) for s, _, _ in states]
-    predicted = [float(con.loc["top", "methyl_score"]), float(con.loc["bot", "methyl_score"]),
-                 float(table.loc["5EF6_A", "dS_full_methyl_term"])]
-    labels = [lab for _, _, lab in states]
-
-    fig, axes = plt.subplots(1, 2, figsize=(9.6, 4.0), facecolor=SURFACE, gridspec_kw={"wspace": 0.30})
-    x = np.arange(len(labels))
-    for ax, vals, errs, title, unit, colour in (
-            (axes[0], measured, err, "Measured: Methyl-Spec-seq (GSE102703)", "binding energy (kT)", NEUTRAL),
-            (axes[1], predicted, None, "Predicted: frozen methyl term", "methyl-term units", BLUE)):
-        ax.set_facecolor(SURFACE)
-        ax.bar(x, vals, 0.55, color=colour, yerr=errs, capsize=3 if errs else 0,
-               error_kw={"ecolor": INK2, "lw": 0.9})
-        for i, v in enumerate(vals):
-            off = -0.04 * max(1.0, max(abs(min(vals)), abs(max(vals))))
-            ax.text(i, v + (off if v < 0 else -off), f"{v:+.2f}",
-                    ha="center", va="top" if v < 0 else "bottom", fontsize=8.5, color=INK)
-        ax.axhline(0, color=INK2, lw=0.8)
-        lo, hi = min(vals + [0.0]), max(vals + [0.0])
-        pad = 0.16 * max(abs(lo), abs(hi), 1e-9)
-        ax.set_ylim(lo - pad, hi + pad)   # room for the value labels
-        ax.set_xticks(x)
-        ax.set_xticklabels(labels, fontsize=8, color=INK)
-        ax.set_ylabel(unit + "\nnegative = tighter binding", fontsize=8.5, color=INK2)
-        ax.set_title(title, fontsize=9.5, color=INK, loc="left", pad=8)
-        for side in ("top", "right"):
-            ax.spines[side].set_visible(False)
-        ax.grid(axis="y", color=GRID, lw=0.6)
-        ax.set_axisbelow(True)
-        ax.tick_params(labelsize=8, colors=INK2)
-    fig.suptitle("Both agree duplex methylation helps; they disagree on which strand carries it",
-                 fontsize=10.5, color=INK, x=0.012, ha="left", y=1.00)
-    fig.text(0.012, -0.03,
-             "Cross-species and outside the locked check (D13): mouse HOXB13 assay against a human "
-             "crystal. Axes are different units and are not comparable in size, only in sign and order.",
-             fontsize=7.5, color=INK2, ha="left")
-    fig.savefig(out, dpi=200, bbox_inches="tight", facecolor=SURFACE)
+    frame = pd.read_csv(PART2 / "part2_table.csv").query("template == '5EF6_A'").set_index("meth_state")
+    measured = pd.read_csv(ROOT / "results/member1/hoxb13_four_state_measurements.csv")
+    measured = measured.query("sequence_top_5to3 == 'TCGTAAA'").set_index("state")
+    fig, axes = plt.subplots(1, 3, figsize=(10, 3.5), constrained_layout=True)
+    states = ["hemiTop", "hemiBot", "full"]
+    for ax, values, label in zip(axes, [measured.loc[["tH", "bH", "dM"], "dE_mean_kT"],
+            frame.loc[states, "base_total"], frame.loc[states, "hb_base"]],
+            ["Measured (kT)", "Baseline (score units)", "Base H-bonds (kcal/mol)"]):
+        ax.axhline(0, color=NEUTRAL, linewidth=1)
+        ax.scatter(["Top", "Bottom", "Both"], values, color=BLUE)
+        ax.set_title(label)
+    fig.suptitle("5EF6 fixed-pose predictions and strand-specific measurements")
+    fig.savefig(out, dpi=180)
     plt.close(fig)
-    print(f"wrote {out}")
 
 
 def figure_calibration(out):

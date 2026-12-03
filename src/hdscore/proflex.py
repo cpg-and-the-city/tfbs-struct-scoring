@@ -25,18 +25,14 @@ import pandas as pd
 from hdprep import load_config, project_path, structures
 from hdprep import manifest as manifest_io
 from hdscore import chem, use_coordinate_set
-from hdscore import methyl
-from hdscore.score import builds_from_manifest, dna_map_from_window, read_pdb, sha256
+from hdscore.score import builds_from_manifest, dna_map_from_window, sha256
 
 log = logging.getLogger("hdscore.proflex")
 MODEL_ID = "proflex_5.1"
 SCORE_COLUMNS = ["build_id", "pdb_id", "chain", "position", "base", "meth_state", "is_native", "build_status",
                  "coordinate_path", "model_id", "config_hash", "n_hbonds", "hb_base", "hb_backbone", "hb_total",
-                 "hb_base_minus_native", "hb_total_minus_native", "n_methyl_sites", "methyl_contact", "methyl_clash",
-                 "methyl_score",
+                 "hb_base_minus_native", "hb_total_minus_native",
                  "status", "failure_reason"]
-METHYL_COLUMNS = ["build_id", "dna_chain", "dna_resnum", "dna_resname", "methyl_atom", "window_position", "strand",
-                  "contact", "clash", "score", "partners"]
 HB_TYPES = {"Dsp2 Asp2": "sp2-sp2", "Dsp2 Asp3": "sp2-sp3", "Dsp3 Asp2": "sp3-sp2", "Dsp3 Asp3": "sp3-sp3"}
 
 
@@ -120,8 +116,7 @@ def main(config_path, only=None, relaxed=False, coordinate_set=None):
     if only:
         builds = [b for b in builds if b["build_id"] in set(only)]
 
-    mparams = methyl.MethylParams.from_config(cfg)
-    scores, contacts, methyl_rows, inputs = [], [], [], {}
+    scores, contacts, inputs = [], [], {}
     for b in builds:
         name = f"{b['pdb_id']}_{b['chain']}"
         path = coord_dir / f"{b['build_id']}.pdb"
@@ -131,15 +126,10 @@ def main(config_path, only=None, relaxed=False, coordinate_set=None):
             inputs[row["coordinate_path"]] = sha256(path)
             rows, summary = score_file(path, work_root / b["build_id"], b["chain"], dna_map,
                                        ranges.get((b["pdb_id"], b["chain"])), exe, home)
-            m_rows, m_summary = methyl.score_model(read_pdb(path), b["chain"], dna_map, mparams,
-                                                   ranges.get((b["pdb_id"], b["chain"])))
-            summary.update(m_summary, status="ok", failure_reason="")
-            methyl_rows += [{"build_id": b["build_id"], **r} for r in m_rows]
+            summary.update(status="ok", failure_reason="")
         except Exception as e:
             rows, summary = [], {"status": "failed", "failure_reason": f"{type(e).__name__}: {e}",
-                                 "n_hbonds": None, "hb_base": np.nan, "hb_backbone": np.nan, "hb_total": np.nan,
-                                 "n_methyl_sites": None, "methyl_contact": np.nan, "methyl_clash": np.nan,
-                                 "methyl_score": np.nan}
+                                 "n_hbonds": None, "hb_base": np.nan, "hb_backbone": np.nan, "hb_total": np.nan}
         row.update(summary)
         scores.append(row)
         contacts += [{"build_id": b["build_id"], **r} for r in rows]
@@ -154,21 +144,14 @@ def main(config_path, only=None, relaxed=False, coordinate_set=None):
         scores[f"{term}_minus_native"] = scores[term].to_numpy(dtype=float) - ref
     scores["position"] = scores["position"].astype("Int64")
     scores["n_hbonds"] = scores["n_hbonds"].astype("Int64")
-    scores["n_methyl_sites"] = scores["n_methyl_sites"].astype("Int64")
     scores[SCORE_COLUMNS].to_csv(out_dir / "scores.csv", index=False, float_format="%.4f")
     pd.DataFrame(contacts).to_csv(out_dir / "contacts.csv", index=False, float_format="%.4f")
-    pd.DataFrame(methyl_rows, columns=METHYL_COLUMNS).to_csv(out_dir / "methyl_contacts.csv", index=False,
-                                                             float_format="%.4f")
     (out_dir / "run_metadata.json").write_text(json.dumps({
         "model_id": MODEL_ID, "tool": "MSU ProFlex 5.1 (FIRST), github.com/psa-lab/ProFlex @ 5808636",
         "energy": "FIRST: E = 8[5(2.8/d)^12 - 6(2.8/d)^10] F(theta, phi, gamma) kcal/mol, d = donor-acceptor",
         "scope": "target protein chain (config residue range) vs 8 bp window, both strands",
         "terms": {"hb_base": "bonds to DNA base atoms", "hb_backbone": "bonds to sugar-phosphate atoms",
-                  "*_minus_native": "build value minus the native build of the same template",
-                  "methyl_contact": "sum over 5mC methyls of smooth contacts with nonpolar protein atoms (unitless)",
-                  "methyl_clash": "sum of squared overlaps of 5mC methyls with protein heavy atoms (A^2)",
-                  "methyl_score": "-w_contact*methyl_contact + w_clash*methyl_clash (empirical, not kcal/mol)"},
-        "methyl_parameters": cfg["scoring"]["methyl"],
+                  "*_minus_native": "build value minus the native build of the same template"},
         "proflex_exe": str(exe), "command": "proflex -nonf -h <build>.pdb",
         "filters": "ProFlex defaults: D-A<=3.5, H-A<=2.5 A; D-H-A>=110, H-A-preacceptor>=90 deg; no energy cutoff on sums",
         "coordinate_set": coordinate_set or ("relaxed comparison" if relaxed else "Member 2 builds (Amber, paper order)"),
