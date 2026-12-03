@@ -11,8 +11,8 @@ Figure 1 (one per Part 1 protein, `member4_motifs_{pdb}_{chain}.png`)
     and everything else in the figure is final.
 
 Figure 2 (`member4_part2.png`)
-    Each implemented Part 1 component across the four DNA states.
-    Needs results/part2/part2_table.csv from `make part2`.
+    Fixed-pose benchmark and burial contrasts relative to unmethylated DNA.
+    Uses results/part2/model_contrasts.csv from `make part2`.
 
 Figure 3 (`member4_compare.png`)
     The JASPAR comparison itself, from results/compare/ (`make compare`, after the design lock).
@@ -264,25 +264,30 @@ def figure_motifs(name, pdb_id, chain, spec, position_map, out):
           f"{'' if pcc else '  (PCC slots blank: run make compare after the lock)'}")
 
 
-def plot_components(frame, label_column, out, title):
-    """Plot each component on its own axis and preserve zero-valued comparisons."""
-    fig, axes = plt.subplots(1, 2, figsize=(10, 4), constrained_layout=True)
-    for ax, term, label in zip(axes, ["base_total", "hb_base"],
-                               ["Baseline contact score", "Base H-bonds (kcal/mol)"]):
-        ax.axvline(0, color=NEUTRAL, linewidth=1)
-        ax.scatter(frame[term], range(len(frame)), color=BLUE)
-        ax.set_yticks(range(len(frame)), frame[label_column])
+PART2_MODELS = [
+    ("farrel_benchmark_delta", "Farrel-derived benchmark", "Score difference · lower favors methylation"),
+    ("methyl_burial_delta_A2", "Methyl burial", "Buried area difference (Å²) · higher favors methylation"),
+]
+
+
+def plot_fixed_pairs(frame, labels, out, title):
+    fig, axes = plt.subplots(1, 2, figsize=(10, 4.6), layout="constrained")
+    for ax, (field, name, units) in zip(axes, PART2_MODELS):
+        ax.axvline(0, color=NEUTRAL, lw=1)
+        ax.scatter(frame[field], np.arange(len(labels)), color=BLUE)
+        ax.set_yticks(np.arange(len(labels)), labels)
         ax.invert_yaxis()
-        ax.set_xlabel(label)
+        ax.set(title=name, xlabel=units)
+        ax.spines[["right", "top"]].set_visible(False)
     fig.suptitle(title)
     fig.savefig(out, dpi=180)
     plt.close(fig)
 
 
 def figure_part2(out):
-    frame = pd.read_csv(PART2 / "part2_table.csv")
-    frame["state"] = frame.template + " " + frame.meth_state
-    plot_components(frame, "state", out, "Fixed-pose scores relative to unmethylated DNA")
+    frame = pd.read_csv(PART2 / "model_contrasts.csv").query("reference == 'unmeth'")
+    labels = frame.template + "   " + frame.comparison.map({"top": "Top", "bottom": "Bottom", "full": "Both"})
+    plot_fixed_pairs(frame, labels, out, "Fixed-pose methylation scores relative to unmethylated DNA")
 
 
 def figure_compare(out):
@@ -457,23 +462,39 @@ def figure_bond_strength(out):
 
 
 def figure_decoy_floor(out):
-    frame = pd.read_csv(PART2 / "part2_decoys.csv")
-    plot_components(frame, "build_id", out, "Paired decoys, methylated minus unmethylated")
+    frame = pd.read_csv(PART2 / "model_contrasts.csv")
+    frame = frame[frame.reference.str.startswith("decoy_")]
+    labels = frame.template + "   " + frame.reference.str.removeprefix("decoy_")
+    plot_fixed_pairs(frame, labels, out, "Fixed-pose decoy sites · methylated minus unmethylated")
 
 
 def figure_strand_split(out):
-    frame = pd.read_csv(PART2 / "part2_table.csv").query("template == '5EF6_A'").set_index("meth_state")
+    states = ["bottom", "top", "full"]
+    scores = pd.read_csv(PART2 / "two_template/model_contrasts.csv").query(
+        "reference == 'unmeth' and rep >= 0")
     measured = pd.read_csv(ROOT / "results/member1/hoxb13_four_state_measurements.csv")
-    measured = measured.query("sequence_top_5to3 == 'TCGTAAA'").set_index("state")
-    fig, axes = plt.subplots(1, 3, figsize=(10, 3.5), constrained_layout=True)
-    states = ["hemiTop", "hemiBot", "full"]
-    for ax, values, label in zip(axes, [measured.loc[["tH", "bH", "dM"], "dE_mean_kT"],
-            frame.loc[states, "base_total"], frame.loc[states, "hb_base"]],
-            ["Measured (kT)", "Baseline (score units)", "Base H-bonds (kcal/mol)"]):
-        ax.axhline(0, color=NEUTRAL, linewidth=1)
-        ax.scatter(["Top", "Bottom", "Both"], values, color=BLUE)
-        ax.set_title(label)
-    fig.suptitle("5EF6 fixed-pose predictions and strand-specific measurements")
+    assay = measured.query("sequence_top_5to3 == 'TCGTAAA'").set_index("state").loc[["bH", "tH", "dM"]]
+    fig, axes = plt.subplots(1, 3, figsize=(11.5, 4), layout="constrained")
+    x = np.arange(3)
+    for offset, col in [(-0.03, "E_rep1_kT"), (0.03, "E_rep2_kT")]:
+        axes[0].scatter(x + offset, assay[col], color=INK2)
+    axes[0].set(title="Mouse HOXB13 assay", ylabel="Binding difference (kT) · lower is tighter")
+    for ax, (field, name, units) in zip(axes[1:], PART2_MODELS):
+        for template, dx, color in [("5EDN_A", -0.13, BLUE), ("5EF6_A", 0.13, AQUA)]:
+            values = scores[scores.template == template].pivot(index="rep", columns="comparison", values=field)
+            values = values.loc[range(8), states]
+            for rep in values.index:
+                ax.scatter(x + dx + (rep-3.5)*0.014, values.loc[rep], s=18, alpha=.7, color=color)
+            ax.scatter(x + dx, values.mean(), marker="_", s=250, color=color, label=template[:4])
+        ax.set(title=name, ylabel=units)
+    for ax in axes:
+        ax.axhline(0, lw=.8, ls="--", color=NEUTRAL)
+        ax.set_xticks(x, ["Bottom only", "Top only", "Both"])
+        ax.set_xlim(-.5, 2.5)
+        ax.spines[["right", "top"]].set_visible(False)
+    axes[-1].legend(loc="upper left", frameon=False)
+    fig.suptitle("Methylation effects relative to unmethylated DNA")
+    fig.supxlabel("Assay: two replicates. Models: eight paired relaxed starts per crystal, horizontal marks show means.", fontsize=10)
     fig.savefig(out, dpi=180)
     plt.close(fig)
 
