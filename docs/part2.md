@@ -10,6 +10,8 @@ Farrel et al. used a multibody potential, explicit H-bonds and π interactions. 
 
 ## Methyl burial
 
+We chose nonpolar burial because it measures a contact observed in HOXB13 and has a physical rationale in protein–DNA binding. Ha, Spolar and Record measured the temperature dependence of lac repressor and EcoRI binding to their DNA sites. Their thermodynamic analysis implicated removal of nonpolar surface from water as one favorable contribution to association. For human HOXB13 specifically, Yin et al. observed contacts between the two DNA methyl groups and the nonpolar side chains of Ile262 and Val269. Together these observations motivate a testable hypothesis: when both duplexes carry one methyl group, the strand that places more of its methyl surface against nonpolar protein atoms may bind more tightly. The literature supplies a rationale for testing that ranking but no conversion from methyl area to binding free energy. [Ha et al., 1989](https://pubmed.ncbi.nlm.nih.gov/2585510/) · [Yin et al., 2017](https://doi.org/10.1126/science.aaj2239)
+
 For every 5-methylcytosine C5A, sample 131,072 Fibonacci-sphere points on a solvent-accessible surface (methyl radius 2.0 Å, probe 1.4 Å). First exclude points covered by either DNA strand. Classify each remaining point covered by protein as exclusively nonpolar, exclusively other, or covered by both. A nonpolar partner is sulfur or carbon with no N or O within the 1.95 Å bond-inference cutoff. Sum only the exclusively nonpolar area across methyls. Greater area favors that state. The per-site table also reports mixed and other burial and the sum of squared steric overlaps beyond the 0.5 Å allowance. These diagnostics have zero weight in the score.
 
 Each result table reports a dimensionless benchmark difference alongside a burial difference in Å².
@@ -69,11 +71,25 @@ We then compared top-only and bottom-only methylation. Each duplex carries one m
 | Top only | −0.78 | 14.55 | 15.55 |
 | Both strands | −0.98 | 28.19 | 26.12 |
 
-Lower experimental values indicate tighter binding. The two one-methyl states provide the most informative comparison because they hold methyl count constant. Top-only methylation gives greater mean burial on both relaxed templates and tighter measured binding. Bottom-only methylation still buries 10.57–13.58 Å² despite an experimental shift within the assay’s approximately 0.25 kT resolution. These results support strand ranking for this HOXB13 site. They do not establish a quantitative relationship between burial and binding affinity.
+Lower experimental values indicate tighter binding. In the mouse HOXB13 assay, top-only methylation improved binding by 0.78 kT relative to unmethylated DNA. The bottom-only shift of +0.08 kT was within the assay’s approximately 0.25 kT resolution. Moving the same methyl group to the opposite strand changes its position relative to the protein while holding its size and chemistry constant. The measured preference agrees with the ordering of the modeled burial areas on both relaxed templates. Bottom-only methylation still buries 10.57–13.58 Å² despite its small measured effect. This single-site comparison supports methyl packing as a plausible contributor to strand preference. The assay measures the net affinity change and cannot isolate the energy attributable to burial. [Zuo et al., 2017](https://doi.org/10.1126/sciadv.aao1799) · [Four-state assay data](../results/member1/hoxb13_four_state_measurements.csv)
 
 The fixed 5EF6 pose already favors the top strand by 4.45 Å², whereas fixed 5EDN slightly favors bottom. Local relaxation brings the two templates into directional agreement while leaving a substantial difference in magnitude.
 
 Sources: [strand measurements](../results/member1/hoxb13_four_state_measurements.csv), [assay resolution](../results/member1/member1_methylation_data_note.md), [per-pose burial](../results/part2/two_template/burial_poses.csv), and [paired contrasts](../results/part2/two_template/model_contrasts.csv).
+
+### Does counting mixed burial change the strand ranking?
+
+A mixed patch is a point on the methyl surface shielded by both a nonpolar and another protein atom. Our primary score excludes it so that every counted point can be attributed exclusively to nonpolar coverage. This is a bookkeeping choice. A nonpolar atom touching a mixed patch may still contribute to binding. An alternative in the literature, dr_sasa, divides each shared patch among the atoms that cover it. [Ribeiro et al., 2019](https://doi.org/10.1093/bioinformatics/btz062)
+
+For each saved relaxed pose, we added a fixed fraction of its mixed area to its exclusively nonpolar area. We then subtracted bottom-only from top-only within each matched start and averaged the eight paired differences per crystal. The 50% case gives each mixed patch half weight regardless of the number of covering atoms. [Per-site areas used in the calculation](../results/part2/two_template/burial_sites.csv)
+
+| Mixed area included | Mean top minus bottom, 5EDN (Å²) | Mean top minus bottom, 5EF6 (Å²) | Starts favoring top, 5EDN / 5EF6 |
+|---|---:|---:|---|
+| 0% (primary) | +0.98 | +4.97 | 8/8 and 8/8 |
+| 50% | +3.93 | +4.24 | 8/8 and 8/8 |
+| 100% | +6.87 | +3.50 | 8/8 and 8/8 |
+
+The experimentally preferred strand ranks first at all three weights. The size of its advantage is sensitive to the definition: including all mixed area increases the difference on 5EDN and decreases it on 5EF6, reversing which crystal shows the larger gap. The robust result is the direction across relaxed starts for this site.
 
 ## Reproduction and outputs
 
