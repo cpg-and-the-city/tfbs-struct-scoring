@@ -513,6 +513,17 @@ rather than to wait on.
   as nil. This concerns the relaxed hydrogen-bond arm, not the primary ΔS, where both templates
   agree with Yin's direction. The 0.000 in `part2_table.csv` is zero *by construction* on a fixed
   pose, not a measured absence.
+- **Cross-crystal flip: not a methylation effect (2026-12-02, M5).** Member 3 flagged that scoring
+  the real unmethylated crystal (5EDN) instead of the methyl-stripped 5EF6 flips the *whole-complex*
+  score toward unmethylated DNA. Both crystals hold four independent copies of the complex, so the
+  copies give a replicate floor. On `hb_base` the between-crystal difference (4.40) does not clear
+  it (Welch p = 0.14; two copies of the same 5EDN crystal differ by 10.72). On `hb_total` the crystals
+  do separate (8.98, p = 0.024), but the comparison is confounded by construction - 19 nt vs 17 nt
+  oligo, different contacted base pairs, 3.2 vs 3.0 A - so a detectable difference is not
+  attributable to methylation. The reported ΔS is unaffected: it is a within-structure difference on
+  one template. The pre-organisation criticism itself stands and is stated as a limit; minimization
+  does not remove it. Method and numbers: `docs/part2_crystal_noise_check.md`; reproduce with
+  `config/config.fourcopy.yaml`.
 - **Deferred note (not part of the result).** The term splits the effect toward the bottom strand,
   whereas the Methyl-Spec-seq panel finds the top strand drives it; see M1 for the measured values
   now in the repository.
