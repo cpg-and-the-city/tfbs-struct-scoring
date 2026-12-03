@@ -58,6 +58,21 @@ Burial ranks the top strand ahead after relaxation on both templates. The fixed 
 
 ![Both models on the same starts](figures/part2_models.png)
 
+### Four-state comparison with the strand assay
+
+| CpG state | Mouse Methyl-Spec-seq mean relative to unmethylated (kT) | Mean relaxed burial from 5EDN (Å²) | Mean relaxed burial from 5EF6 (Å²) |
+|---|---:|---:|---:|
+| Unmethylated | 0.00 | 0.00 | 0.00 |
+| Bottom only | +0.08 | 13.58 | 10.57 |
+| Top only | −0.78 | 14.55 | 15.55 |
+| Both strands | −0.98 | 28.19 | 26.12 |
+
+Lower experimental values indicate tighter binding. The two one-methyl states provide the most informative comparison because they hold methyl count constant. Top-only methylation gives greater mean burial on both relaxed templates and tighter measured binding. Bottom-only methylation still buries 10.57–13.58 Å² despite an experimental shift within the assay’s approximately 0.25 kT resolution. These results support strand ranking for this HOXB13 site. They do not establish a quantitative relationship between burial and binding affinity.
+
+The fixed 5EF6 pose already favors the top strand by 4.45 Å², whereas fixed 5EDN slightly favors bottom. Local relaxation brings the two templates into directional agreement while leaving a substantial difference in magnitude.
+
+Sources: [strand measurements](../results/member1/hoxb13_four_state_measurements.csv), [assay resolution](../results/member1/member1_methylation_data_note.md), [per-pose burial](../results/part2/two_template/burial_poses.csv), and [paired contrasts](../results/part2/two_template/model_contrasts.csv).
+
 ## Reproduction and outputs
 
 From a configured checkout, run `make -j1 part2-full CONFIG=config/config.local.yaml`. Install the repository’s Amber, 3DNA and ProFlex prerequisites first. The command prepares the deposited structures, generates states and decoys, scores fixed and relaxed models, runs the noise controls, and repeats the two-template experiment. The matched-span script fetches the additional 5EDN mmCIF if needed. Install the figures extra and use `make figures` to regenerate the presentation plots.
