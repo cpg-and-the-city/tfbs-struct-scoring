@@ -54,7 +54,9 @@ In the matched-span control, the mean normalized full-minus-unmethylated score w
 | 5EDN, unmethylated | +0.03224 | 4/8 | +0.980 | 8/8 |
 | 5EF6, methylated | −0.00088 | 7/8 | +4.971 | 8/8 |
 
-Burial ranks the top strand ahead after relaxation on both templates. The fixed 5EDN pose instead slightly favors bottom (−0.198 Å²). The strand comparison is exploratory and the eight starts share one crystal per template. Fully methylated versus unmethylated is a weaker test of burial because the unmethylated state has zero methyl area by definition.
+We first compared fully methylated and unmethylated DNA against Yin’s human HOXB13 ITC result. Unmethylated DNA has zero methyl surface, and buried area is nonnegative. The burial score can therefore only tie or favor the fully methylated state. Its agreement with Yin is a consistency check.
+
+We then compared top-only and bottom-only methylation. Each duplex carries one methyl group, so either strand can rank higher. Burial favored top-only methylation in all eight relaxed starts from each crystal, matching the direction measured in the mouse HOXB13 strand assay. These are technical repeats from two starting structures. The fixed 5EDN pose slightly favored bottom (−0.198 Å²).
 
 ![Both models on the same starts](figures/part2_models.png)
 
