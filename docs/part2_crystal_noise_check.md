@@ -16,10 +16,9 @@ crystal the methylation state is identical by definition, so any spread across i
 pure measurement-and-modelling noise: packing, refinement, resolution, local disorder. That gives
 a noise floor the between-crystal difference can be judged against.
 
-Eight complexes were run through the unmodified pipeline (`fetch → contacts → prepare`, then
-`hdscore.proflex.score_file` per complex) in a clean clone, with `config/config.fourcopy.yaml`.
-Every score is in the tables below; the run itself is not committed (it is a side investigation,
-reproducible from that config).
+Eight complexes were run through the unmodified pipeline (`fetch → contacts → prepare`) in a clean
+clone, then scored with the main ProFlex scorer by `scripts/fourcopy_noise.py`. Every score is in
+the tables below; the run's outputs are not committed (see *Reproduce* at the end).
 
 ## Result
 
@@ -112,8 +111,11 @@ Reproduce with:
 
 ```
 make fetch contacts prepare CONFIG=config/config.fourcopy.yaml
+.venv/bin/python scripts/fourcopy_noise.py --config config/config.fourcopy.yaml
 ```
 
-then score each prepared complex with `hdscore.proflex.score_file`, as above.
+The script scores all eight copies and prints every number in this document; it writes
+`fourcopy_scores.csv` (the eight scores) and `fourcopy_noise_floor.csv` (the spread statistics and
+the t-tests) to the config's results directory. Neither output is committed.
 
 Run date: 2026-12-02. Clean clone, ProFlex 5.1 (commit 5808636) built with `CPP="g++ -std=gnu++98"`.
