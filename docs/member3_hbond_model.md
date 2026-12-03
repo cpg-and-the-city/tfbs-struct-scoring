@@ -1,5 +1,6 @@
 # How hydrogen bonds are scored (tasks 3.1–3.2)
 
+
 *Abbreviations used here: **FIRST** Floppy Inclusion and Rigid Substructure Topography (the algorithm ProFlex implements). Full list: [glossary](GLOSSARY.md).*
 
 **Summary:** we score with **ProFlex 5.1**, the open-source current release of FIRST, the tool the
@@ -43,7 +44,7 @@ This project implements the first two, the multibody one as a documented stand-i
   window base in any of the four templates, in the crystal, the minimized template or the native build
   (`scripts/pi_survey.py` → `results/member3/pi_survey.tsv`).
 - **Part 2 is unaffected.** Neither HOXB13 template has a π-type face-on contact to its window in the
-  crystal, and a methyl is sp³ with no π system of its own, so the methyl term is independent of this.
+  crystal, and a methyl is sp³ with no π system of its own, so this omission does not affect methyl surface classification.
 
 **The cost, for Limitations.** Three cation–π contacts do exist, all in the Part 1 templates and all
 present in the deposited crystals, so they are not artifacts of `make prepare`:
@@ -83,7 +84,7 @@ it. Recover it from git history (before commit `member3-lock-d1-d6`) if the angl
 needed.
 
 Some functions still live in `src/hdscore/hbond.py` and `src/hdscore/score.py` because ProFlex and the
-methyl term import shared plumbing from those same files (`Bonding`, `dna_map_from_window`,
+burial calculation import shared plumbing from those same files (`Bonding`, `dna_map_from_window`,
 `builds_from_manifest`, `read_pdb`, `sha256`, and all of `chem.py`). Splitting the two concerns apart
 is deferred; the scorer is unreachable either way, since its command-line entry point is deleted.
 

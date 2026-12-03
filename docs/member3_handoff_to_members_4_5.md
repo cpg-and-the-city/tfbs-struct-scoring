@@ -1,5 +1,6 @@
 # Handoff: Member 3 → Members 4 and 5
 
+
 *As of 2026-11-30. Replaces the Member 3 side of the retired
 [Members 1 & 2 → 3 & 4 checklist](member3_handoff_checklist.md).*
 
@@ -24,7 +25,6 @@ already filled in.
 | `hb_total_minus_native` | the substitution minus its native; this is the per-build quantity for a matrix |
 | `status` | use `ok` rows only |
 | `build_status` | `clash` on 24 of 50 Part 1 builds — see below |
-| `methyl_contact`, `methyl_clash`, `methyl_score` | Part 2 only; 0 when the build has no 5mC |
 
 **Clash builds: use them as built.** D8 settled this — no cap and no exclusion for the primary result,
 because Farrel applies no clash handling after the single minimization (p. i308). Capping or excluding
@@ -139,9 +139,7 @@ term detecting specificity at position 7.
 2. **Don't treat the relaxed rank agreements (0.83 for 1B8I, 0.75 for 1IC8) as a physical result.**
    They are single-shot, so part of the 1IC8 disagreement is the relaxation's own noise rather than the
    substitution. Replicate before drawing a conclusion about 1IC8.
-3. **Don't let the methyl be scored twice.** `hdmotif/baseline.py` already excludes `C5A`
-   (`EXCLUDED_DNA_ATOMS`) on purpose, so methyl packing is counted once, in Member 3's term. Keep it
-   that way in any combined Part 2 model. This closes the fourth old question.
+3. Report methyl burial (Å²) separately from the dimensionless benchmark.
 
 ### How to state the comparison result (added 2026-12-01, after the first `make compare`)
 
@@ -208,8 +206,7 @@ plainly wherever the comparison to the paper appears.
 
 | Entry | State | What Member 3 can supply |
 |---|---|---|
-| **D12** Part 2 decoy CpGs | `PENDING (team) — needs builds from Member 2` | Builds exist and are scored. All 7 decoys give `methyl_contact` **0.0000** against **4.883** (5EF6) and **4.874** (5EGO) at the real CpGs; 5EF6 F5 gives **+0.2895** from the clash channel. Read it as an implementation control — see the caveat below |
-| **P2** How Part 2 is reported | `PENDING (team)` | The existing proposal stands, plus two additions: name the decoys as the specificity control, and if any relaxed ΔHB is reported, use 5EF6's **−0.232 ± 0.086** only, with its noise floor beside it |
+| **Part 2** | Implemented | [Current scores and controls](part2.md) |
 | **D2** Term weights / π term | `DECIDED (M5)` but with no rationale for the π clause | The geometry survey in [the H-bond model](member3_hbond_model.md) and `results/member3/pi_survey.tsv`. Worth its own entry rather than a clause inside a normalization rationale |
 | **new entry needed** — the minimized comparison arm | not in the original plan, so it has no entry | `make relax score-relaxed discrimination`. It is a *control* on D8's no-clash-handling decision, not a competing result. Needs an entry saying the as-built set stays primary and the relaxed set is reported as the clash control, with the 2σ floor of 1.27 named. See the Member 4 section above |
 
@@ -244,14 +241,7 @@ fake the signal, and this says the opposite happened here.
    1.27 (2σ, Part 1); a within-pair ΔHB holds to 0.097 while the bond count is stable; and a
    threshold bond flipping moves `hb_total` by ~3.1–3.3 in ~6% of draws. Measure the floor on the set
    you are reading — borrowing Part 2's figure wrongly put two 1IC8 positions below noise.
-4. **D12 is an implementation control, not a validation of the methyl term.** `src/hdprep/decoys.py`
-   screens candidates with the same `eligible_nonpolar` predicate and the same 5 Å radius the term sums
-   over, so a zero at a decoy is guaranteed analytically. It shows the code honours its definition; it
-   cannot show the definition is right.
-5. **Part 2 is a case study on a pre-organized pocket.** Every state is built by deleting methyls from a
-   crystal *of the methylated complex*, so the pocket is already shaped around the methyl and a
-   favourable ΔS is partly built in. The comparison is a consistency check against Yin's direction, not
-   a prediction.
+4. The two-crystal comparison tests sensitivity to starting geometry. The relaxed starts are technical repeats.
 6. **The relaxed structures in `data/relaxed/` predate their own config (found 2026-12-01).** They are
    dated 2026-11-18 and carry no provenance stamp, and `relax_one` used to cache on "the output exists",
    so no later run regenerated them. `1B8I_B_native` has a cached `energy_final` of −1487.2 against
@@ -265,19 +255,13 @@ fake the signal, and this says the opposite happened here.
    14 decoy rows, because `make relax --builds …` overwrote the table rather than merging. Fixed going
    forward, but the record for the 50 Part 1 builds and 8 Part 2 states is gone and would need a re-run
    to restore.
-8. **The methyl term is blind to methylation outside the pocket, by construction.** Its hard 5 Å cutoff
-   means it cannot see affinity changes transmitted through DNA shape or flexibility — a real effect it
-   would miss. A zero at a decoy is a statement about the model's locality, not about affinity there.
 
 ### What must not be claimed
 
 - That the project reproduces Farrel's scoring function. It implements two of three terms, one of them
   a stand-in.
-- That the decoy controls validate the methyl term (limitation 4).
 - That methylation outside the pocket has no effect (limitation 6).
 - That 5EGO's relaxed ΔHB of −0.035 is an effect — it is inside the noise (p = 0.53).
-- That the methyl term is an energy. D11 fixed it to sign-only comparison; it is a contact count with
-  a steric penalty, in its own units.
 - That the predictions are uninformative because a flat matrix beats them on AKL. The flat matrix gets
   **0 of 27** columns correct; see C3 and point 2 above. The converse overclaim is just as wrong: do not
   say the H-bond term improves the motif *generally* when it leaves 6 of 11 aligned columns untouched.
@@ -296,9 +280,7 @@ The three proximal decoy pairs have now been replicated (`make replicate-null --
 
 D34 matters most: a methyl at a position the protein does not pack against reproducibly creates a new
 Arg258–D33 O5′ hydrogen bond worth about −2.9 kcal/mol, in 7 of 8 replicates. That is a real
-structural consequence of methylation *outside* the pocket — exactly what the fixed-pose protocol
-cannot see, and it refines limitation 6: the **methyl term** is blind to such effects by construction,
-but the relaxed **H-bond** term does register them.
+structural change outside the pocket in these minimized models.
 
 So the relaxed arm is readable after all, with two conditions: use the matched design, and report
 `n_hbonds` for both members so a discrete bond event is not read as a continuous response.

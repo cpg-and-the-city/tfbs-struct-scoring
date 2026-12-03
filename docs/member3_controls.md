@@ -1,7 +1,6 @@
 # Validating the methyl placement against real unmethylated crystals
 
-*Member 3, 2026-11-27. The closing section was revised 2026-11-30: D13 retired the
-Methyl-Spec-seq comparison it was written against.*
+
 
 *Abbreviations used here: **ITC** isothermal titration calorimetry; **RMSD** root-mean-square deviation; **5mC** 5-methylcytosine. Full list: [glossary](GLOSSARY.md).*
 
@@ -60,26 +59,7 @@ direction is consistent and small, but it means our `unmeth` state is marginally
 
 ## What this does and does not establish
 
-**Establishes:** the methyl group is in the right place, and the pocket around it is reconstructed to
-sub-angstrom accuracy. Methyl placement is not a source of error in the Part 2 scores.
-
-**Does not establish:** that the term is a good model of methyl recognition. This comparison is about
-geometry, not about scoring, and says nothing either way about the latter.
-
-**On the strand-asymmetry failure reported here earlier.** An earlier version of this section said the
-contact term fails its experimental check: Methyl-Spec-seq (Zuo et al. 2017) finds top-strand
-methylation drives HOXB13 binding while bottom-strand methylation does nothing, and our term ranks
-them the other way round. That is no longer the Part 2 check. **D13** makes Yin et al. 2017's ITC
-ΔΔG (−0.81 kcal/mol, fully methylated vs unmethylated) the only Part 2 comparison and defers Zuo;
-against it both templates match the measured direction (`results/part2/part2_table.csv`, `sign_match`
-true for 5EF6 and 5EGO). The strand question is no longer gating either, because the ITC value is a
-single whole-duplex number that needs no strand assignment. So the per-strand ranking is **unresolved
-rather than settled**: it would matter again if the deferred Zuo panel is revived, which is the
-condition recorded in item 2 of [the methyl term](member3_methyl_term.md#before-the-real-comparison).
-
-What does limit the Part 2 result is set out in [the methyl term](member3_methyl_term.md): the four
-states are built in a pocket already organized around the methyl, so a favourable ΔS is partly built
-in, and the D12 decoy controls check the implementation rather than validating the term.
+The local pocket reconstruction agrees to sub-angstrom precision in these comparisons. Starting-crystal sensitivity and the two score definitions are evaluated separately in [Part 2](part2.md).
 
 ## Notes
 

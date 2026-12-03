@@ -1,0 +1,9 @@
+template,meth_state,base_total,hb_base,yin_full_ddG_kcal_mol
+5EF6_A,unmeth,0.0,0.0,
+5EF6_A,hemiTop,0.0113,-0.0413,
+5EF6_A,hemiBot,0.0417,-0.0932,
+5EF6_A,full,0.0626,-0.1105,-0.81
+5EGO_B,unmeth,0.0,0.0,
+5EGO_B,hemiTop,0.0602,0.04,
+5EGO_B,hemiBot,0.0754,0.0171,
+5EGO_B,full,0.1394,0.0496,-0.81

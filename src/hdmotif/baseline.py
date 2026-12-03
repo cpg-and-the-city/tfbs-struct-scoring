@@ -20,10 +20,7 @@ Deliberate choices, each of which is a deviation to record in Methods:
   read the bases rather than to backbone geometry that is identical across substitutions.
 * **Base atoms only.** Sugar-phosphate atoms are excluded via ``chem.dna_atom_class``; a
   substitution cannot change them, so including them would add a constant to every build.
-* **C5A is excluded** (``EXCLUDED_DNA_ATOMS``). That is the 5-methylcytosine methyl carbon scored
-  by Member 3's methyl-contact term. Counting it here too would double-count methyl packing in the
-  Part 2 combined model. Settled: keep the exclusion, so methyl packing is scored once, in that term
-  -- see ``docs/member3_handoff_to_members_4_5.md``.
+* **C5A is excluded** to retain the same base atom vocabulary used in Part 1.
 * **Per position.** The score is decomposed over the eight window positions so ``hdmotif.matrix``
   can build a 4x8 matrix without assuming which position a substitution touched.
 * **Short-range repulsion.** Without it a contact count reads a steric overlap as dense packing, so
@@ -31,7 +28,7 @@ Deliberate choices, each of which is a deviation to record in Methods:
   structures before this term was added: the baseline rated clash builds more favourable than
   native 14 times out of 24, against 7 of 24 for clean builds, and both of the artifacts Member 3
   flagged (1B8I_B_pos03_T, 1IC8_A_pos06_G) came out favourable. Overlap is penalised by
-  ``w_clash`` per square angstrom, following the form of ``hdscore.methyl``. Heavy atoms only, so
+  ``w_clash`` per square angstrom, using squared overlap. Heavy atoms only, so
   the penalty is not comparable with the hydrogen-inclusive distances in the prep audit.
 
 Parameters live under ``scoring.baseline`` in config.yaml and must be frozen before any
@@ -47,7 +44,7 @@ from hdscore.score import select
 
 MODEL_ID = "contact_standin_v0"
 
-# 5CM C5A is Member 3's methyl-contact term (src/hdscore/methyl.py); excluded to avoid double counting.
+# Keep the Part 1 base atom vocabulary when scoring 5-methylcytosine.
 EXCLUDED_DNA_ATOMS = {"C5A"}
 
 POLAR, NONPOLAR = "polar", "nonpolar"
@@ -57,12 +54,12 @@ POLAR, NONPOLAR = "polar", "nonpolar"
 class BaselineParams:
     """Frozen parameters of the stand-in contact score."""
     r_on: float = 3.9          # full weight to here; Farrel's 3.9 A contact definition
-    r_off: float = 5.0         # weight tapers to zero here (cosine switch, as in methyl.py)
+    r_off: float = 5.0         # weight tapers to zero here (cosine switch)
     w_complementary: float = 1.0   # donor <-> acceptor
     w_nonpolar: float = 0.4        # carbon <-> carbon
     w_like_polar: float = -0.5     # donor <-> donor or acceptor <-> acceptor (unfavourable)
     w_mixed: float = 0.0           # polar <-> nonpolar
-    w_clash: float = 10.0          # per A^2 of heavy-atom overlap (same form as hdscore.methyl)
+    w_clash: float = 10.0          # per A^2 of heavy-atom overlap
     allowed_overlap: float = 0.5   # angstrom of overlap tolerated before the penalty starts
     radii: tuple = (("C", 1.70), ("N", 1.55), ("O", 1.52), ("S", 1.80))   # Bondi
 
@@ -80,7 +77,7 @@ class BaselineParams:
 
 
 def switch(r, r_on, r_off):
-    """Cosine taper: 1 up to r_on, 0 beyond r_off. Same form as hdscore.methyl.switch."""
+    """Cosine taper: 1 up to r_on, 0 beyond r_off."""
     if r <= r_on:
         return 1.0
     if r >= r_off:

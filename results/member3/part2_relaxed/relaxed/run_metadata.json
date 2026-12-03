@@ -6,29 +6,7 @@
  "terms": {
   "hb_base": "bonds to DNA base atoms",
   "hb_backbone": "bonds to sugar-phosphate atoms",
-  "*_minus_native": "build value minus the native build of the same template",
-  "methyl_contact": "sum over 5mC methyls of smooth contacts with nonpolar protein atoms (unitless)",
-  "methyl_clash": "sum of squared overlaps of 5mC methyls with protein heavy atoms (A^2)",
-  "methyl_score": "-w_contact*methyl_contact + w_clash*methyl_clash (empirical, not kcal/mol)"
- },
- "methyl_parameters": {
-  "sites": {
-   "5CM": [
-    "C5A"
-   ]
-  },
-  "r_on": 4.0,
-  "r_off": 5.0,
-  "methyl_radius": 2.0,
-  "radii": {
-   "C": 1.7,
-   "N": 1.55,
-   "O": 1.52,
-   "S": 1.8
-  },
-  "allowed_overlap": 0.5,
-  "w_contact": 1.0,
-  "w_clash": 10.0
+  "*_minus_native": "build value minus the native build of the same template"
  },
  "proflex_exe": "/Users/kirtihargunani/tfbs-struct-scoring/tools/ProFlex/proflex/prog/first/bin/proflex",
  "command": "proflex -nonf -h <build>.pdb",

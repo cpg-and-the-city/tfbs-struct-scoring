@@ -1,5 +1,6 @@
 # Comparison: minimizing every substituted structure
 
+
 *Abbreviations used here: **SD** steepest descent; **CG** conjugate gradient; **sd** standard deviation (lowercase, to stay distinct from **SD**, steepest descent). Full list: [glossary](GLOSSARY.md).*
 
 **Summary:** if each substituted structure is briefly minimized (a deviation from the paper), every
@@ -89,6 +90,6 @@ event. Report `n_hbonds` for both members alongside any relaxed ΔHB.
 4. This set is a robustness check, not a second result — but it is readable where the effect is large
    enough. It cannot resolve a *small continuous* effect at this protocol: of the Part 2 numbers, only
    5EF6's −0.232 ± 0.086 survives, quoted with its error bar in
-   [the methyl term](member3_methyl_term.md). Larger effects do reproduce cleanly — the three proximal
+   [the Part 2 report](part2.md). Larger effects do reproduce cleanly — the three proximal
    decoys give 8/8 same-sign replicates at 11–48× the null sd — so this set is the only place a
    methyl's effect on the *surroundings* can be seen at all.

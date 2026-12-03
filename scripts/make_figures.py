@@ -272,58 +272,6 @@ def fig_preparations():
     save(fig, "preparations.png")
 
 
-# 7. methyl term --------------------------------------------------------------------------------------
-def fig_methyl():
-    path = RES / "comparisons/methyl_check.csv"
-    if not path.exists():
-        print("skip methyl (run scripts/methyl_check.py first)")
-        return
-    d = pd.read_csv(path)
-    titles = {"5EF6_A": "5EF6 (HOXB13)", "5EGO_B": "5EGO (HOXB13–MEIS1)"}
-    fig, axes = plt.subplots(1, 2, figsize=(11, 3.6), constrained_layout=True, sharex=True)
-    for ax, (name, title) in zip(axes, titles.items()):
-        x = d[d.template == name].copy()
-
-        def site_of(r):
-            strand = r["variant"].split()[0]
-            partners = r.get(f"{strand}_partners")
-            return partners.split(".")[0] if isinstance(partners, str) and partners else strand
-        rank = {"both": 0, "ILE262": 1, "VAL269": 2, "unmethylated": 3, "control: methyls moved": 4,
-                "control: methyls pushed": 5}
-        x["order"] = [rank.get(site_of(r), 9) if "strand methyl only" in r["variant"] else
-                      next((v for k, v in rank.items() if r["variant"].startswith(k)), 9) for _, r in x.iterrows()]
-        x = x.sort_values("order").reset_index(drop=True)
-        labels, colors = [], []
-        for r in x.itertuples():
-            v = r.variant
-            if "strand methyl only" in v:
-                strand = v.split()[0]
-                partners = getattr(r, f"{strand}_partners")
-                site = partners.split(".")[0] if isinstance(partners, str) and partners else strand
-                v = f"only the methyl facing {site.title()}"
-            labels.append(v.replace("control: ", "control: ").replace("(crystal)", "(crystal)"))
-            colors.append("#b9b8b3" if v.startswith("control") and "10 A" in v else
-                          (ORANGE if v.startswith("control") else BLUE))
-        ax.barh(range(len(x)), x.methyl_score, color=colors, height=0.65)
-        ax.set_yticks(range(len(x)), labels, fontsize=8.5)
-        ax.invert_yaxis()
-        ax.axvline(0, color=INK2, lw=0.8)
-        for i, v in enumerate(x.methyl_score):
-            ax.text(v + (0.12 if v >= 0 else -0.12), i, f"{v:+.1f}" if v else "0", va="center",
-                    ha="left" if v >= 0 else "right", fontsize=8, color=INK2)
-        ax.set_title(title, loc="left")
-        ax.set_xlabel("methyl score (negative = well packed)")
-        ax.grid(axis="y", visible=False)
-        ax.set_xlim(-6.5, 3)
-    handles = [plt.Rectangle((0, 0), 1, 1, color=c) for c in (BLUE, "#b9b8b3", ORANGE)]
-    fig.legend(handles, ["methylation state (methyls removed in place)", "control: methyl far from protein",
-                         "control: methyl pushed into protein"], loc="lower center", ncol=3,
-               bbox_to_anchor=(0.5, -0.1))
-    fig.suptitle("Methyl-contact score for the two 5mC methyls in HOXB13", x=0.01, ha="left", fontweight="bold")
-    save(fig, "methyl_check.png")
-
-
-# 8. the two structure sets --------------------------------------------------------------------------
 def fig_structure_sets():
     path = RES / "chimera_full/scores.csv"
     if not path.exists():
@@ -349,5 +297,4 @@ if __name__ == "__main__":
     fig_comparisons()
     fig_minimization_length()
     fig_preparations()
-    fig_methyl()
     fig_structure_sets()

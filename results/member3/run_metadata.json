@@ -6,35 +6,13 @@
  "terms": {
   "hb_base": "bonds to DNA base atoms",
   "hb_backbone": "bonds to sugar-phosphate atoms",
-  "*_minus_native": "build value minus the native build of the same template",
-  "methyl_contact": "sum over 5mC methyls of smooth contacts with nonpolar protein atoms (unitless)",
-  "methyl_clash": "sum of squared overlaps of 5mC methyls with protein heavy atoms (A^2)",
-  "methyl_score": "-w_contact*methyl_contact + w_clash*methyl_clash (empirical, not kcal/mol)"
+  "*_minus_native": "build value minus the native build of the same template"
  },
- "methyl_parameters": {
-  "sites": {
-   "5CM": [
-    "C5A"
-   ]
-  },
-  "r_on": 4.0,
-  "r_off": 5.0,
-  "methyl_radius": 2.0,
-  "radii": {
-   "C": 1.7,
-   "N": 1.55,
-   "O": 1.52,
-   "S": 1.8
-  },
-  "allowed_overlap": 0.5,
-  "w_contact": 1.0,
-  "w_clash": 10.0
- },
- "proflex_exe": "/Users/kirtihargunani/tfbs-struct-scoring/tools/ProFlex/proflex/prog/first/bin/proflex",
+ "proflex_exe": "/workspace/scratch/ea13418cf699/part2run/tools/ProFlex/proflex/prog/first/bin/proflex",
  "command": "proflex -nonf -h <build>.pdb",
  "filters": "ProFlex defaults: D-A<=3.5, H-A<=2.5 A; D-H-A>=110, H-A-preacceptor>=90 deg; no energy cutoff on sums",
  "coordinate_set": "Member 2 builds (Amber, paper order)",
- "config_hash": "5483cd9bf6df",
+ "config_hash": "75cd241cda18",
  "input_sha256": {
   "data/mutants/1B8I_B_native.pdb": "71a5f6cdbc22258afdd89433efbb378853e745c32dbe18c5b29d688da39d561b",
   "data/mutants/1B8I_B_pos01_A.pdb": "e718bab389c9d8396005972ff21558ada24e5d60413bfd40cf453484545ca3b9",

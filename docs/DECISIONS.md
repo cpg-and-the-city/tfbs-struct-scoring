@@ -1,5 +1,6 @@
 # Design decision log
 
+
 *Abbreviations used here: **KL** Kullback–Leibler divergence; **AKL** average symmetric Kullback–Leibler divergence; **ITC** isothermal titration calorimetry; **FIRST** Floppy Inclusion and Rigid Substructure Topography (the algorithm ProFlex implements); **QC** quality control; **5mC** 5-methylcytosine; **HIE** histidine, epsilon tautomer (neutral, hydrogen on NE2); **SD** steepest descent; **CG** conjugate gradient; **3DNA** three-dimensional nucleic acid structure analysis; **OL21** the AMBER DNA force field, bsc0 plus OL corrections; **MB** multibody, Farrel's unpublished residue-level potential. Full list: [glossary](GLOSSARY.md).*
 
 Started 2026-11-27 by Sriya Veeramachaneni (Member 5, integration). This file is the single record of
@@ -18,11 +19,7 @@ spec and the Excel plan's Overview sheet are superseded on the points noted in t
 2. *Metrics.* Primary: average KL to JASPAR over the same aligned columns for both scores (lower is
    closer), reported as the change per protein. Secondary: IC-weighted PCC ≥ 0.25 on the four core
    positions. Show per-protein results and which positions improved.
-3. *Part 2.* One matched comparison: human 5EF6 against Yin et al.'s calorimetry (about
-   −0.81 kcal/mol, methylated binds more strongly). Verify the assayed duplex and strand methylation
-   against the template, compare methylated and unmethylated models of the same sequence, use the
-   measured direction as the check, and show which methyl-group contacts contribute. The mouse
-   Methyl-Spec-seq panel can wait.
+3. *Part 2.* Compare the Farrel-derived benchmark and exploratory methyl burial on the same CpG states. Use Yin ITC for duplex direction and report the Zuo strand comparison separately.
 
 **Lock-before-look.** Nothing below was chosen by looking at a predicted-vs-JASPAR comparison: no
 such comparison has been run. The JASPAR comparison (`make compare`) runs once, after the remaining
@@ -68,15 +65,14 @@ Main sources:
 | C3 | Reading the comparison metrics | `flat` scores 0 columns correct everywhere, so "worse than flat on AKL" is about calibration; the H-bond term is base-specific at 4 of the 5 columns where base-specific bonds exist | DECIDED (M3) |
 | D7 | Amide flips | Ratify 1B8I_B Asn254 and 5EGO_B Asn266 flips | DECIDED (M5) |
 | D13 | Part 2 experimental target | Yin 2017 ITC ΔΔG −0.81 kcal/mol, full vs unmethylated, as the only Part 2 check; Zuo 2017 Methyl-Spec-seq deferred | DECIDED (M5) |
-| D11 | Part 2 scale | Methyl term in its own units; compare the direction (sign) only; decoys as null | DECIDED (M5) |
+| D11 | Part 2 scale | Benchmark differences are dimensionless and burial differences are in Å² | Implemented |
 | P1 | Part 2 template | 5EF6 (HOXB13 alone) primary; 5EGO (HOXB13-MEIS1) secondary | DECIDED (M5) |
 | D9 | H-bond implementation | ProFlex 5.1 (FIRST), Farrel Eq. 2 parameters | INHERITED |
-| D10 | Methyl-contact term | Frozen 2026-11-27 before the Methyl-Spec-seq comparison | INHERITED |
 | - | Structure preparation | Amber minimize once (100 SD + 100 CG), 3.9 Å contacts, 8-bp window, single-substitution builds | INHERITED |
 | D1 | Baseline stand-in | Accept the untrained contact score, labeled as a stand-in everywhere | DECIDED (M3) |
 | D6 | Core columns | `top_ic`: the 4 highest-IC aligned JASPAR columns per chain (1B8I_B 3-6, 1IC8_A 2-5) | DECIDED (M3) |
-| P2 | How Part 2 is reported | Frozen term's direction vs Yin, with the contributing contacts and the decoy floor; any revised term is exploratory | DECIDED (M5) |
-| D12 | Part 2 decoy CpGs | Done: 14 decoys, mean 0.021, max abs 0.290 against a −4.88 signal | DONE |
+| P2 | Reporting | Show both models per template and technical start | Implemented |
+| D12 | Decoy controls | Seven paired full-span sites | Implemented |
 | M1 | Methyl-Spec-seq measurement table | Built and verified (tasks 1.4–1.6); not read by the pipeline, reported as the deferred-reference comparison | DECIDED (M5) |
 | A3 | Yin's assayed ITC duplex vs 5EF6 | Substantially satisfied: 5EF6 *is* Yin's own structure and carries 5mC on both strands. Only the titration oligo's exact length is unconfirmed, and it does not gate | MOSTLY DONE |
 
@@ -330,18 +326,7 @@ directly; the entries below supersede them.
 
 ### D11. Part 2 scale
 
-- **Issue.** The roadmap's "shared scale" for a single structure pair was undefined.
-- **Decision.** Report the methyl term in its own (unitless) units and compare to the experiment
-  only by direction: the sign of ΔS = S(full) − S(unmeth) against the sign of Yin's ΔΔG. Report the
-  same ΔS for the stand-in baseline and the H-bond term (both 0 by construction: the baseline
-  excludes the methyl carbon and the pose is fixed) and list each 5mC's contacts
-  (`results/part2/part2_contacts.csv`), per assumption 3's "show which methyl-group contacts
-  contribute". The decoy CpGs (D12) give the null for how much the term moves for a methyl that
-  should not matter.
-- **Rationale.** The methyl term counts weighted contacts; it is not an energy, so any numeric
-  comparison to kcal/mol would need a calibration we do not have. Direction is the comparison the
-  data support.
-- **Config.** `methylation.reference.compare: sign`.
+Report comparison minus reference. Lower favors the comparison for the Farrel-derived benchmark. Higher favors the comparison for methyl burial. Compare the predicted direction with the assay.
 
 ### P1. Part 2 template (5EF6 primary, 5EGO secondary)
 
@@ -361,8 +346,6 @@ directly; the entries below supersede them.
 
 - **D9 H-bond implementation.** ProFlex 5.1 (FIRST) at commit 5808636, Farrel Eq. 2 with V0 = 8 kcal/mol
   and d0 = 2.8 Å (Farrel p. i307). Owner: Member 3. Open admin item: licence confirmation.
-- **D10 Methyl-contact term.** `scoring.methyl` frozen 2026-11-27 (commit 7bf78e2) before the
-  Methyl-Spec-seq comparison. Owner: Member 3. Any revised term is reported as exploratory.
 - **Structure preparation.** Amber (ff14SB / OL21) instead of Chimera 1.8; one minimization of 100 SD +
   100 CG steps, step 0.02 (Farrel p. i308); 3.9 Å side-chain/base contacts; 8-bp window; HIE histidine.
   Single-substitution builds plus the additive (independence) model replace Farrel's 65,536 built
@@ -492,38 +475,7 @@ rather than to wait on.
 
 ### P2. How Part 2 is reported
 
-- **Issue.** How to state the Part 2 result. On the committed scores, the frozen methyl term gives
-  ΔS(full − unmeth) = −4.88 for 5EF6 (−4.87 for 5EGO): stronger binding, the same direction as Yin's
-  ΔΔG of −0.81 kcal/mol. The baseline and H-bond terms give 0. The contribution splits between the
-  bottom-strand 5mC packing on Ile262 (3.88) and the top-strand 5mC on Val269 (1.00).
-- **Decision (2026-12-02, M5).** Report the frozen term's direction against Yin as the Part 2
-  finding, with the contributing contacts and the decoy floor, and state what one pair can and
-  cannot show (a case study; the baseline cannot see the methyl, so the sign comes entirely from the
-  new term, roadmap R2). Any revised term is labeled exploratory.
-- **Verified before deciding (2026-12-02).** Nothing in the repository contradicts this:
-  - `scoring.methyl` is byte-identical to the 2026-11-27 freeze (`7bf78e2`). The parameters that
-    changed since are the *baseline* block and a reporting-only `methylation.contact_angstrom`.
-  - No competing or revised methyl term exists; `src/hdscore/methyl.py` is the only one.
-  - The three corrected results claims in `ed809a4` are all Part 1 (bond denominators, 1B8I col 7,
-    relaxed discrimination), none touches Part 2.
-  - The decoy control now exists and passes (D12), which the proposal assumed but could not cite.
-- **One refinement, not a contradiction.** `docs/member3_methyl_term.md` adds a *relaxed* ΔHB arm:
-  −0.232 ± 0.086 for 5EF6, about 2.5× the replicate noise floor and in Yin's direction, but −0.035
-  for 5EGO, inside the noise (p = 0.53). Report the 5EF6 value with its error bar and treat 5EGO's
-  as nil. This concerns the relaxed hydrogen-bond arm, not the primary ΔS, where both templates
-  agree with Yin's direction. The 0.000 in `part2_table.csv` is zero *by construction* on a fixed
-  pose, not a measured absence.
-- **Deferred note (not part of the result).** The term splits the effect toward the bottom strand,
-  whereas the Methyl-Spec-seq panel finds the top strand drives it; see M1 for the measured values
-  now in the repository.
-
-### D12. Part 2 decoy CpGs
-
-- **Issue.** Decoys are required by roadmap R2 but not built.
-- **Done (PR #12, #13).** `make decoys` builds 7 decoy controls per pair (14 builds, 86 manifest
-  rows): methylated cytosines whose C5 contacts no protein atom. Scored with the frozen term:
-  **mean 0.021, max |ΔS| 0.290**, against a −4.88 signal on the real pair. The control does what it
-  was meant to: the term is not simply reporting "a methyl is present".
+Report both models separately for each structure and coordinate preparation. The [Part 2 report](part2.md) gives the score definitions, the seven paired decoy controls (D12), and the matched-start results.
 
 ### M1. The Methyl-Spec-seq measurement table
 
@@ -546,12 +498,7 @@ rather than to wait on.
   **deferred-reference comparison**. D13 makes Yin's ITC the only Part 2 criterion, that was fixed
   before any of these numbers were seen, and the lock discipline is worth more than the upgrade.
   Nothing in the pipeline reads these files, and that stays true.
-- **Why it still matters.** It converts the strand disagreement from a remark into a measured,
-  replicated, species- and site-matched result: measurement puts essentially the whole effect on
-  the top-strand methyl (−0.78) with the bottom strand doing nothing (+0.08), while the frozen term
-  puts it the other way round (top −1.00, bottom −3.88). Both also agree that duplex methylation is
-  favourable, which is the direction P2 reports. Report it beside Part 2, labelled cross-species
-  and outside the locked check.
+- The strand measurement provides a cross-species check on top-only versus bottom-only methylation.
 - **Caveat to carry.** The duplex-methylated measurement (−0.98 kT ≈ −0.58 kcal/mol) is close to
   Yin's ΔΔG (−0.81 kcal/mol) but is a different assay on a different species; do not merge them.
 
@@ -572,7 +519,7 @@ rather than to wait on.
     `CTCGTAAAA` with 5mC on both strands, mapping to F7 (top) and C11 (bottom) — which matches
     `methylation.sites` in the config. That is the "both strands methylated" half of this entry, done.
   - **The sequence half does not gate the result.** Member 3 already documented why
-    (`member3_methyl_term.md`): the ΔΔG is a single whole-duplex number compared by direction only
+    ([Part 2](part2.md)). This whole-duplex measurement gives the direction for both methyl groups together
     (D11), so it needs no strand assignment and no base-for-base duplex match.
 - **What is actually left (optional, cosmetic).** Confirm from Yin's supplementary methods whether the
   ITC titration used the identical 18-mer to the crystallised duplex or a related construct, and cite

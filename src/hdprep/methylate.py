@@ -82,7 +82,7 @@ def remove_methyl(residue):
     residue.id = (" ", residue.id[1], residue.id[2])
 
 
-def methyl_contacts(model, residue, cutoff):
+def nearby_protein_atoms(model, residue, cutoff):
     """Protein residues with a heavy atom within cutoff of C5A, closest first, e.g. ['VAL269 3.78']."""
     search = NeighborSearch([a for a in model.get_atoms() if a.element != "H" and is_aa(a.get_parent())])
     best = {}
@@ -138,7 +138,7 @@ def build_template(cfg, entry, log):
         r = site_residue(template, site)
         if r.get_resname() != "5CM":
             raise ValueError(f"{name}: {strand} site {site[0]}{site[1]} is {r.get_resname()}, template must be 5CM")
-        contacts[strand] = methyl_contacts(template, r, cfg["methylation"]["contact_angstrom"])
+        contacts[strand] = nearby_protein_atoms(template, r, cfg["methylation"]["contact_angstrom"])
         log.info("%s: %s methyl %s%d contacts %s", name, strand, site[0], site[1], contacts[strand])
 
     base_row = {"pdb_id": entry["pdb_id"], "chain": entry["chain"], "chain_convention": "auth",

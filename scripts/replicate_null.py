@@ -35,7 +35,8 @@ import pandas as pd
 
 from hdprep import load_config, project_path, start_log, structures
 from hdprep import manifest as manifest_io
-from hdscore import methyl, proflex
+from hdmotif import baseline
+from hdscore import proflex
 from hdscore.relax import free_residues, read, relax_one
 from hdscore.score import dna_map_from_window
 
@@ -108,7 +109,6 @@ def main(config_path, replicates, sigma, pairs, seed, matched, label="null"):
     exe, home = proflex.tool_paths(cfg)
     env = dict(os.environ, AMBERHOME=(h := os.environ.get("AMBERHOME") or cfg["amber"]["home"]),
                PATH=f"{h}/bin:{os.environ['PATH']}")
-    mparams = methyl.MethylParams.from_config(cfg)
     ranges = {(s["pdb_id"], s["chain"]): s.get("residues") for s in structures(cfg)}
     df = manifest_io.read(project_path(cfg, "manifest"))
     native_by_template = {}
@@ -117,6 +117,7 @@ def main(config_path, replicates, sigma, pairs, seed, matched, label="null"):
 
     work_root = root / "data" / "replicate_null"
     src_dir = project_path(cfg, "mutants")
+    params = baseline.BaselineParams.from_config(cfg)
     rows, free_by_template, maps = [], {}, {}
     builds = sorted({b for a, c, _ in pairs for b in (a, c)})
     mode = "matched" if matched else "independent"
@@ -143,13 +144,15 @@ def main(config_path, replicates, sigma, pairs, seed, matched, label="null"):
                 qc = relax_one(cfg, f"{tag}_{mode}", start, out, free_by_template[name], env, log, force=False)
                 _, hb = proflex.score_file(out, work_root / f"proflex_{mode}" / tag, chain, maps[name],
                                            ranges.get((pdb_id, chain)), exe, home)
-                _, ms = methyl.score_model(read(out), chain, maps[name], mparams, ranges.get((pdb_id, chain)))
+                _, contact = baseline.score_model(read(out), chain, maps[name], params, ranges.get((pdb_id, chain)))
+                if contact["problems"]:
+                    raise ValueError(contact["problems"])
                 rows.append({"build_id": build_id, "replicate": rep, "mode": mode, "status": "ok",
-                             "hb_total": hb["hb_total"], "n_hbonds": hb["n_hbonds"],
-                             "methyl_score": ms["methyl_score"], "methyl_contact": ms["methyl_contact"],
+                             "base_total": contact["base_total"],
+                             "hb_base": hb["hb_base"], "hb_total": hb["hb_total"], "n_hbonds": hb["n_hbonds"],
                              "rms_gradient_final": qc.get("rms_gradient_final"),
                              "energy_final": qc.get("energy_final")})
-                log.info("%s: hb_total %.4f  methyl %.4f", tag, hb["hb_total"], ms["methyl_score"])
+                log.info("%s: hb_total %.4f", tag, hb["hb_total"])
             except Exception as e:  # a replicate that fails is reported, not fatal
                 rows.append({"build_id": build_id, "replicate": rep, "mode": mode, "status": f"{type(e).__name__}: {e}"})
                 log.error("%s failed: %s", tag, e)
