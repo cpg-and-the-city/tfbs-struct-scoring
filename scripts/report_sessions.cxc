@@ -1,0 +1,163 @@
+# Builds three ChimeraX sessions, set up and ready to orient by hand.
+#
+#   make report-sessions        -> docs/figures/report/sessions/*.cxs
+#
+# Each session has the right structure, colours and representations and NO
+# camera work. Open one, orient and zoom it yourself, then save the panel with
+# the line given at the end of this file.
+#
+# Why sessions rather than a scripted camera: orientation is the one thing that
+# cannot be written down in advance — it depends on what reads, which you can
+# only judge by looking. Everything else is the same every time, so it is here.
+#
+# Palette matches scripts/figtheme.py, so the panels sit beside the plots:
+#   #257de0 blue     the residue under discussion / nonpolar atoms doing burial
+#   #f47230 orange   the base or methyl it acts on
+#   #9c9c9c neutral  DNA and protein not under discussion
+#   #d8d8d8 soft     protein cartoon
+#   #191919 ink      H-bond pseudobonds, silhouettes
+#
+# Checked against the ChimeraX 1.12 command reference
+# (cgl.ucsf.edu/chimerax/docs/user/commands/), not guessed:
+#   color      spec colorname [what]      — byhetero is a COLORNAME, not a keyword
+#   transparency spec percent [what]      — default target is surfaces
+#   hbonds     spec [restrict s2] [reveal] [showDist] [color] [radius] [dashes]
+#   nucleotides spec mode                 — the spec is required
+#   atom spec  ref @< N  for atoms, ref :< N for whole residues; & binds
+#              tighter than |, so element unions need parentheses
+#   view       spec [pad fraction]        — pad is a fraction of the window,
+#              allowed < 1.0, default 0.05; negative zooms in
+#   save       file [width w] [height h] [supersample N]
+#
+# Paths here are relative to the repo root. `make` prepends a `cd` line,
+# because ChimeraX resolves relative paths against its own working directory
+# and a path that misses opens a modal dialog rather than erroring, hanging a
+# scripted run with an empty log. Do not run this file directly.
+#
+# Syntax that bites, in case you edit this: `color` takes the TARGET first and
+# the colour second (`color /B:258 #257de0`), with `byhetero` as the colour
+# argument; `transparency` takes a spec before the percentage. Get either wrong
+# and ChimeraX opens a modal dialog instead of printing an error, and a
+# non-interactive run hangs with an empty log.
+
+# ================================================================ P1  Arg258
+# 1B8I:B — two donor nitrogens on the guanine edge, −10.85 kcal/mol total.
+# No surface here: the claim is about hydrogen-bond geometry, not burial, and
+# a transparent surface in front of the dashes is what buried them last time.
+open /Users/svneni/f26/modeling/project/mutants/1B8I_B_native.pdb
+set bgColor white
+lighting soft
+lighting shadows false
+graphics silhouettes true width 1.0 color #191919
+set subdivision 3
+camera ortho
+hide atoms
+show cartoon
+color protein #d8d8d8
+color nucleic #9c9c9c
+cartoon style nucleic xsection oval width 1.6 thick 1.0
+
+# the two players, as sticks
+show /B:258 atoms
+show /D:20 atoms
+nucleotides /D:20 atoms
+style /B:258 /D:20 stick
+color /B:258 #257de0
+color /D:20 #f47230
+color /B:258 /D:20 byhetero
+
+# the subject of the panel: make the dashes impossible to miss
+hbonds /B:258 restrict /D:20 reveal true showDist true color #191919 radius 0.09 dashes 4
+distance style decimalPlaces 1 symbol false
+
+save docs/figures/report/sessions/P1_1B8I_B_contact.cxs
+close session
+
+# ================================================================ P2  Lys273
+# 1IC8:A — one amine stretching for both acceptors, −1.12 kcal/mol total.
+# Same recipe as P1 on purpose: the two panels are a comparison, so any styling
+# difference between them would be read as a result.
+open /Users/svneni/f26/modeling/project/mutants/1IC8_A_native.pdb
+set bgColor white
+lighting soft
+lighting shadows false
+graphics silhouettes true width 1.0 color #191919
+set subdivision 3
+camera ortho
+hide atoms
+show cartoon
+color protein #d8d8d8
+color nucleic #9c9c9c
+cartoon style nucleic xsection oval width 1.6 thick 1.0
+
+show /A:273 atoms
+show /E:304 atoms
+nucleotides /E:304 atoms
+style /A:273 /E:304 stick
+color /A:273 #257de0
+color /E:304 #f47230
+color /A:273 /E:304 byhetero
+
+hbonds /A:273 restrict /E:304 reveal true showDist true color #191919 radius 0.09 dashes 4
+distance style decimalPlaces 1 symbol false
+
+save docs/figures/report/sessions/P2_1IC8_A_contact.cxs
+close session
+
+# ================================================================ P3  the 5mC pocket
+# 5EF6:A — top-strand methyl (chain F residue 7) against the protein, bottom
+# strand (chain C residue 11) facing solvent. Here the surface IS the claim, so
+# it stays nearly opaque and the bases become slabs to stop them occluding it.
+open /Users/svneni/f26/modeling/project/member2_part2_meth/5EF6_A_full.pdb
+set bgColor white
+lighting soft
+lighting shadows false
+graphics silhouettes true width 1.0 color #191919
+set subdivision 3
+camera ortho
+hide atoms
+show cartoon
+color protein #d8d8d8
+color nucleic #9c9c9c
+nucleotides nucleic tube/slab shape box
+
+# the two methylated cytosines
+show /F:7 atoms
+show /C:11 atoms
+nucleotides /F:7 /C:11 atoms
+style /F:7 /C:11 stick
+color /F:7 #f47230
+color /C:11 #9c9c9c
+color /F:7 /C:11 byhetero
+
+# the methyl carbons themselves, as spheres — these are what the burial
+# measure sums the exposed area of
+style /F:7@C5A /C:11@C5A sphere
+size /F:7@C5A /C:11@C5A atomRadius 1.3
+color /F:7@C5A #f47230
+color /C:11@C5A #9c9c9c
+
+# the protein surface, readable rather than ghosted, with the nonpolar atoms
+# within 5 A of the top methyl picked out — that is the area being counted
+surface protein
+color protein #bfbfbf surfaces
+transparency protein 10 surfaces
+# the nonpolar protein atoms within 5 A of the TOP methyl: this patch is the
+# area the burial measure sums, and the bottom methyl has no equivalent
+color protein & (C | S) & (/F:7@C5A @< 5) #257de0 surfaces
+
+save docs/figures/report/sessions/P3_5EF6_A_methyl_pocket.cxs
+close session
+
+exit
+
+# ---------------------------------------------------------------------------
+# After orienting a session by hand, save the panel at report resolution with:
+#
+#   save ~/f26/modeling/project/tfbs-struct-scoring/docs/figures/report/P1_1B8I_B_contact.png width 2400 height 1800 supersample 3
+#
+# 2400 x 1800 is 8 inches at 300 dpi. Keep the filename: the outline's figure
+# table and the report prose both refer to it.
+#
+# If you want to keep your orientation, re-save the session over itself
+# (File > Save, or `save <the .cxs path>`) so the next render starts there.

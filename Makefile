@@ -3,7 +3,7 @@ PY := .venv/bin/python
 PYTHON ?= $(shell command -v python3.12 || command -v python3.11 || echo python3)
 CONFIG ?= config/config.yaml
 
-.PHONY: setup x3dna amber gate fetch contacts prepare mutate methylate decoys qc proflex score pi-survey replicate-null discrimination relax score-relaxed baseline motif part2 compare figures report-figures report-structures report-structures-cxc all test clean
+.PHONY: setup x3dna amber gate fetch contacts prepare mutate methylate decoys qc proflex score pi-survey replicate-null discrimination relax score-relaxed baseline motif part2 compare figures report-figures report-structures report-structures-cxc report-sessions all test clean
 
 setup:
 	$(PYTHON) -m venv .venv
@@ -129,8 +129,23 @@ report-structures:
 # The file is passed as an argument, not via --cmd "open ...": with --cmd,
 # ChimeraX exits before the script's queued commands run and writes nothing.
 CHIMERAX ?= /Applications/ChimeraX-1.12.app/Contents/bin/ChimeraX
+# ChimeraX resolves relative paths against its OWN working directory, not the
+# shell's, and a path that does not resolve opens a modal dialog instead of
+# printing an error — so the run hangs with an empty log. Prepending `cd` keeps
+# the scripts free of absolute paths.
 report-structures-cxc:
-	$(CHIMERAX) scripts/report_structures.cxc
+	@{ echo "cd $(CURDIR)"; cat scripts/report_structures.cxc; } > $(CURDIR)/.cxrun.cxc
+	$(CHIMERAX) $(CURDIR)/.cxrun.cxc
+	@rm -f $(CURDIR)/.cxrun.cxc
+
+# Three ChimeraX sessions, styled and ready to orient by hand, into
+# docs/figures/report/sessions/. Open one, set the view, then save the PNG with
+# the command at the foot of the script.
+report-sessions:
+	@mkdir -p docs/figures/report/sessions
+	@{ echo "cd $(CURDIR)"; cat scripts/report_sessions.cxc; } > $(CURDIR)/.cxrun.cxc
+	$(CHIMERAX) $(CURDIR)/.cxrun.cxc
+	@rm -f $(CURDIR)/.cxrun.cxc
 
 test:
 	$(PY) -m pytest -q
