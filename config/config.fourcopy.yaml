@@ -1,0 +1,192 @@
+paths:
+  raw: data/raw
+  prepared: data/fourcopy/prepared
+  mutants: data/fourcopy/mutants
+  results: results/fourcopy
+  windows: results/fourcopy/windows
+  manifest: results/fourcopy/manifest.csv
+  logs: logs
+fetch:
+  url: https://files.rcsb.org/download/{pdb_id}.{fmt}
+  formats:
+  - cif
+  - pdb
+  pdb_ids:
+  - 5EF6
+  - 5EDN
+contacts:
+  cutoff_angstrom: 3.9
+  window_size: 8
+  pair_cutoff_angstrom: 4.5
+minimization:
+  steepest_descent_steps: 100
+  steepest_descent_stepsize: 0.02
+  conjugate_gradient_steps: 100
+  conjugate_gradient_stepsize: 0.02
+  update_interval: 10
+structures:
+  part1:
+  - pdb_id: 5EF6
+    chain: A
+    residues: null
+  - pdb_id: 5EF6
+    chain: B
+    residues: null
+  - pdb_id: 5EF6
+    chain: G
+    residues: null
+  - pdb_id: 5EF6
+    chain: J
+    residues: null
+  - pdb_id: 5EDN
+    chain: A
+    residues: null
+  - pdb_id: 5EDN
+    chain: B
+    residues: null
+  - pdb_id: 5EDN
+    chain: G
+    residues: null
+  - pdb_id: 5EDN
+    chain: J
+    residues: null
+  part2: {}
+mutation:
+  idealize_window_bases: true
+hydrogens:
+  histidine: HIE
+  flip_amides:
+    1B8I_B:
+    - ASN254
+    5EGO_B:
+    - ASN266
+decoys:
+  contact_angstrom: 5.0
+  distant_angstrom: 7.0
+  search_angstrom: 12.0
+  per_template:
+    proximal: 2
+    distant: 2
+x3dna:
+  home: tools/x3dna-v2.4-2.4.10
+  url: https://github.com/x3dna-dssr/x3dna-v2.4/releases/download/v2.4.10/x3dna-v2.4.zip
+amber:
+  home: /opt/anaconda3/envs/amber
+  leaprc:
+  - leaprc.protein.ff14SB
+  - leaprc.DNA.OL21
+  methyl_lib: amber/5CM.lib
+  methyl_frcmod: amber/5CM.frcmod
+gate:
+  mutate:
+    pdb_id: 1IC8
+    chain: E
+    resnum: 304
+    partner_chain: F
+    partner_resnum: 418
+    bases:
+    - A
+    - T
+  methyl_reference: 5LTY
+coordinate_sets:
+  part2_relaxed:
+    prepared: data/prepared
+    mutants: data/mutants
+    manifest: results/member2/manifest.csv
+    out: results/member3/part2_relaxed
+  chimera_full:
+    prepared: data/chimera_full/prepared
+    mutants: data/mutants_chimera_full
+    manifest: results/member3/chimera_full/manifest.csv
+    out: results/member3/chimera_full
+chain_convention: auth
+random_seed: 0
+qc:
+  clash_heavy_angstrom: 2.5
+  clash_hydrogen_angstrom: 1.5
+  polar_contact_angstrom: 3.6
+  key_contacts:
+    1B8I_B:
+    - ARG258
+    1IC8_A:
+    - LYS273
+scoring:
+  out: results/fourcopy
+  geometry:
+    model_id: hb_farrel_first_v0
+    out: results/member3/geometry
+  hbond:
+    v0: 8.0
+    d0: 2.8
+    max_donor_acceptor: 3.6
+    max_hydrogen_acceptor: 2.7
+    min_theta: 90
+    min_phi: 90
+    covalent_heavy: 1.95
+    covalent_hydrogen: 1.3
+  relax:
+    coords: data/relaxed
+    out: results/member3/relaxed
+    free_radius: 6.0
+    restraint_weight: 10.0
+  methyl:
+    sites:
+      5CM:
+      - C5A
+    r_on: 4.0
+    r_off: 5.0
+    methyl_radius: 2.0
+    radii:
+      C: 1.7
+      N: 1.55
+      O: 1.52
+      S: 1.8
+    allowed_overlap: 0.5
+    w_contact: 1.0
+    w_clash: 10.0
+  proflex:
+    home: tools/ProFlex/proflex/prog
+  baseline:
+    out: results/member4/baseline
+    r_on: 3.9
+    r_off: 5.0
+    w_complementary: 1.0
+    w_nonpolar: 0.4
+    w_like_polar: -0.5
+    w_mixed: 0.0
+    w_clash: 10.0
+    allowed_overlap: 0.5
+motif:
+  clash_policy: as_built
+  cap: 10.0
+  normalize: eq5_minmax
+  selection: alpha
+  alpha_base: 0.01
+  alpha_reading: nucleotides
+  top_fraction: 0.01
+  weights:
+    baseline: 1.0
+    hbond: 1.0
+compare:
+  lock_tag: design-lock-v1
+  matrices:
+    1B8I_B:
+      matrix_id: MA0222.1
+      release: JASPAR2014
+    1IC8_A:
+      matrix_id: MA0046.1
+      release: JASPAR2014
+    5EF6_A:
+      matrix_id: MA0901.1
+      release: JASPAR2016
+  register: position_map
+  position_map: results/member1/position_map.csv
+  alignment_check: true
+  pseudocount: 0.25
+  kl: symmetric
+  kl_secondary: jaspar_vs_predicted
+  log_base: e
+  ic_trim: null
+  pcc_threshold: 0.25
+  core_columns: top_ic
+  core_n: 4
