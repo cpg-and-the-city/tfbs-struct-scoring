@@ -475,7 +475,24 @@ rather than to wait on.
 
 ### P2. How Part 2 is reported
 
-Report both models separately for each structure and coordinate preparation. The [Part 2 report](part2.md) gives the score definitions, the seven paired decoy controls (D12), and the matched-start results.
+- **Decision (2026-12-08, team).** Part 2 is reported as **nonpolar burial**. The methyl-contact term
+  is removed, not revised: `src/hdscore/methyl.py` and its `scoring.methyl` config block are deleted,
+  and the term does not appear in the write-up. The 3 December talk already presented burial.
+  Report both models separately for each structure and coordinate preparation. The
+  [Part 2 report](part2.md) gives the score definitions, the seven paired decoy controls (D12), and
+  the matched-start results.
+- **Cross-crystal flip: not a methylation effect (2026-12-02, M5).** Member 3 flagged that scoring the
+  real unmethylated crystal (5EDN) instead of the methyl-stripped 5EF6 flips the whole-complex score
+  toward unmethylated DNA. Both crystals hold four independent copies of the complex, so the copies
+  give a replicate floor. On `hb_base` the between-crystal difference (4.40) does not clear it
+  (Welch p = 0.14; two copies of the same 5EDN crystal differ by 10.72). On `hb_total` the crystals do
+  separate (8.98, p = 0.024), but the raw comparison is confounded by construction - 19 nt vs 17 nt
+  oligo, different contacted base pairs, 3.2 vs 3.0 A.
+  **The matched-span trim is the fix.** The two-template arm cuts 5EDN and 5EF6 to common chain A
+  residues 217-276 and an 18-bp duplex, so every contrast is within one template and the construct
+  mismatch no longer applies. The pre-organisation limit itself stands and is reported as a limit;
+  minimization does not remove it. Method and numbers: `docs/part2_crystal_noise_check.md`; reproduce
+  with `config/config.fourcopy.yaml`.
 
 ### M1. The Methyl-Spec-seq measurement table
 
