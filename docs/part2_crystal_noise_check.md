@@ -95,17 +95,21 @@ from Member 3 before the cause can be pinned down.
 
 ## What this does and does not mean for the result we report
 
-- **The reported Part 2 number is unaffected.** P2 reports ΔS from the frozen methyl term on a
-  single template, methylated versus the same coordinates with the methyl deleted. It is a
-  within-structure difference, scored once, and no cross-crystal comparison enters it. The methyl
-  term is the only term that can see a methyl, so the baseline and hydrogen-bond terms give
-  exactly 0 and the reported ΔS cannot flip.
+- **The reported Part 2 numbers are unaffected.** Every Part 2 contrast is a within-template
+  difference: a state against another state built on the same coordinates. No cross-crystal
+  comparison enters any reported figure.
+  *(Updated 2026-12-08: when this was written, Part 2 reported ΔS from the methyl-contact term.
+  That term has since been removed (P2); Part 2 now reports the Farrel-derived benchmark and
+  nonpolar burial. The within-template argument above is unchanged by that.)*
 - **The pre-organisation criticism is still correct and still ours.** The stripped state does carry
   methyl-shaped geometry. Minimization does not remove it (a 0.4-0.8 A gap persists after 100 SD +
   100 CG). This is a real limitation of a fixed-pose method and belongs in the limits we state.
-- **The right fix is not the other crystal.** Replacing the stripped state with 5EDN substitutes a
-  larger, unquantified error for a smaller, known one. Removing the pre-organisation bias properly
-  needs a conformational ensemble, not a second crystal.
+- **The right fix is not the other crystal *as deposited*.** Swapping the stripped state for 5EDN
+  wholesale substitutes a larger, unquantified error for a smaller, known one.
+  *(Updated 2026-12-08: the two-template arm does now use 5EDN, but only after trimming both
+  crystals to common chain A residues 217-276 and an 18-bp duplex, so each contrast stays within
+  one template. That removes the construct mismatch this section measures. It does not remove the
+  pre-organisation bias, which still needs a conformational ensemble.)*
 
 Reproduce with:
 

@@ -18,7 +18,7 @@ residues listed. The 5EF6 window is `CTCGTAAA`, so the CpG sits at window positi
 Two more inputs are needed before our scores can be compared with experiment:
 
 - **The Methyl-Spec-seq measurements for HOXB13**, as a table of methylation state, measured effect
-  and uncertainty. This is what the computed ΔS values get compared against.
+  and uncertainty. This is what the computed contrasts get compared against.
 - **Which strand the assay treats as "top."** 5EF6 and 5EGO label their ref and comp strands in
   opposite directions, so "top strand" points at different strands in the two structures until we fix
   a convention.
