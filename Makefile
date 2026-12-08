@@ -123,11 +123,14 @@ PYMOL ?= /Applications/PyMOL.app/Contents/MacOS/PyMOL
 report-structures:
 	TFBS_REPO=$(CURDIR) $(PYMOL) -cq scripts/report_structures.py
 
-# Same three panels in ChimeraX instead. UNTESTED — no ChimeraX on the machine
-# this was written on. Not the Chimera 1.8 the minimization arm pins.
-CHIMERAX ?= /Applications/ChimeraX.app/Contents/bin/ChimeraX
+# Same three panels in ChimeraX instead (ChimeraX 1.12, not the Chimera 1.8 the
+# minimization arm pins). Runs with the GUI on purpose: the macOS build has no
+# OSMesa, so --offscreen fails. A window opens, renders and closes itself.
+# The file is passed as an argument, not via --cmd "open ...": with --cmd,
+# ChimeraX exits before the script's queued commands run and writes nothing.
+CHIMERAX ?= /Applications/ChimeraX-1.12.app/Contents/bin/ChimeraX
 report-structures-cxc:
-	$(CHIMERAX) --offscreen --exit --cmd "open scripts/report_structures.cxc"
+	$(CHIMERAX) scripts/report_structures.cxc
 
 test:
 	$(PY) -m pytest -q

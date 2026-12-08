@@ -1,115 +1,137 @@
 # ChimeraX version of the three report structure panels.
 #
-#   UNTESTED — written without ChimeraX on the machine. Run it once and expect
-#   to adjust the three `view` lines; everything above them should hold.
+#   make report-structures-cxc
 #
-#   /Applications/ChimeraX.app/Contents/bin/ChimeraX --offscreen --exit \
-#       --cmd "open scripts/report_structures.cxc"
+# The last line must be `exit`, and the file must be passed as an argument
+# rather than through --cmd "open ...", which exits before the script runs.
 #
-# This is ChimeraX, not the Chimera 1.8 that config/config.yaml pins for
-# minimization. Different program, different command language; installing it
-# does not touch the scoring pipeline.
+# Note it runs WITH the GUI: the macOS build has no OSMesa, so --offscreen
+# fails with "OpenGL rendering is not available". A window opens, renders and
+# closes on its own.
 #
-# Palette is scripts/figtheme.py. Keep them in step by hand — there is no
-# shared source for both, which is the cost of a second renderer.
-#   blue #257de0  the residue under discussion
-#   orange #f47230  the base or methyl it acts on
-#   neutral #9c9c9c  DNA not under discussion
-#   soft #d8d8d8  protein surface
-#   ink #191919  H-bond pseudobonds
-
-# ---------------------------------------------------------------- house style
-alias report_style \
-    set bgColor white ; \
-    lighting soft ; \
-    lighting shadows false ; \
-    graphics silhouettes true width 1.2 color #191919 ; \
-    set subdivision 3 ; \
-    camera ortho ; \
-    graphics rate 1
-
-# Silhouettes and soft (ambient-occlusion) lighting are the two reasons to be
-# here rather than in PyMOL: an outlined surface reads at print size without
-# the hard specular highlight that makes the deck's renders speckle.
+# This is ChimeraX 1.12, not the Chimera 1.8 that config/config.yaml pins for
+# minimization. Different program, different command language; it has no part
+# in the scoring pipeline.
+#
+# Palette is scripts/figtheme.py, kept in step by hand — there is no shared
+# source for a Python module and a ChimeraX command file.
+#   #257de0 blue     the residue under discussion
+#   #f47230 orange   the base or methyl it acts on
+#   #9c9c9c neutral  DNA not under discussion
+#   #d8d8d8 soft     protein surface
+#   #191919 ink      H-bond pseudobonds, silhouettes
+#
+# STATUS (8 Dec): the syntax is correct and all three panels render in ~4 s,
+# but they do NOT yet beat the PyMOL versions in scripts/report_structures.py,
+# which are what docs/figures/report/P*.png currently hold. What is still wrong
+# here is representation, not framing:
+#   - the H-bond pseudobonds, the whole point of P1 and P2, are invisible
+#     against the surface; they need more radius and no silhouette competing
+#   - `nucleotides` turns the guanine into a slab, so the base edge the
+#     arginine reads cannot be seen; drop it for P1/P2 and keep it only for P3
+#   - a 45 %-transparent white surface under silhouettes contributes outlines
+#     and nothing else; either make it opaque and clip it to the pocket, or
+#     drop it and show the nonpolar atoms as sticks
+# Framing is settled: `view <spec> pad 0.5`. `pad` is a fraction of the
+# bounding box, so 1.3 renders the structure as a dot.
+#
+# Syntax that bites: `color` takes the target FIRST and the colour second
+# (`color /B:258 #257de0`), with `byhetero` as the colour argument, and
+# `transparency` takes a spec before the percentage. Get either wrong and
+# ChimeraX does not print an error — it opens a modal dialog and the run hangs
+# with no output. Validate changes with --nogui first, where errors go to the
+# console instead; see `make report-structures-cxc-check`.
 
 # ---------------------------------------------------------------- P1  Arg258
 open /Users/svneni/f26/modeling/project/mutants/1B8I_B_native.pdb
-report_style
+set bgColor white
+lighting soft
+lighting shadows false
+graphics silhouettes true width 1.2 color #191919
+set subdivision 3
+camera ortho
+hide H
 hide atoms
 show cartoon
-color #d8d8d8 protein
-color #9c9c9c nucleic
-nucleotides tube/slab shape box
+color protein #d8d8d8
+color nucleic #9c9c9c
+nucleotides atoms
 surface protein
-transparency 70 surfaces
-color #257de0 /B:258
+transparency protein 45 surfaces
 show /B:258 atoms
 style /B:258 stick
-color #f47230 /D:20
+color /B:258 #257de0
 show /D:20 atoms
 style /D:20 stick
-color byhetero /B:258 /D:20
-hbonds /B:258 restrict /D:20 reveal true color #191919 radius 0.06 dashes 6
-view /B:258 /D:20 clip false
-zoom 0.55
+color /D:20 #f47230
+color /B:258 /D:20 byhetero
+hbonds /B:258 restrict /D:20 reveal true color #191919 radius 0.05 dashes 6
+hide H
+view /B:258 /D:20 pad 0.5
 save docs/figures/report/P1_1B8I_B_contact.png width 2400 height 1800 supersample 3
 close session
 
 # ---------------------------------------------------------------- P2  Lys273
 open /Users/svneni/f26/modeling/project/mutants/1IC8_A_native.pdb
-report_style
+set bgColor white
+lighting soft
+lighting shadows false
+graphics silhouettes true width 1.2 color #191919
+set subdivision 3
+camera ortho
+hide H
 hide atoms
 show cartoon
-color #d8d8d8 protein
-color #9c9c9c nucleic
-nucleotides tube/slab shape box
+color protein #d8d8d8
+color nucleic #9c9c9c
+nucleotides atoms
 surface protein
-transparency 70 surfaces
-color #257de0 /A:273
+transparency protein 45 surfaces
 show /A:273 atoms
 style /A:273 stick
-color #f47230 /E:304
+color /A:273 #257de0
 show /E:304 atoms
 style /E:304 stick
-color byhetero /A:273 /E:304
-hbonds /A:273 restrict /E:304 reveal true color #191919 radius 0.06 dashes 6
-view /A:273 /E:304 clip false
-zoom 0.55
+color /E:304 #f47230
+color /A:273 /E:304 byhetero
+hbonds /A:273 restrict /E:304 reveal true color #191919 radius 0.05 dashes 6
+hide H
+view /A:273 /E:304 pad 0.5
 save docs/figures/report/P2_1IC8_A_contact.png width 2400 height 1800 supersample 3
 close session
 
 # ---------------------------------------------------------------- P3  the 5mC pocket
-# The panel PyMOL did badly. Two things fix it here: `nucleotides tube/slab`
-# collapses the bases to flat slabs so they stop occluding the methyls, and the
-# surface is clipped to the pocket rather than drawn over the whole chain.
+# The panel PyMOL did badly, because its DNA cartoon sits in front of both
+# methyls. `nucleotides tube/slab` collapses the bases to flat slabs, which is
+# the fix. Top strand is chain F residue 7, bottom strand chain C residue 11.
 open /Users/svneni/f26/modeling/project/member2_part2_meth/5EF6_A_full.pdb
-report_style
+set bgColor white
+lighting soft
+lighting shadows false
+graphics silhouettes true width 1.2 color #191919
+set subdivision 3
+camera ortho
+hide H
 hide atoms
 show cartoon
-color #d8d8d8 protein
-color #9c9c9c nucleic
+color protein #d8d8d8
+color nucleic #9c9c9c
 nucleotides tube/slab shape box
-
-# the two 5mC methyl carbons: top strand chain F residue 7, bottom strand chain C residue 11
-name topMe /F:7@C5A
-name botMe /C:11@C5A
 show /F:7 /C:11 atoms
 style /F:7 /C:11 stick
-color #f47230 /F:7
-color #9c9c9c /C:11
-color byhetero /F:7 /C:11
-style topMe botMe sphere
-size topMe botMe atomRadius 1.5
-color #f47230 topMe
-color #9c9c9c botMe
-
-# only the protein surface the top methyl actually touches — this is what the
-# burial measure sums, so it is the only surface worth drawing
-surface protein enclose protein
-transparency 55 surfaces
-color #257de0 protein & (carbon | sulfur) :< 5 surfaces
-
-view /F:7 /C:11 clip false
-zoom 0.45
+color /F:7 #f47230
+color /C:11 #9c9c9c
+color /F:7 /C:11 byhetero
+style /F:7@C5A /C:11@C5A sphere
+size /F:7@C5A /C:11@C5A atomRadius 1.4
+color /F:7@C5A #f47230
+color /C:11@C5A #9c9c9c
+surface protein
+transparency protein 40 surfaces
+color protein & (C | S) & (/F:7@C5A :< 5) #257de0 surfaces
+hide H
+view /F:7 /C:11 pad 0.5
 save docs/figures/report/P3_5EF6_A_methyl_pocket.png width 2400 height 1800 supersample 3
 close session
+
+exit
