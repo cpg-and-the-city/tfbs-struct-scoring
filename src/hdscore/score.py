@@ -27,7 +27,7 @@ log = logging.getLogger("hdscore")
 SCORE_COLUMNS = ["build_id", "pdb_id", "chain", "position", "base", "meth_state", "is_native", "build_status",
                  "coordinate_path", "model_id", "config_hash", "n_hbonds", "hb_base", "hb_backbone", "hb_total",
                  "hb_base_minus_native", "hb_total_minus_native",
-                 "methyl_contact", "methyl_clash", "methyl_score", "status", "failure_reason"]
+                 "status", "failure_reason"]
 CONTACT_COLUMNS = ["build_id", "donor_side", "prot_chain", "prot_resnum", "prot_icode", "prot_resname", "prot_atom",
                    "prot_class", "dna_chain", "dna_resnum", "dna_resname", "dna_atom", "dna_class",
                    "window_position", "strand", "donor", "hydrogen", "acceptor", "hybridization",
@@ -239,8 +239,6 @@ def main(config_path, only=None, relaxed=False):
         scores[f"{term}_minus_native"] = scores[term].to_numpy(dtype=float) - ref
     scores["position"] = scores["position"].astype("Int64")
     scores["n_hbonds"] = scores["n_hbonds"].where(scores["status"] != "failed").astype("Int64")
-    for col in ("methyl_contact", "methyl_clash", "methyl_score"):
-        scores[col] = np.nan  # Part 2 methyl term (task 3.5) not implemented yet
     scores[SCORE_COLUMNS].to_csv(out_dir / "scores.csv", index=False, float_format="%.4f")
     pd.DataFrame(contacts, columns=CONTACT_COLUMNS).to_csv(out_dir / "contacts.csv", index=False,
                                                            float_format="%.4f")

@@ -48,7 +48,7 @@ methylation:   # Part 2: prepared templates are fully methylated; states remove 
   reference:   # experimental target for Part 2 (docs/DECISIONS.md D13, D11; team assumption 3)
     full_vs_unmeth:        # THE Part 2 check: Yin et al. 2017 Science 356:eaaj2239, ITC, human HOXB13 DBD, 20 C
       ddG: -0.81           # kcal/mol (dG -10.824 methylated vs -10.015 unmethylated)
-    compare: sign          # methyl term is unitless: compare the full-vs-unmethylated direction only
+    compare: sign          # compare the full-vs-unmethylated direction only
     deferred_strands:      # NOT used (assumption 3: "the mouse Methyl-Spec-seq panel can wait"); kept for later
       source: "Zuo et al. 2017 Sci Adv 3:eaao1799, Methyl-Spec-seq, mouse HOXB13, TCG motif (cross-species)"
       units: kT            # -0.8 kT ~ -0.47 kcal/mol at 25 C
@@ -68,7 +68,7 @@ hydrogens:   # locked protonation protocol for make prepare
   flip_amides: {1B8I_B: [ASN254], 5EGO_B: [ASN266]}
 
 decoys:   # D12 control builds (make decoys); positions chosen by distance only, before any scoring
-  contact_angstrom: 5.0    # the methyl term's r_off: it counts nothing beyond this
+  contact_angstrom: 5.0    # nearby-atom threshold for selecting geometric controls
   distant_angstrom: 7.0    # "distant" decoys: nothing of the protein this close
   search_angstrom: 12.0
   per_template: {proximal: 2, distant: 2}
@@ -135,15 +135,6 @@ scoring:   # Member 3 (src/hdscore); see docs/member3_hbond_model.md
     out: results/member3/relaxed
     free_radius: 6.0             # angstrom; protein residues this close to window bases move freely
     restraint_weight: 10.0       # kcal/mol/A^2 on heavy atoms outside the free region
-  methyl:    # task 3.5 methyl-contact term (src/hdscore/methyl.py); FROZEN 2026-11-27, before the Methyl-Spec-seq comparison; do not tune
-    sites: {5CM: [C5A]}          # methyl carbons scored, by residue name
-    r_on: 4.0                    # angstrom; full contact weight up to here (methyl-carbon vdW contact ~3.7-4.0)
-    r_off: 5.0                   # angstrom; weight tapers to 0 here (cosine switch)
-    methyl_radius: 2.0           # angstrom, united-atom CH3
-    radii: {C: 1.70, N: 1.55, O: 1.52, S: 1.80}   # Bondi
-    allowed_overlap: 0.5         # angstrom; clash starts at radius sum - 0.5 (3.2 A for methyl-carbon)
-    w_contact: 1.0               # per contact
-    w_clash: 10.0                # per A^2 of overlap (0.3 A overlap ~ one lost contact)
   proflex:   # MSU ProFlex 5.1 (FIRST), github.com/psa-lab/ProFlex @ 5808636; built by `make proflex`
     home: tools/ProFlex/proflex/prog   # relative to the repo root, or set PROFLEX_HOME
 

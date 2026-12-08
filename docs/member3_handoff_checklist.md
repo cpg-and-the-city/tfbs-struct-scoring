@@ -1,27 +1,11 @@
 # Handoff checklist: Members 1 & 2 → Members 3 & 4
 
+
 *Written 2026-11-25. **Historical — all three pieces were delivered; superseded 2026-11-29.***
 
 *Abbreviations used here: **ITC** isothermal titration calorimetry; **5mC** 5-methylcytosine; **5CM** the residue name for 5-methylcytosine in Protein Data Bank and AMBER files. Full list: [glossary](GLOSSARY.md).*
 
-> **This page is kept as a record of what was asked for, not as an open list.** All three pieces
-> arrived: `make methylate` (PR #3), the eight methylation-state structures and their manifest rows
-> (PR #3, #5), and Part 2 is scored — see [the methyl term](member3_methyl_term.md) and
-> `results/part2/part2_table.csv`. `make decoys` (PR #12) later added the D12 decoy controls.
-> For what is actually outstanding, read [docs/DECISIONS.md](DECISIONS.md); where this page and
-> DECISIONS disagree, DECISIONS wins. Two items here were overtaken by decisions rather than
-> delivered: the clash question (D8: as built, no cap or exclusion, for the primary result) and the
-> Zuo 2017 Methyl-Spec-seq comparison (D13: Yin 2017 ITC is the only Part 2 check; Zuo deferred).
->
-> **All four questions below are now settled:** site naming by contacting residue (Ile262 /
-> Val269), and D13 removes the strand gate entirely; clash handling by D8; Part 2 stays Amber-only
-> because Chimera 1.8 has no 5mC residue (`member2_structures.md`); and the baseline does not
-> reward methyl packing — it excludes `C5A` on purpose. What Members 4 and 5 need now is in
-> [the Member 3 handoff](member3_handoff_to_members_4_5.md).
-
-Part 1 scoring is finished: 50 builds scored with ProFlex 5.1. Part 2 (methylation) needs three more
-pieces before it can be scored — the `make methylate` build step, eight methylation-state structures,
-and their manifest rows. This page sets out what each piece is, so we can agree on who does what.
+The structures, strand assignments and assay data are available. See the [Part 2 protocol](part2.md) for the scoring and validation workflow.
 
 ← [Overview](member3_overview.md)
 
@@ -84,7 +68,6 @@ These are choices rather than tasks, and each one shapes work further down the l
 | Do we name methylation sites by contacting residue (Ile262 / Val269) or by strand? | 5EF6 and 5EGO label their strands in opposite directions, so top/bottom swaps meaning between the two structures | Members 1, 2, 3 |
 | For Part 1, do we keep the paper's order of steps or minimize every substituted structure? | 24 of the 64 rows are marked `clash`. Two of them pick up large penalties that come from the overlap rather than from biology (`1B8I_B_pos03_T`, +103 kcal/mol). Task 3.4 stays provisional until we choose | Members 2, 3, 4 |
 | Does Part 2 also get Chimera-prepared templates? | Decides whether the Part 1 and Part 2 comparisons are set up the same way | Members 1, 2, 3 |
-| Does Member 4's baseline contact score already reward methyl packing? | If it does, the methyl term would count the same effect twice in the combined model | Members 3, 4 |
 
 One suggestion on the second question: report the paper's order as the main result, note the two builds
 whose penalties come from the overlap, and cite the already-computed minimized set in
@@ -102,7 +85,4 @@ Scoring can begin once these five are in place:
 - [ ] `5CM` strand placement checked for `hemiTop` and `hemiBot`; `unmeth` confirmed to have none
 - [ ] Methyl-Spec-seq numbers and the assay's strand convention recorded somewhere we can cite
 
-Member 3's sequence from there: freeze `scoring.methyl` in `config/config.yaml`, then `make
-methylate`, `make score`, then figures and write-up. The weights get frozen
-first so they are fixed before anyone sees the measured effects — standard practice for keeping a
-comparison clean.
+Run `make -j1 part2-full` to build and score all arms.

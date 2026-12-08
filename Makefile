@@ -92,10 +92,11 @@ baseline:
 motif:
 	$(PY) scripts/motif.py --config $(CONFIG) $(SET)
 
-# Part 2 result: methylated vs unmethylated, frozen methyl term vs Yin 2017's measured direction,
-# with the contributing methyl contacts -> results/part2/
+# Fixed and relaxed Part 2 component contrasts
 part2:
-	$(PY) scripts/part2_table.py --config $(CONFIG)
+	$(PY) scripts/part2_table.py --config $(CONFIG) $(SET)
+	$(PY) scripts/part2_normalize.py --config $(CONFIG) $(SET)
+	$(PY) scripts/part2_scores.py --config $(CONFIG) --arm $(if $(filter --relaxed,$(SET)),relaxed,fixed)
 
 # Predicted motifs vs JASPAR (docs/DECISIONS.md D4, D5, C1, C2) -> results/compare/
 # Deliberately not part of `all`: it refuses to run until tag design-lock-v1 is in HEAD's history.
@@ -110,9 +111,26 @@ all: fetch contacts prepare mutate methylate decoys qc score baseline motif part
 # Runs before the lock: the motif logos are final, the per-column PCC slots fill in after `compare`.
 figures:
 	$(PY) scripts/results_figures.py --config $(CONFIG)
+	$(PY) scripts/part2_model_figure.py
 
 test:
 	$(PY) -m pytest -q
 
 clean:
 	rm -rf data/raw data/prepared data/mutants logs
+
+# Full methylation experiment including both structural sensitivity checks and the noise controls.
+.PHONY: part2-full
+part2-full:
+	$(MAKE) -j1 fetch contacts prepare mutate methylate decoys qc score baseline part2
+	$(PY) scripts/verify_5ef6_strands.py --config $(CONFIG)
+	$(MAKE) -j1 relax score-relaxed
+	$(MAKE) -j1 baseline part2 SET=--relaxed
+	$(PY) scripts/replicate_null.py --config $(CONFIG) --replicates 8 --matched --pairs null
+	$(PY) scripts/replicate_null.py --config $(CONFIG) --replicates 8 --pairs null
+	$(PY) scripts/replicate_null.py --config $(CONFIG) --replicates 8 --matched --pairs proximal
+	$(PY) scripts/part2_two_template.py --config $(CONFIG)
+	$(PY) scripts/part2_normalize.py --config $(CONFIG) --two-template
+	$(PY) scripts/part2_summary.py --config $(CONFIG)
+	$(PY) scripts/part2_scores.py --config $(CONFIG) --arm two_template
+	for arm in matched independent proximal_matched; do $(PY) scripts/part2_scores.py --config $(CONFIG) --arm $$arm || exit 1; done

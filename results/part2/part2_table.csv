@@ -1,3 +1,9 @@
-template,role,dS_full_methyl_term,dS_full_hbond,dS_full_baseline,yin_ddG_kcal_per_mol,predicted_direction,measured_direction,sign_match,additivity_gap,contacts_full
-5EF6_A,primary,-4.8831,0.0,0.0,-0.81,stronger,stronger,True,0.0,top F7: 1.00 (VAL269.CG2 3.60); bot C11: 3.88 (ILE262.CG1 3.60; ILE262.CG2 3.62; ILE262.CD1 3.73; ILE262.CB 4.22)
-5EGO_B,secondary,-4.8743,0.0,0.0,-0.81,stronger,stronger,True,0.0,top E4: 1.09 (VAL269.CG2 3.32; VAL269.CB 4.81); bot D33: 3.78 (ILE262.CD1 3.56; ILE262.CG1 3.61; ILE262.CG2 3.73; ILE262.CB 4.31)
+template,meth_state,base_total,hb_base,yin_full_ddG_kcal_mol
+5EF6_A,unmeth,0.0,0.0,
+5EF6_A,hemiTop,0.0,0.0,
+5EF6_A,hemiBot,0.0,0.0,
+5EF6_A,full,0.0,0.0,-0.81
+5EGO_B,unmeth,0.0,0.0,
+5EGO_B,hemiTop,0.0,0.0,
+5EGO_B,hemiBot,0.0,0.0,
+5EGO_B,full,0.0,0.0,-0.81

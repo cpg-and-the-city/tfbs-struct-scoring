@@ -1,0 +1,7 @@
+{
+  "config_hash": "75cd241cda18",
+  "coordinate_set": "relaxed",
+  "baseline": "Part 1 chemistry-weighted contact score",
+  "hb_base": "ProFlex hydrogen bonds to DNA bases (kcal/mol)",
+  "contrast": "state minus unmethylated; lower favors methylation; raw terms reported separately"
+}

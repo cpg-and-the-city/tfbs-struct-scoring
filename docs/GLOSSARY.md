@@ -1,5 +1,6 @@
 # Glossary
 
+
 Every abbreviation used anywhere in `docs/` or the `README`, written out in full. Added 2026-12-01
 because several of these appear in the handoff and the decision log without ever being expanded.
 

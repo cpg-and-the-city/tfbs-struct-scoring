@@ -1,41 +1,7 @@
 {
-  "git_commit": "f298d6308949838f3f57568b394a684b45635440",
-  "config_hash": "5483cd9bf6df",
-  "reference": {
-    "full_vs_unmeth": {
-      "ddG": -0.81
-    },
-    "compare": "sign",
-    "deferred_strands": {
-      "source": "Zuo et al. 2017 Sci Adv 3:eaao1799, Methyl-Spec-seq, mouse HOXB13, TCG motif (cross-species)",
-      "units": "kT",
-      "hemiTop": -0.8,
-      "hemiBot": 0.1
-    }
-  },
-  "methyl_term": {
-    "sites": {
-      "5CM": [
-        "C5A"
-      ]
-    },
-    "r_on": 4.0,
-    "r_off": 5.0,
-    "methyl_radius": 2.0,
-    "radii": {
-      "C": 1.7,
-      "N": 1.55,
-      "O": 1.52,
-      "S": 1.8
-    },
-    "allowed_overlap": 0.5,
-    "w_contact": 1.0,
-    "w_clash": 10.0
-  },
-  "decoys": {
-    "n_decoys": 14,
-    "max_abs_methyl_score": 0.2895,
-    "mean_methyl_score": 0.020678571428571428
-  },
-  "deferred": "Methyl-Spec-seq (Zuo 2017) strand comparison: deferred per assumption 3"
+  "config_hash": "75cd241cda18",
+  "coordinate_set": "as-built",
+  "baseline": "Part 1 chemistry-weighted contact score",
+  "hb_base": "ProFlex hydrogen bonds to DNA bases (kcal/mol)",
+  "contrast": "state minus unmethylated; lower favors methylation; raw terms reported separately"
 }

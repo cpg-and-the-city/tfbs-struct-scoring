@@ -1,0 +1,16 @@
+template,rep,comparison,reference,farrel_benchmark_delta,methyl_burial_delta_A2
+5EF6_A,-1,top,unmeth,0.0,15.332237683668193
+5EF6_A,-1,bottom,unmeth,0.0,10.88240868988998
+5EF6_A,-1,full,unmeth,0.0,26.214646373558175
+5EF6_A,-1,top,bottom,0.0,4.449828993778214
+5EGO_B,-1,top,unmeth,0.0,14.741513187109343
+5EGO_B,-1,bottom,unmeth,0.0,6.704113470327375
+5EGO_B,-1,full,unmeth,0.0,21.44562665743672
+5EGO_B,-1,top,bottom,0.0,8.037399716781968
+5EF6_A,-1,decoy_C14_meth,decoy_C14,0.0,0.0
+5EF6_A,-1,decoy_C8_meth,decoy_C8,0.0,0.44221214657970287
+5EF6_A,-1,decoy_F11_meth,decoy_F11,0.0,0.0
+5EF6_A,-1,decoy_F5_meth,decoy_F5,0.0,2.477053001517884
+5EGO_B,-1,decoy_D28_meth,decoy_D28,0.0,0.0
+5EGO_B,-1,decoy_D34_meth,decoy_D34,0.0,0.002216602238494751
+5EGO_B,-1,decoy_E8_meth,decoy_E8,0.0,0.0

@@ -48,12 +48,11 @@ figures, the status of each task and links to the detail pages.
 **Member 4**
 - Use `hb_total` (or `hb_base`) and `hb_total_minus_native` per `build_id`. Units are kcal/mol, and negative means favourable.
 - Use only rows with `status == ok`. Also check `build_status`, since rows marked `clash` come from unrelaxed substitutions.
-- Methylation (Part 2): `methyl_contact`, `methyl_clash`, `methyl_score` per build (0 when there is no 5mC); see `docs/member3_methyl_term.md`.
+- Part 2 reports the Farrel-derived benchmark (normalized contact and base H-bond components) and the methyl burial score (Å²) for each coordinate pair.
 
-**Part 2 (methylation).** `make methylate decoys` builds the eight state structures and the seven D12
-decoy controls; `make score` scores them. The frozen methyl term gives ΔS(full − unmeth) = −4.883
-(5EF6) and −4.874 (5EGO), matching the direction of Yin 2017's ITC, while all seven decoys score
-0.0000 — see `docs/member3_methyl_term.md`, which also says what that control does and does not show.
+**Part 2 (methylation).** Build the methylation states and paired decoys with `make methylate decoys qc`.
+Run `make score baseline part2` for fixed poses. Run `make relax score-relaxed` followed by
+`make baseline part2 SET=--relaxed` for the sensitivity analysis. See [Part 2 methodology and results](docs/part2.md).
 
 **Controls and surveys**
 - `make qc` also checks every 5CM in every Part 2 build is complete → `results/member2/qc/methyl_completeness.tsv`.
@@ -135,10 +134,10 @@ runs these stages in order (each can also be run on its own):
 - `mutate` builds the mutant structures → `data/mutants/`, `results/member2/manifest.csv`
 - `methylate` builds the eight Part 2 methylation states → `data/mutants/`, manifest rows
 - `qc` checks clashes, hydrogens and key contacts → `results/member2/qc/`
-- `score` hydrogen-bond and methyl-contact scores (ProFlex) → `results/member3/`
+- `score` hydrogen-bond scores (ProFlex) → `results/member3/`
 - `baseline` stand-in contact score → `results/member4/baseline/`
 - `motif` per-position matrices and predicted motifs → `results/member4/motifs/`
-- `part2` Part 2 result: methylated vs unmethylated, methyl term vs Yin 2017's measured direction, with the contributing methyl contacts → `results/part2/`
+- `part2` Part 2 result: methylated vs unmethylated, paired Farrel-derived benchmark and methyl burial contrasts → `results/part2/`
 
 Settings for every stage are in `config/config.yaml`; the reasons for the design choices are in
 [docs/DECISIONS.md](docs/DECISIONS.md).

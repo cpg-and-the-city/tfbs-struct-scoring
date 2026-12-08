@@ -1,16 +1,4 @@
-"""make decoys: D12 control builds.
-
-A 5mC whose methyl the protein does not pack against should score 0 with the frozen methyl term, while
-the real CpG sites score -1.0 (Val269) and -3.9 (Ile262). No window cytosine qualifies in either HOXB13
-template, so each decoy is a cytosine substituted in at a window position, built twice (without and with
-the methyl) on the unmethylated background so the methyl is the only difference between the pair.
-
-Two classes, both selected by distance alone, before any scoring:
-  proximal  protein heavy atom within 5 A, but no eligible nonpolar atom within 5 A. The term could fire
-            and should not: a real test of what it responds to.
-  distant   nothing within the distant_angstrom cutoff. Zero by construction (contact weight is defined
-            as 0 beyond r_off = 5 A); a wiring and artifact check only.
-"""
+"""Build paired methylated and unmethylated controls selected by distance to protein atoms."""
 import copy
 import json
 from pathlib import Path
@@ -32,10 +20,18 @@ def protein_atoms(model, chain, residues=None):
             and (not residues or residues[0] <= r.id[1] <= residues[1]) for a in r if a.element != "H"]
 
 
+def eligible_nonpolar(atom, bonding):
+    """Carbon with no bonded N/O, or a sulfur (Met SD, Cys SG)."""
+    if atom.element == "S":
+        return True
+    if atom.element != "C":
+        return False
+    return not any(n.element in ("N", "O") for n in bonding.heavy_neighbors(atom))
+
+
 def distances(model, site, chain, residues, search_angstrom):
-    """(nearest protein heavy atom, nearest atom the methyl term counts) from this residue's C5A."""
+    """(nearest protein heavy atom, nearest eligible nonpolar atom) from this residue's C5A."""
     from hdscore.hbond import Bonding          # Member 3's definitions; imported here to keep hdprep standalone
-    from hdscore.methyl import eligible_nonpolar
 
     atoms = protein_atoms(model, chain, residues)
     bonding = Bonding(list(model.get_atoms()))
@@ -56,7 +52,7 @@ def unmethylated(template):
 
 
 def candidates(cfg, background, window, chain, residues, real_sites, templates):
-    """Every window position/strand scored for distance with a hypothetical methyl; never uses the term."""
+    """Select window positions by distances from a hypothetical methyl."""
     d = cfg["decoys"]
     out = []
     for p in window["positions"]:
@@ -77,7 +73,7 @@ def candidates(cfg, background, window, chain, residues, real_sites, templates):
                 continue                                # a position that cannot take a C is simply not a candidate
             d_any, d_np = distances(model, site, chain, residues, d["search_angstrom"])
             if d_np < d["contact_angstrom"]:
-                continue                                # the term would fire: not a decoy
+                continue                                # within the nonpolar exclusion distance
             kind = ("proximal" if d_any < d["contact_angstrom"]
                     else "distant" if d_any >= d["distant_angstrom"] else None)
             if kind:
@@ -130,7 +126,7 @@ def build_template(cfg, entry, templates, log):
             substitute_pair(ref, comp, ref_base, templates)
         tag = f"decoy_{c['chain']}{c['resnum']}"
         note = (f"{c['kind']} decoy at window pos{c['position']} {c['strand']} ({c['native_base']}>C); "
-                f"nearest protein heavy atom {c['d_any']:.2f} A, nearest atom the term counts "
+                f"nearest protein heavy atom {c['d_any']:.2f} A, nearest eligible nonpolar atom "
                 f"{c['d_nonpolar']:.2f} A")
         for state, model_i in ((tag, model), (f"{tag}_meth", copy.deepcopy(model))):
             if state.endswith("_meth"):
