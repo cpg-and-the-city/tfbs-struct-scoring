@@ -1,0 +1,115 @@
+# ChimeraX version of the three report structure panels.
+#
+#   UNTESTED — written without ChimeraX on the machine. Run it once and expect
+#   to adjust the three `view` lines; everything above them should hold.
+#
+#   /Applications/ChimeraX.app/Contents/bin/ChimeraX --offscreen --exit \
+#       --cmd "open scripts/report_structures.cxc"
+#
+# This is ChimeraX, not the Chimera 1.8 that config/config.yaml pins for
+# minimization. Different program, different command language; installing it
+# does not touch the scoring pipeline.
+#
+# Palette is scripts/figtheme.py. Keep them in step by hand — there is no
+# shared source for both, which is the cost of a second renderer.
+#   blue #257de0  the residue under discussion
+#   orange #f47230  the base or methyl it acts on
+#   neutral #9c9c9c  DNA not under discussion
+#   soft #d8d8d8  protein surface
+#   ink #191919  H-bond pseudobonds
+
+# ---------------------------------------------------------------- house style
+alias report_style \
+    set bgColor white ; \
+    lighting soft ; \
+    lighting shadows false ; \
+    graphics silhouettes true width 1.2 color #191919 ; \
+    set subdivision 3 ; \
+    camera ortho ; \
+    graphics rate 1
+
+# Silhouettes and soft (ambient-occlusion) lighting are the two reasons to be
+# here rather than in PyMOL: an outlined surface reads at print size without
+# the hard specular highlight that makes the deck's renders speckle.
+
+# ---------------------------------------------------------------- P1  Arg258
+open /Users/svneni/f26/modeling/project/mutants/1B8I_B_native.pdb
+report_style
+hide atoms
+show cartoon
+color #d8d8d8 protein
+color #9c9c9c nucleic
+nucleotides tube/slab shape box
+surface protein
+transparency 70 surfaces
+color #257de0 /B:258
+show /B:258 atoms
+style /B:258 stick
+color #f47230 /D:20
+show /D:20 atoms
+style /D:20 stick
+color byhetero /B:258 /D:20
+hbonds /B:258 restrict /D:20 reveal true color #191919 radius 0.06 dashes 6
+view /B:258 /D:20 clip false
+zoom 0.55
+save docs/figures/report/P1_1B8I_B_contact.png width 2400 height 1800 supersample 3
+close session
+
+# ---------------------------------------------------------------- P2  Lys273
+open /Users/svneni/f26/modeling/project/mutants/1IC8_A_native.pdb
+report_style
+hide atoms
+show cartoon
+color #d8d8d8 protein
+color #9c9c9c nucleic
+nucleotides tube/slab shape box
+surface protein
+transparency 70 surfaces
+color #257de0 /A:273
+show /A:273 atoms
+style /A:273 stick
+color #f47230 /E:304
+show /E:304 atoms
+style /E:304 stick
+color byhetero /A:273 /E:304
+hbonds /A:273 restrict /E:304 reveal true color #191919 radius 0.06 dashes 6
+view /A:273 /E:304 clip false
+zoom 0.55
+save docs/figures/report/P2_1IC8_A_contact.png width 2400 height 1800 supersample 3
+close session
+
+# ---------------------------------------------------------------- P3  the 5mC pocket
+# The panel PyMOL did badly. Two things fix it here: `nucleotides tube/slab`
+# collapses the bases to flat slabs so they stop occluding the methyls, and the
+# surface is clipped to the pocket rather than drawn over the whole chain.
+open /Users/svneni/f26/modeling/project/member2_part2_meth/5EF6_A_full.pdb
+report_style
+hide atoms
+show cartoon
+color #d8d8d8 protein
+color #9c9c9c nucleic
+nucleotides tube/slab shape box
+
+# the two 5mC methyl carbons: top strand chain F residue 7, bottom strand chain C residue 11
+name topMe /F:7@C5A
+name botMe /C:11@C5A
+show /F:7 /C:11 atoms
+style /F:7 /C:11 stick
+color #f47230 /F:7
+color #9c9c9c /C:11
+color byhetero /F:7 /C:11
+style topMe botMe sphere
+size topMe botMe atomRadius 1.5
+color #f47230 topMe
+color #9c9c9c botMe
+
+# only the protein surface the top methyl actually touches — this is what the
+# burial measure sums, so it is the only surface worth drawing
+surface protein enclose protein
+transparency 55 surfaces
+color #257de0 protein & (carbon | sulfur) :< 5 surfaces
+
+view /F:7 /C:11 clip false
+zoom 0.45
+save docs/figures/report/P3_5EF6_A_methyl_pocket.png width 2400 height 1800 supersample 3
+close session

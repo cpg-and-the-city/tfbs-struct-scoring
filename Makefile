@@ -3,7 +3,7 @@ PY := .venv/bin/python
 PYTHON ?= $(shell command -v python3.12 || command -v python3.11 || echo python3)
 CONFIG ?= config/config.yaml
 
-.PHONY: setup x3dna amber gate fetch contacts prepare mutate methylate decoys qc proflex score pi-survey replicate-null discrimination relax score-relaxed baseline motif part2 compare figures report-figures report-structures all test clean
+.PHONY: setup x3dna amber gate fetch contacts prepare mutate methylate decoys qc proflex score pi-survey replicate-null discrimination relax score-relaxed baseline motif part2 compare figures report-figures report-structures report-structures-cxc all test clean
 
 setup:
 	$(PYTHON) -m venv .venv
@@ -122,6 +122,12 @@ report-figures:
 PYMOL ?= /Applications/PyMOL.app/Contents/MacOS/PyMOL
 report-structures:
 	TFBS_REPO=$(CURDIR) $(PYMOL) -cq scripts/report_structures.py
+
+# Same three panels in ChimeraX instead. UNTESTED — no ChimeraX on the machine
+# this was written on. Not the Chimera 1.8 the minimization arm pins.
+CHIMERAX ?= /Applications/ChimeraX.app/Contents/bin/ChimeraX
+report-structures-cxc:
+	$(CHIMERAX) --offscreen --exit --cmd "open scripts/report_structures.cxc"
 
 test:
 	$(PY) -m pytest -q
