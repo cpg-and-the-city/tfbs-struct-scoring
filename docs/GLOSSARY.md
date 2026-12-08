@@ -71,7 +71,7 @@ Residue names (`ASN266`, `ILE262`), atom names (`OD1`, `NE2`, `C5A`), Protein Da
 | **ITC** | isothermal titration calorimetry | The binding assay behind Yin et al. 2017's measured affinity change, the Part 2 reference. |
 | **ΔΔG** (ddG) | change in binding free energy, in kcal/mol | Yin's measured value is −0.81 kcal/mol, methylated versus unmethylated. Negative means tighter binding. |
 | **ΔG** (dG) | binding free energy | |
-| **ΔS** (dS) | change in score | Our own quantity, deliberately *not* an energy; by `DECISIONS.md` D11 only its sign is compared to experiment. |
+| **ΔS** (dS) | change in score | A paired difference between two states on one template, deliberately *not* an energy; by `DECISIONS.md` D11 only its direction is compared to experiment. Used for the Farrel-derived benchmark contrasts; burial differences are reported in Å². |
 | **ΔHB** | change in hydrogen-bond total | Between two builds, in kcal/mol. |
 
 ## Decision log labels

@@ -142,6 +142,13 @@ runs these stages in order (each can also be run on its own):
 Settings for every stage are in `config/config.yaml`; the reasons for the design choices are in
 [docs/DECISIONS.md](docs/DECISIONS.md).
 
+`make figures` regenerates the presentation plots into `docs/figures/`. Matplotlib is an optional
+extra, so install it first on a fresh clone:
+
+```
+.venv/bin/pip install -e ".[figures]"
+```
+
 **Step 6. Compare with JASPAR (once, after the design lock)**
 ```
 make compare
