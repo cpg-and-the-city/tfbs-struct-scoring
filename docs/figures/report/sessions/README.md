@@ -24,7 +24,8 @@ orientation you saved, so export the PNG first.
 |---|---|
 | `P1_1B8I_B_contact` | Arg258's guanidinium puts **two separate donor nitrogens** on the guanine edge |
 | `P2_1IC8_A_contact` | Lys273 has **one amine stretching for both acceptors** |
-| `P3_5EF6_A_methyl_pocket` | the **top-strand** methyl sits against protein, the bottom one faces solvent |
+| `P3a_5EF6_top_methyl` | the top-strand methyl sits **deeper** in the pocket |
+| `P3b_5EF6_bottom_methyl` | the bottom-strand methyl sits **at the rim** of the same pocket |
 
 P1 and P2 are a comparison, so they are styled identically on purpose — any
 styling difference between them would be read as a result. Try to frame them
@@ -34,16 +35,25 @@ The dashes carry **H···A distances** (1.8–2.0 Å), not the bond energies in
 Table/Figure F4. Do not conflate them in the caption: F4 reports ProFlex
 energies, these are geometry.
 
-## P3 still needs work
+## P3a and P3b: read this before captioning them
 
-It is the weakest of the three. Known issues, in case you want to fix them
-while you are in there:
+They are **two views of one scene**, differing only in which methyl is picked
+out in orange. Frame them from the same angle if you can — they are a
+comparison, and a difference in viewpoint would be read as a result.
 
-- The blue patch — nonpolar protein atoms within 5 Å of the top methyl, the
-  area the burial measure actually sums — is mostly hidden behind the surface
-  at the default angle. It may need `surface zone` or a clipping plane.
-- The surface competes with the DNA cartoon. Hiding the DNA cartoon near the
-  pocket, or raising the surface opacity further, may help.
-- Showing both methyls in one view may be asking too much of one panel; two
-  sub-views (surface on for the top methyl, off for the bottom) is the
-  fallback if it will not come together.
+**Both methyls are buried.** Top 15.55 Å², bottom 10.57 Å² (relaxed starts,
+`results/part2/two_template/burial_sites.csv`). The result is 15.6 against
+10.6, *not* buried-versus-free. An earlier version of this figure turned the
+surface off for the bottom panel, which would have argued something the
+numbers do not support. Do not caption them as "buried vs solvent-exposed".
+
+What carries the claim is **depth**: the top methyl sits inside the pocket and
+is seen through the surface, the bottom one sits at the rim and is drawn in
+front of it. The surface is 40 % transparent so this is visible at all.
+
+There is deliberately **no highlight on the contacting protein atoms**.
+Colouring the nonpolar atoms within 5 Å of each methyl read backwards: the top
+methyl's neighbours are buried, so their patch is small and mostly hidden,
+while the bottom methyl's sit on the visible rim and paint a large one. The
+figure then suggested the bottom strand had more contact. The numbers belong
+in the caption and in F7, not in a surface patch.

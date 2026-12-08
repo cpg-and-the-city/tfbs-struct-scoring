@@ -28,6 +28,8 @@
 #   view       spec [pad fraction]        — pad is a fraction of the window,
 #              allowed < 1.0, default 0.05; negative zooms in
 #   save       file [width w] [height h] [supersample N]
+#   nucleotides spec atoms                — drops the base slab that otherwise
+#              covers atoms `show` just turned on
 #
 # Paths here are relative to the repo root. `make` prepends a `cd` line,
 # because ChimeraX resolves relative paths against its own working directory
@@ -104,10 +106,27 @@ distance style decimalPlaces 1 symbol false
 save docs/figures/report/sessions/P2_1IC8_A_contact.cxs
 close session
 
-# ================================================================ P3  the 5mC pocket
-# 5EF6:A — top-strand methyl (chain F residue 7) against the protein, bottom
-# strand (chain C residue 11) facing solvent. Here the surface IS the claim, so
-# it stays nearly opaque and the bases become slabs to stop them occluding it.
+# ================================================================ P3a / P3b
+# 5EF6:A — the two 5mC methyls against the same protein surface.
+#
+# TWO sub-views of ONE scene, differing only in which methyl is picked out.
+# Both keep the surface, because both methyls are buried: 15.55 A^2 on the top
+# strand against 10.57 A^2 on the bottom (results/part2/two_template/
+# burial_sites.csv, relaxed starts). The result is 15.6 vs 10.6, not
+# buried-versus-free, so a panel that showed the surface for one methyl and
+# not the other would argue something the numbers do not support.
+#
+# The DNA cartoon is hidden in these two: it was what occluded the pocket in
+# every earlier attempt, and the surface plus one 5mC is the whole claim.
+#
+# There is deliberately NO highlight on the contacting protein atoms. Colouring
+# the nonpolar atoms within 5 A of each methyl looked right and read backwards:
+# the top methyl's neighbours are buried, so their surface patch is small and
+# mostly hidden, while the bottom methyl's sit on the visible rim and paint a
+# large patch. The figure then suggests the bottom strand has more contact,
+# which is the opposite of the result. Depth in the pocket carries the claim
+# instead, and the numbers stay in the caption and in F7.
+
 open /Users/svneni/f26/modeling/project/member2_part2_meth/5EF6_A_full.pdb
 set bgColor white
 lighting soft
@@ -116,37 +135,47 @@ graphics silhouettes true width 1.0 color #191919
 set subdivision 3
 camera ortho
 hide atoms
-show cartoon
+hide cartoon
+show protein cartoon
 color protein #d8d8d8
-color nucleic #9c9c9c
-nucleotides nucleic tube/slab shape box
 
-# the two methylated cytosines
+# both methylated cytosines as sticks, so each panel shows its neighbour too
 show /F:7 atoms
 show /C:11 atoms
 nucleotides /F:7 /C:11 atoms
 style /F:7 /C:11 stick
-color /F:7 #f47230
-color /C:11 #9c9c9c
+color /F:7 /C:11 #9c9c9c
 color /F:7 /C:11 byhetero
 
-# the methyl carbons themselves, as spheres — these are what the burial
-# measure sums the exposed area of
+# the methyl carbons, as spheres: these are the atoms whose exposed area is
+# the measurement
 style /F:7@C5A /C:11@C5A sphere
 size /F:7@C5A /C:11@C5A atomRadius 1.3
-color /F:7@C5A #f47230
-color /C:11@C5A #9c9c9c
 
-# the protein surface, readable rather than ghosted, with the nonpolar atoms
-# within 5 A of the top methyl picked out — that is the area being counted
 surface protein
 color protein #bfbfbf surfaces
-transparency protein 10 surfaces
-# the nonpolar protein atoms within 5 A of the TOP methyl: this patch is the
-# area the burial measure sums, and the bottom methyl has no equivalent
-color protein & (C | S) & (/F:7@C5A @< 5) #257de0 surfaces
 
-save docs/figures/report/sessions/P3_5EF6_A_methyl_pocket.cxs
+# ---- P3a: the top-strand methyl, 15.55 A^2 ----
+color /F:7 #f47230
+color /F:7 byhetero
+color /F:7@C5A #f47230
+color /C:11 #9c9c9c
+color /C:11 byhetero
+color /C:11@C5A #9c9c9c
+color protein #bfbfbf surfaces
+transparency protein 40 surfaces
+save docs/figures/report/sessions/P3a_5EF6_top_methyl.cxs
+
+# ---- P3b: the bottom-strand methyl, 10.57 A^2, same scene ----
+color /F:7 #9c9c9c
+color /F:7 byhetero
+color /F:7@C5A #9c9c9c
+color /C:11 #f47230
+color /C:11 byhetero
+color /C:11@C5A #f47230
+color protein #bfbfbf surfaces
+transparency protein 40 surfaces
+save docs/figures/report/sessions/P3b_5EF6_bottom_methyl.cxs
 close session
 
 exit
