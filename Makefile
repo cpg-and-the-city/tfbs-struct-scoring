@@ -3,7 +3,7 @@ PY := .venv/bin/python
 PYTHON ?= $(shell command -v python3.12 || command -v python3.11 || echo python3)
 CONFIG ?= config/config.yaml
 
-.PHONY: setup x3dna amber gate fetch contacts prepare mutate methylate decoys qc proflex score pi-survey replicate-null discrimination relax score-relaxed baseline motif part2 compare figures all test clean
+.PHONY: setup x3dna amber gate fetch contacts prepare mutate methylate decoys qc proflex score pi-survey replicate-null discrimination relax score-relaxed baseline motif part2 compare figures report-figures report-structures all test clean
 
 setup:
 	$(PYTHON) -m venv .venv
@@ -112,6 +112,16 @@ all: fetch contacts prepare mutate methylate decoys qc score baseline motif part
 figures:
 	$(PY) scripts/results_figures.py --config $(CONFIG)
 	$(PY) scripts/part2_model_figure.py
+
+# Final-report figures, locked theme (scripts/figtheme.py) -> docs/figures/report/
+report-figures:
+	$(PY) scripts/report_figures.py
+
+# Structure panels P1-P3. Needs PyMOL and the prepared builds; set PYMOL and
+# TFBS_BUILDS if they are not in the default places.
+PYMOL ?= /Applications/PyMOL.app/Contents/MacOS/PyMOL
+report-structures:
+	TFBS_REPO=$(CURDIR) $(PYMOL) -cq scripts/report_structures.py
 
 test:
 	$(PY) -m pytest -q
