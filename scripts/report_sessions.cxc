@@ -1,4 +1,4 @@
-# Builds three ChimeraX sessions, set up and ready to orient by hand.
+# Builds two ChimeraX sessions, set up and ready to orient by hand.
 #
 #   make report-sessions        -> docs/figures/report/sessions/*.cxs
 #
@@ -9,6 +9,11 @@
 # Why sessions rather than a scripted camera: orientation is the one thing that
 # cannot be written down in advance — it depends on what reads, which you can
 # only judge by looking. Everything else is the same every time, so it is here.
+#
+# Each session holds BOTH members of a comparison, so one camera serves both
+# panels and the viewing angle is identical by construction rather than by
+# eye. Set the view once, then toggle which member is shown and save twice.
+# The toggles are aliased in the session and listed in the README.
 #
 # Palette matches scripts/figtheme.py, so the panels sit beside the plots:
 #   #257de0 blue     the residue under discussion / nonpolar atoms doing burial
@@ -42,44 +47,24 @@
 # and ChimeraX opens a modal dialog instead of printing an error, and a
 # non-interactive run hangs with an empty log.
 
-# ================================================================ P1  Arg258
-# 1B8I:B — two donor nitrogens on the guanine edge, −10.85 kcal/mol total.
-# No surface here: the claim is about hydrogen-bond geometry, not burial, and
-# a transparent surface in front of the dashes is what buried them last time.
+# ================================================================ P1 + P2
+# The two conserved-guanine contacts, superimposed so one camera serves both.
+#
+#   1B8I:B Arg258 -> G20    two donor nitrogens on the guanine edge, -10.85 kcal/mol
+#   1IC8:A Lys273 -> G304   one amine reaching both acceptors,        -1.12 kcal/mol
+#
+# The homeodomains are aligned with matchmaker, so the arginine and the lysine
+# sit in the same frame of reference: they occupy the structurally equivalent
+# position, which is the premise of comparing them at all. Show one model at a
+# time; their DNA duplexes overlap once aligned.
+#
+# No surface: the claim is hydrogen-bond geometry, not burial, and a surface in
+# front of the dashes is what hid them in earlier attempts.
+
 open /Users/svneni/f26/modeling/project/mutants/1B8I_B_native.pdb
-set bgColor white
-lighting soft
-lighting shadows false
-graphics silhouettes true width 1.0 color #191919
-set subdivision 3
-camera ortho
-hide atoms
-show cartoon
-color protein #d8d8d8
-color nucleic #9c9c9c
-cartoon style nucleic xsection oval width 1.6 thick 1.0
-
-# the two players, as sticks
-show /B:258 atoms
-show /D:20 atoms
-nucleotides /D:20 atoms
-style /B:258 /D:20 stick
-color /B:258 #257de0
-color /D:20 #f47230
-color /B:258 /D:20 byhetero
-
-# the subject of the panel: make the dashes impossible to miss
-hbonds /B:258 restrict /D:20 reveal true showDist true color #191919 radius 0.09 dashes 4
-distance style decimalPlaces 1 symbol false
-
-save docs/figures/report/sessions/P1_1B8I_B_contact.cxs
-close session
-
-# ================================================================ P2  Lys273
-# 1IC8:A — one amine stretching for both acceptors, −1.12 kcal/mol total.
-# Same recipe as P1 on purpose: the two panels are a comparison, so any styling
-# difference between them would be read as a result.
 open /Users/svneni/f26/modeling/project/mutants/1IC8_A_native.pdb
+matchmaker #2/A to #1/B
+
 set bgColor white
 lighting soft
 lighting shadows false
@@ -92,40 +77,56 @@ color protein #d8d8d8
 color nucleic #9c9c9c
 cartoon style nucleic xsection oval width 1.6 thick 1.0
 
-show /A:273 atoms
-show /E:304 atoms
-nucleotides /E:304 atoms
-style /A:273 /E:304 stick
-color /A:273 #257de0
-color /E:304 #f47230
-color /A:273 /E:304 byhetero
+# 1B8I: Arg258 and its guanine
+show #1/B:258 atoms
+show #1/D:20 atoms
+nucleotides #1/D:20 atoms
+style #1/B:258 #1/D:20 stick
+color #1/B:258 #257de0
+color #1/D:20 #f47230
+color #1/B:258 #1/D:20 byhetero
+hbonds #1/B:258 restrict #1/D:20 reveal true showDist true color #191919 radius 0.09 dashes 4 name hb1B8I
 
-hbonds /A:273 restrict /E:304 reveal true showDist true color #191919 radius 0.09 dashes 4
+# 1IC8: Lys273 and its guanine, styled identically on purpose — any difference
+# between these two panels would be read as a result
+show #2/A:273 atoms
+show #2/E:304 atoms
+nucleotides #2/E:304 atoms
+style #2/A:273 #2/E:304 stick
+color #2/A:273 #257de0
+color #2/E:304 #f47230
+color #2/A:273 #2/E:304 byhetero
+hbonds #2/A:273 restrict #2/E:304 reveal true showDist true color #191919 radius 0.09 dashes 4 name hb1IC8
+
 distance style decimalPlaces 1 symbol false
 
-save docs/figures/report/sessions/P2_1IC8_A_contact.cxs
+# toggles: set the camera once, then run one of these and save
+alias panelP1 hide #2 models ; show #1 models
+alias panelP2 hide #1 models ; show #2 models
+alias panelBoth show #1 models ; show #2 models
+
+panelP1
+save docs/figures/report/sessions/P12_contacts_aligned.cxs
 close session
 
-# ================================================================ P3a / P3b
-# 5EF6:A — the two 5mC methyls against the same protein surface.
+# ================================================================ P3a + P3b
+# 5EF6:A — the two 5mC methyls in ONE scene against ONE surface, so the two
+# panels differ only in which methyl is picked out, never in viewpoint.
 #
-# TWO sub-views of ONE scene, differing only in which methyl is picked out.
-# Both keep the surface, because both methyls are buried: 15.55 A^2 on the top
-# strand against 10.57 A^2 on the bottom (results/part2/two_template/
-# burial_sites.csv, relaxed starts). The result is 15.6 vs 10.6, not
-# buried-versus-free, so a panel that showed the surface for one methyl and
-# not the other would argue something the numbers do not support.
+# Both methyls are buried: 15.55 A^2 top against 10.57 A^2 bottom (relaxed
+# starts, results/part2/two_template/burial_sites.csv). The result is 15.6 vs
+# 10.6, not buried-versus-free, so both panels keep the surface.
 #
-# The DNA cartoon is hidden in these two: it was what occluded the pocket in
-# every earlier attempt, and the surface plus one 5mC is the whole claim.
+# The DNA cartoon is hidden: it occluded the pocket in every earlier attempt,
+# and the surface plus one 5mC is the whole claim.
 #
-# There is deliberately NO highlight on the contacting protein atoms. Colouring
-# the nonpolar atoms within 5 A of each methyl looked right and read backwards:
-# the top methyl's neighbours are buried, so their surface patch is small and
-# mostly hidden, while the bottom methyl's sit on the visible rim and paint a
-# large patch. The figure then suggests the bottom strand has more contact,
-# which is the opposite of the result. Depth in the pocket carries the claim
-# instead, and the numbers stay in the caption and in F7.
+# There is deliberately NO highlight on the contacting protein atoms.
+# Colouring the nonpolar atoms within 5 A of each methyl looked right and read
+# backwards: the top methyl's neighbours are buried, so their surface patch is
+# small and mostly hidden, while the bottom methyl's sit on the visible rim and
+# paint a large one. The figure then suggested the bottom strand had more
+# contact, the opposite of the result. Depth in the pocket carries the claim;
+# the numbers stay in the caption and in F7.
 
 open /Users/svneni/f26/modeling/project/member2_part2_meth/5EF6_A_full.pdb
 set bgColor white
@@ -139,43 +140,26 @@ hide cartoon
 show protein cartoon
 color protein #d8d8d8
 
-# both methylated cytosines as sticks, so each panel shows its neighbour too
 show /F:7 atoms
 show /C:11 atoms
 nucleotides /F:7 /C:11 atoms
 style /F:7 /C:11 stick
 color /F:7 /C:11 #9c9c9c
 color /F:7 /C:11 byhetero
-
-# the methyl carbons, as spheres: these are the atoms whose exposed area is
-# the measurement
 style /F:7@C5A /C:11@C5A sphere
 size /F:7@C5A /C:11@C5A atomRadius 1.3
 
 surface protein
 color protein #bfbfbf surfaces
 
-# ---- P3a: the top-strand methyl, 15.55 A^2 ----
-color /F:7 #f47230
-color /F:7 byhetero
-color /F:7@C5A #f47230
-color /C:11 #9c9c9c
-color /C:11 byhetero
-color /C:11@C5A #9c9c9c
-color protein #bfbfbf surfaces
-transparency protein 40 surfaces
-save docs/figures/report/sessions/P3a_5EF6_top_methyl.cxs
+# toggles. `color ... surfaces` resets the surface alpha, so the transparency
+# has to be re-applied after the colours every time — that is why it is inside
+# each alias rather than set once.
+alias panelP3a color /C:11 #9c9c9c ; color /C:11 byhetero ; color /C:11@C5A #9c9c9c ; color /F:7 #f47230 ; color /F:7 byhetero ; color /F:7@C5A #f47230 ; color protein #bfbfbf surfaces ; transparency protein 40 surfaces
+alias panelP3b color /F:7 #9c9c9c ; color /F:7 byhetero ; color /F:7@C5A #9c9c9c ; color /C:11 #f47230 ; color /C:11 byhetero ; color /C:11@C5A #f47230 ; color protein #bfbfbf surfaces ; transparency protein 40 surfaces
 
-# ---- P3b: the bottom-strand methyl, 10.57 A^2, same scene ----
-color /F:7 #9c9c9c
-color /F:7 byhetero
-color /F:7@C5A #9c9c9c
-color /C:11 #f47230
-color /C:11 byhetero
-color /C:11@C5A #f47230
-color protein #bfbfbf surfaces
-transparency protein 40 surfaces
-save docs/figures/report/sessions/P3b_5EF6_bottom_methyl.cxs
+panelP3a
+save docs/figures/report/sessions/P3_methyls_one_scene.cxs
 close session
 
 exit
